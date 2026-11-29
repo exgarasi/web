@@ -267,5 +267,5 @@ export async function getAuth() {
     },
   });
 
-  return { auth, close: database.close };
+  return { auth, database, close: database.close };
 }
