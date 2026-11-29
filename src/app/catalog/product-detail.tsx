@@ -15,7 +15,7 @@ type Product = {
 };
 
 export function ProductDetail({ product }: { product: Product }) {
-  const { currency, formatPrice, locale } = useLocale();
+  const { formatAmount, locale } = useLocale();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
@@ -44,9 +44,7 @@ export function ProductDetail({ product }: { product: Product }) {
     }
   }
 
-  const price = product.currency === "IDR"
-    ? formatPrice(product.priceAmount)
-    : new Intl.NumberFormat(currency === "USD" ? "en-US" : "id-ID", { style: "currency", currency: product.currency, maximumFractionDigits: 0 }).format(product.priceAmount);
+  const price = formatAmount(product.priceAmount, product.currency);
 
   return (
     <section className="mx-auto grid max-w-7xl gap-8 px-5 py-8 md:grid-cols-2 md:py-14">
