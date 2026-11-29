@@ -8,6 +8,7 @@ import { CatalogGrid, type CatalogProduct } from "./catalog-grid";
 import { getCurrentUser } from "@/lib/current-user";
 import { AccountHeader } from "@/components/account-header";
 import { resolvePublicImageUrl } from "@/lib/image-url";
+import { CategoryBrowser } from "./category-browser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const db = await getDatabase();
 
   let products: CatalogProduct[] = [];
-  let categories: { name: string; slug: string }[] = [];
+  let categories: { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] }[] = [];
   try {
     const [rows, categoryRows] = await Promise.all([
       db.sql`
@@ -46,12 +47,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             or coalesce(b.name, '') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'make','') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'model','') ilike ${'%' + search + '%'})
-          and (${category} = '' or c.slug = ${category})
+          and (${category} = '' or c.slug = ${category} or c.parent_id = (select id from public.categories where slug = ${category} limit 1))
         order by l.created_at desc
         limit 48
       `,
       db.sql`
-        select name, slug from public.categories
+        select id, parent_id, name, slug from public.categories
         where is_active = true and vertical = 'automotive'
         order by sort_order, name
       `,
@@ -72,7 +73,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       imageUrl: resolvePublicImageUrl(row.image_url ? String(row.image_url) : null),
       attributes: { ...(row.product_attributes as Record<string, unknown> ?? {}), ...(row.listing_attributes as Record<string, unknown> ?? {}) },
     }));
-    categories = categoryRows.map((row) => ({ name: String(row.name), slug: String(row.slug) }));
+    const categoryItems = categoryRows.map((row) => ({
+      id: String(row.id),
+      parentId: row.parent_id ? String(row.parent_id) : null,
+      name: String(row.name),
+      slug: String(row.slug),
+    }));
+    categories = categoryItems.filter((item) => !item.parentId).map((parent) => ({
+      ...parent,
+      children: categoryItems.filter((child) => child.parentId === parent.id),
+    }));
   } catch (error) {
     console.error("EXGARASI catalog query failed", error);
   } finally {
@@ -107,10 +117,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
           <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{products.length} <LocaleText id="produk ditemukan" en="listings found" /></p><CurrencySwitcher/></div>
         </div>
-        <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
-          <Link href="/catalog" className={`shrink-0 rounded-full px-5 py-3 text-[11px] font-bold leading-none transition ${!category ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}><LocaleText id="Semua produk" en="All listings" /></Link>
-          {categories.map((item) => <Link key={item.slug} href={`/catalog?category=${encodeURIComponent(item.slug)}`} className={`shrink-0 rounded-full px-4 py-2.5 text-[10px] font-bold transition ${category === item.slug ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}><LocaleText id={item.name} en={item.slug === "mobil" ? "Cars" : item.slug === "motor" ? "Motorcycles" : item.slug === "sepeda" ? "Bicycles" : item.slug === "skuter" ? "Scooters" : item.slug === "diecast" ? "Diecast" : item.slug === "suku-cadang" ? "Parts" : item.slug === "aksesori-otomotif" ? "Automotive accessories" : item.slug === "lifestyle-otomotif" ? "Automotive lifestyle" : item.name} /></Link>)}
-        </nav>
+        <CategoryBrowser categories={categories} selected={category} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Katalog pilihan" en="Featured listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah melalui proses persetujuan" en="Active listings approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>
         <CatalogGrid products={products}/>
       </section>
