@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LanguageSwitcher } from "@/components/locale-provider";
 
 type OrderState = {
   order_id: string; order_number: string; total_amount: number | string; shipping_amount: number | string;
