@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { CurrencySwitcher, LanguageSwitcher } from "@/components/locale-provider";
 import { LocaleText } from "@/components/locale-text";
+import { MarketplaceSearchInput } from "@/components/marketplace-search-input";
 import { getDatabase } from "@/db";
 import { CatalogGrid, type CatalogProduct } from "./catalog-grid";
 import { getCurrentUser } from "@/lib/current-user";
@@ -92,23 +93,23 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       )}
       <section className="border-b border-[#e9edf2] bg-white">
         <div className="mx-auto max-w-[1440px] px-5 pb-9 pt-8 sm:px-8 sm:pb-12 lg:px-12">
-          <Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#8993a1] transition hover:text-[#0099ff]"><ArrowLeft size={13}/> Beranda</Link>
+          <Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#8993a1] transition hover:text-[#0099ff]"><ArrowLeft size={13}/> <LocaleText id="Beranda" en="Home" /></Link>
           <div className="mt-7 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
             <div><p className="text-[10px] font-bold tracking-[.25em] text-[#0099ff]">EXGARASI / MARKETPLACE</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.05em] sm:text-5xl"><LocaleText id="Temukan pilihanmu" en="Find your next vehicle" /><span className="text-[#0099ff]">.</span></h1><p className="mt-3 max-w-xl text-[13px] leading-6 text-[#7c8796]"><LocaleText id="Jelajahi kendaraan, diecast, suku cadang, aksesori, dan koleksi otomotif dari EXGARASI Official dan partner pilihan." en="Explore vehicles, diecast, parts, accessories, and automotive collectibles from EXGARASI Official and selected partners." /></p></div>
             <form action="/catalog" className="flex w-full max-w-[460px] items-center rounded-xl border border-[#dfe5eb] bg-[#f8fafc] p-1.5 focus-within:border-[#0099ff] focus-within:bg-white">
-              <Search className="ml-3 shrink-0 text-[#9aa4b2]" size={17}/><input name="q" defaultValue={search} aria-label="Search marketplace" placeholder="Cari kendaraan, produk, merek, atau SKU..." className="h-10 min-w-0 flex-1 bg-transparent px-3 text-[12px] outline-none placeholder:text-[#9aa4b2]"/>{category?<input type="hidden" name="category" value={category}/>:null}<button className="rounded-lg bg-[#111318] px-4 py-3 text-[11px] font-bold text-white transition hover:bg-[#0099ff]"><LocaleText id="Cari" en="Search" /></button>
+              <Search className="ml-3 shrink-0 text-[#9aa4b2]" size={17}/><MarketplaceSearchInput name="q" defaultValue={search} />{category?<input type="hidden" name="category" value={category}/>:null}<button className="rounded-lg bg-[#111318] px-4 py-3 text-[11px] font-bold text-white transition hover:bg-[#0099ff]"><LocaleText id="Cari" en="Search" /></button>
             </form>
           </div>
         </div>
       </section>
       <section className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> Kategori</div>
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
           <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{products.length} <LocaleText id="produk ditemukan" en="listings found" /></p><CurrencySwitcher/></div>
         </div>
         <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
           <Link href="/catalog" className={`shrink-0 rounded-full px-5 py-3 text-[11px] font-bold leading-none transition ${!category ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}><LocaleText id="Semua produk" en="All listings" /></Link>
-          {categories.map((item) => <Link key={item.slug} href={`/catalog?category=${encodeURIComponent(item.slug)}`} className={`shrink-0 rounded-full px-4 py-2.5 text-[10px] font-bold transition ${category === item.slug ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}>{item.name}</Link>)}
+          {categories.map((item) => <Link key={item.slug} href={`/catalog?category=${encodeURIComponent(item.slug)}`} className={`shrink-0 rounded-full px-4 py-2.5 text-[10px] font-bold transition ${category === item.slug ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}><LocaleText id={item.name} en={item.slug === "mobil" ? "Cars" : item.slug === "motor" ? "Motorcycles" : item.slug === "sepeda" ? "Bicycles" : item.slug === "skuter" ? "Scooters" : item.slug === "diecast" ? "Diecast" : item.slug === "suku-cadang" ? "Parts" : item.slug === "aksesori-otomotif" ? "Automotive accessories" : item.slug === "lifestyle-otomotif" ? "Automotive lifestyle" : item.name} /></Link>)}
         </nav>
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Katalog pilihan" en="Featured listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah melalui proses persetujuan" en="Active listings approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>
         <CatalogGrid products={products}/>
