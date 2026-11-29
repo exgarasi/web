@@ -12,7 +12,7 @@ const copy = {
     headlineA: "Temukan bagian",
     headlineB: "terbaik dari",
     headlineC: "dunia otomotif.",
-    sub: "Satu destinasi untuk kendaraan, gadget, koleksi, suku cadang, dan aksesori. Jelajahi pilihan dari EXGARASI Official dan partner terkurasi.",
+    sub: "Satu tempat untuk menemukan mobil, motor, gadget, koleksi hobi, suku cadang, dan aksesori dari EXGARASI Official serta partner pilihan.",
     search: "Cari produk, merek, atau SKU...",
     explore: "Jelajahi marketplace",
     partner: "Jadi partner",
@@ -38,10 +38,10 @@ const copy = {
   },
   en: {
     eyebrow: "THE AUTOMOTIVE MARKETPLACE",
-    headlineA: "Find your next",
-    headlineB: "piece of the",
-    headlineC: "automotive world.",
-    sub: "One destination for diecast, parts, accessories, and automotive culture. Explore selections from EXGARASI Official and curated partners.",
+    headlineA: "Explore the",
+    headlineB: "world of",
+    headlineC: "mobility & more.",
+    sub: "One destination for cars, motorcycles, phones, gadgets, hobby collectibles, parts, and accessories from EXGARASI Official and selected partners.",
     search: "Search products, brands, or SKU...",
     explore: "Explore marketplace",
     partner: "Become a partner",
@@ -52,7 +52,7 @@ const copy = {
     categorySub: "From personal collections to garage essentials. Find what moves you.",
     all: "View all categories",
     latest: "Find your next favorite",
-    latestSub: "One place to discover the right automotive pieces.",
+    latestSub: "Discover vehicles, gadgets, collectibles, parts, and accessories in one place.",
     browse: "Open catalog",
     official: "EXGARASI OFFICIAL",
     officialSub: "Selected collections from the official EXGARASI store.",
@@ -70,9 +70,9 @@ const copy = {
 const categories = [
   { no: "01", name: "Cars", nameId: "Mobil", slug: "mobil", desc: "Sedans, SUVs, MPVs and more", descId: "Sedan, SUV, MPV, dan jenis mobil lainnya", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
   { no: "02", name: "Motorcycles", nameId: "Motor", slug: "motor", desc: "Automatic, sport, trail and more", descId: "Matic, sport, trail, dan jenis motor lainnya", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "03", name: "Phones & Gadgets", nameId: "Handphone & Gadget", slug: "handphone-gadget", desc: "Smartphones, tablets, laptops and cameras", descId: "Smartphone, tablet, laptop, dan kamera", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "04", name: "Hobby & Collectibles", nameId: "Hobi & Collectible", slug: "hobi-collectible", desc: "Diecast, RC, bicycles and collectibles", descId: "Diecast, RC, sepeda, dan barang koleksi", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "05", name: "Parts & Accessories", nameId: "Part & Aksesori", slug: "part-aksesori", desc: "Parts, upgrades and vehicle accessories", descId: "Suku cadang, peningkatan, dan aksesori kendaraan", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "03", name: "Phones & Gadgets", nameId: "Handphone & Gadget", slug: "handphone-gadget", desc: "Smartphones, tablets, laptops, and cameras", descId: "Smartphone, tablet, laptop, dan kamera", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "04", name: "Hobby & Collectibles", nameId: "Hobi & Collectible", slug: "hobi-collectible", desc: "Diecast, RC, bicycles, and hobby collectibles", descId: "Diecast, RC, sepeda, dan barang koleksi", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "05", name: "Parts & Accessories", nameId: "Part & Aksesori", slug: "part-aksesori", desc: "Replacement parts, upgrades, and accessories", descId: "Suku cadang, peningkatan, dan aksesori kendaraan", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
 ];
 
 export default function HomePage() {
@@ -159,7 +159,7 @@ export default function HomePage() {
           <div><p className="text-[10px] font-bold tracking-[.25em] text-[#0099ff]">01 / EXPLORE</p><h2 className="mt-4 max-w-[620px] text-4xl font-semibold leading-[1.08] tracking-[-.045em] sm:text-5xl">{t.categories}<span className="text-[#0099ff]">.</span></h2><p className="mt-4 max-w-[500px] text-sm leading-7 text-[#778293]">{t.categorySub}</p></div>
           <Link href="/catalog" className="inline-flex items-center gap-2 self-start rounded-full border border-[#dce2e9] px-5 py-3 text-[11px] font-bold transition hover:border-[#0099ff] hover:text-[#0099ff] md:self-auto">{t.all}<ArrowUpRight size={14}/></Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {categories.map((item)=><Link key={item.no} href={`/catalog?category=${item.slug}`} className="group relative isolate min-h-[340px] overflow-hidden rounded-[22px] bg-[#131b25] text-white">
             <div aria-hidden="true" className="absolute inset-0 z-0 bg-cover bg-center transition duration-700 group-hover:scale-105" style={{backgroundImage:`url('${item.image}')`,backgroundPosition:item.position}}/>
             <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-[#080d13] via-[#080d13]/55 to-[#080d13]/10"/>
