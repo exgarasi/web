@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, CarFront, LayoutDashboard, LogOut, Store, ShoppingCart } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { CurrencySwitcher } from "@/components/locale-provider";
@@ -16,6 +16,7 @@ type AccountHeaderProps = {
 
 export function AccountHeader({ name, email, roles = [], active = "account" }: AccountHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const isAdmin = roles.some((role) => ["admin", "super_admin", "finance", "moderator"].includes(role));
@@ -35,8 +36,16 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
     }
   }
 
+  const isCurrent = (key: string) => {
+    if (key === "marketplace") return pathname === "/catalog" || pathname.startsWith("/catalog/");
+    if (key === "cart") return pathname === "/cart" || pathname.startsWith("/cart/");
+    if (key === "account") return pathname === "/account" || pathname.startsWith("/account/");
+    if (key === "seller") return pathname === "/seller" || pathname.startsWith("/seller/");
+    if (key === "admin") return pathname === "/admin" || pathname.startsWith("/admin/");
+    return active === key;
+  };
   const navClass = (key: string) =>
-    `inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 ${active === key ? "bg-[#eaf6ff] text-[#006fbd]" : "text-[#596273] hover:bg-[#f1f6fb] hover:text-[#006fbd]"}`;
+    `inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 ${isCurrent(key) ? "bg-[#eaf6ff] text-[#006fbd]" : "text-[#596273] hover:bg-[#f1f6fb] hover:text-[#006fbd]"}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#e5eaf0] bg-white/95 backdrop-blur-xl">
@@ -46,11 +55,11 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
           <span className="text-[16px] font-black tracking-[.14em] text-[#111318]">EXGARASI<span className="text-[#0099ff]">.</span></span>
         </Link>
         <nav aria-label="Navigasi akun" className="order-3 flex w-full flex-wrap items-center gap-1 border-t border-[#edf0f4] pt-2 sm:order-2 sm:w-auto sm:border-0 sm:pt-0">
-          <Link href="/catalog" className={navClass("marketplace")}><CarFront size={16} strokeWidth={2}/><span>Marketplace</span><ArrowUpRight size={12}/></Link>
-          <Link href="/cart" className={navClass("cart")}><ShoppingCart size={16} strokeWidth={2}/><span>Keranjang</span></Link>
-          <Link href="/account/dashboard" aria-current={active === "account" ? "page" : undefined} className={navClass("account")}><LayoutDashboard size={16} strokeWidth={2}/><span>Akun saya</span></Link>
-          {roles.includes("seller") && <Link href="/seller/dashboard" aria-current={active === "seller" ? "page" : undefined} className={navClass("seller")}><Store size={16} strokeWidth={2}/><span>Seller Center</span></Link>}
-          {isAdmin && <Link href="/admin/dashboard" aria-current={active === "admin" ? "page" : undefined} className={navClass("admin")}><LayoutDashboard size={16} strokeWidth={2}/><span>Admin</span></Link>}
+          <Link href="/catalog" aria-current={isCurrent("marketplace") ? "page" : undefined} className={navClass("marketplace")}><CarFront size={16} strokeWidth={2}/><span>Marketplace</span><ArrowUpRight size={12}/></Link>
+          <Link href="/cart" aria-current={isCurrent("cart") ? "page" : undefined} className={navClass("cart")}><ShoppingCart size={16} strokeWidth={2}/><span>Keranjang</span></Link>
+          <Link href="/account/dashboard" aria-current={isCurrent("account") ? "page" : undefined} className={navClass("account")}><LayoutDashboard size={16} strokeWidth={2}/><span>Akun saya</span></Link>
+          {roles.includes("seller") && <Link href="/seller/dashboard" aria-current={isCurrent("seller") ? "page" : undefined} className={navClass("seller")}><Store size={16} strokeWidth={2}/><span>Seller Center</span></Link>}
+          {isAdmin && <Link href="/admin/dashboard" aria-current={isCurrent("admin") ? "page" : undefined} className={navClass("admin")}><LayoutDashboard size={16} strokeWidth={2}/><span>Admin</span></Link>}
         </nav>
         <div className="order-2 flex min-w-0 flex-wrap items-center justify-end gap-2 sm:order-3 sm:gap-3">
           <CurrencySwitcher />
