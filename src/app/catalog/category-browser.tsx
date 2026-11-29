@@ -1,0 +1,61 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useLocale } from "@/components/locale-provider";
+
+type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
+
+export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
+  const [activeSlug, setActiveSlug] = useState(() => categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "");
+  const { locale } = useLocale();
+  const active = categories.find((item) => item.slug === activeSlug);
+  const label = (value: string) => {
+    if (locale !== "en") return value;
+    const translations: Record<string,string> = {
+      Mobil:"Cars", Motor:"Motorcycles", "Handphone & Gadget":"Phones & Gadgets",
+      "Hobi & Collectible":"Hobby & Collectibles", "Part & Aksesori":"Parts & Accessories",
+      Sedan:"Sedan", SUV:"SUV", MPV:"MPV", Hatchback:"Hatchback", Coupe:"Coupe", Wagon:"Wagon", Pickup:"Pickup",
+      Matic:"Automatic", Bebek:"Underbone", Sport:"Sport", Naked:"Naked", Trail:"Trail", Cruiser:"Cruiser",
+      Smartphone:"Smartphone", Tablet:"Tablet", Laptop:"Laptop", Smartwatch:"Smartwatch", Kamera:"Camera",
+      Diecast:"Diecast", RC:"RC", Sepeda:"Bicycles", Koleksi:"Collectibles", "Peralatan Olahraga":"Sports Equipment",
+      Mesin:"Engine", Transmisi:"Transmission", "Velg & Ban":"Wheels & Tires", Rem:"Brakes", Suspensi:"Suspension",
+      Kelistrikan:"Electrical", Eksterior:"Exterior", Interior:"Interior", Audio:"Audio", Aksesori:"Accessories",
+      "Aksesori Otomotif":"Automotive Accessories", "Lifestyle Otomotif":"Automotive Lifestyle", "Suku Cadang":"Parts", Skuter:"Scooters"
+    };
+    return translations[value] ?? value;
+  };
+  return (
+    <section className="mt-5 grid overflow-hidden rounded-2xl border border-[#dfe5eb] bg-white md:grid-cols-[minmax(260px,.9fr)_1.1fr]">
+      <div className="border-b border-[#dfe5eb] md:border-b-0 md:border-r">
+        <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2></div>
+        <div className="p-3">
+          <Link href="/catalog" className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+            {locale === "id" ? "Semua kategori" : "All categories"}
+          </Link>
+          {categories.map((item) => (
+            <button key={item.id} type="button" onClick={() => setActiveSlug(item.slug)} aria-pressed={activeSlug === item.slug}
+              className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{item.children.length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Pilih subkategori" : "Choose a subcategory"}</h2><p className="mt-1 text-xs text-[#8993a1]">{active ? label(active.name) : ""}</p></div>
+        <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
+          {active?.children.map((child) => (
+            <Link key={child.id} href={`/catalog?category=${encodeURIComponent(child.slug)}`}
+              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
+              {label(child.name)}
+            </Link>
+          ))}
+          {active && <Link href={`/catalog?category=${encodeURIComponent(active.slug)}`} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
+            {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
+          </Link>}
+          {!active?.children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
