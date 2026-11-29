@@ -17,44 +17,49 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
 import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
+import { LocaleText } from "@/components/locale-text";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const navigation = [
-  { label: "Dasbor", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
-  { label: "Katalog produk", href: "/admin/catalog", icon: Package },
-  { label: "Inventaris", icon: Boxes, soon: true },
-  { label: "Penjualan", icon: ShoppingBag, soon: true },
-  { label: "Pesanan", icon: ClipboardList, soon: true },
-  { label: "Verifikasi pembayaran", href: "/admin/payments", icon: Activity },
-  { label: "Pelanggan", icon: Users, soon: true },
-  { label: "Mitra penjual", href: "/admin/seller-verifications", icon: Store },
+  { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
+  { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
+  { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
+  { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
+  { label: "Pesanan", labelEn: "Orders", icon: ClipboardList, soon: true },
+  { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
+  { label: "Pelanggan", labelEn: "Customers", icon: Users, soon: true },
+  { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
 ];
 
 function MetricCard({
   label,
   value,
   helper,
+  labelEn,
+  helperEn,
   icon: Icon,
 }: {
   label: string;
   value: number;
   helper: string;
+  labelEn?: string;
+  helperEn?: string;
   icon: React.ElementType;
 }) {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-gray-500">{label}</p>
+          <p className="text-sm font-medium text-gray-500"><LocaleText id={label} en={helperEn ?? label} /></p>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-950">{value.toLocaleString("id-ID")}</p>
         </div>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
           <Icon size={19} strokeWidth={1.8} />
         </span>
       </div>
-      <p className="mt-4 text-xs text-gray-400">{helper}</p>
+      <p className="mt-4 text-xs text-gray-400"><LocaleText id={helper} en={helperEn ?? helper} /></p>
     </section>
   );
 }
@@ -102,7 +107,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
         <div className="px-4 py-5">
-          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-gray-400">Workspace</p>
+          <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-gray-400"><LocaleText id="Workspace" en="Workspace" /></p>
           <nav className="grid grid-cols-2 gap-1 lg:grid-cols-1">
             {visibleNavigation.map((item) => {
               const Icon = item.icon;
@@ -116,7 +121,7 @@ export default async function AdminDashboard() {
                 </a>
               ) : (
                 <div key={item.label} aria-disabled="true" title="Segera hadir" className="flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-2.5 text-sm text-gray-400">
-                  <span className="flex items-center gap-3"><Icon size={17} />{item.label}</span>
+                  <span className="flex items-center gap-3"><Icon size={17} /><LocaleText id={item.label} en={item.labelEn} /></span>
                   <span className="hidden text-[9px] font-semibold uppercase tracking-wider lg:inline">Soon</span>
                 </div>
               );
@@ -141,34 +146,34 @@ export default async function AdminDashboard() {
         <header className="flex min-h-16 items-center justify-between border-b border-gray-200 bg-white px-5 sm:px-8">
           <div>
             <p className="text-xs text-gray-400">EXGARASI / Admin</p>
-            <p className="mt-0.5 text-sm font-semibold">Dashboard overview</p>
+            <p className="mt-0.5 text-sm font-semibold"><LocaleText id="Dashboard overview" en="Dashboard overview" /></p>
           </div>
-          <div className="flex items-center gap-2"><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold capitalize text-sky-700">{activeAdminRole?.replace("_", " ")}</span><span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">System online</span></div>
+          <div className="flex items-center gap-2"><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold capitalize text-sky-700">{activeAdminRole?.replace("_", " ")}</span><span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><LocaleText id="System online" en="System online" /></span></div>
         </header>
 
         <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.2em] text-[#0099ff]">Overview</p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Selamat datang, {user.full_name || "Admin"}</h1>
-              <p className="mt-2 text-sm text-gray-500">Pantau ekosistem EXGARASI dari satu tempat.</p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl"><LocaleText id="Selamat datang" en="Welcome" />, {user.full_name || "Admin"}</h1>
+              <p className="mt-2 text-sm text-gray-500"><LocaleText id="Pantau ekosistem EXGARASI dari satu tempat." en="Monitor the EXGARASI ecosystem from one place." /></p>
               <p className="mt-3 inline-flex rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600">Hak akses aktif: <span className="ml-1 font-semibold capitalize text-gray-900">{activeAdminRole?.replace("_", " ")}</span></p>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-400"><Activity size={15} /> Data langsung dari database</div>
           </div>
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {canReadSellers && <MetricCard label="Mitra penjual" value={metrics.sellers} helper="Jumlah toko partner terdaftar" icon={Store} />}
-            {canReadCatalog && <MetricCard label="Daftar produk" value={metrics.listings} helper="Listing produk yang tercatat" icon={Package} />}
-            {canReadOrders && <MetricCard label="Total pesanan" value={metrics.orders} helper="Pesanan yang tercatat di sistem" icon={ShoppingBag} />}
+            {canReadSellers && <MetricCard label="Mitra penjual" labelEn="Seller partners" value={metrics.sellers} helper="Jumlah toko partner terdaftar" helperEn="Registered partner stores" icon={Store} />}
+            {canReadCatalog && <MetricCard label="Daftar produk" labelEn="Product listings" value={metrics.listings} helper="Listing produk yang tercatat" helperEn="Listings recorded in the system" icon={Package} />}
+            {canReadOrders && <MetricCard label="Total pesanan" labelEn="Total orders" value={metrics.orders} helper="Pesanan yang tercatat di sistem" helperEn="Orders recorded in the system" icon={ShoppingBag} />}
           </div>
 
           <div className="mt-7 grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-semibold">Langkah berikutnya</h2>
-                  <p className="mt-1 text-xs text-gray-500">Fondasi operasional yang akan kita aktifkan bertahap.</p>
+                  <h2 className="text-base font-semibold"><LocaleText id="Langkah berikutnya" en="Next steps" /></h2>
+                  <p className="mt-1 text-xs text-gray-500"><LocaleText id="Fondasi operasional yang akan kita aktifkan bertahap." en="Operational foundations to activate in stages." /></p>
                 </div>
                 <span className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700">Roadmap</span>
               </div>
@@ -195,8 +200,8 @@ export default async function AdminDashboard() {
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-[#0099ff]"><Store size={18} /></div>
                 <div>
-                  <h2 className="text-base font-semibold">Partner seller</h2>
-                  <p className="text-xs text-gray-500">Undang mitra ke EXGARASI</p>
+                  <h2 className="text-base font-semibold"><LocaleText id="Partner seller" en="Seller partners" /></h2>
+                  <p className="text-xs text-gray-500"><LocaleText id="Undang mitra ke EXGARASI" en="Invite a partner to EXGARASI" /></p>
                 </div>
               </div>
               <p className="mt-4 text-sm leading-6 text-gray-500">Buat undangan untuk seller baru. Undangan berlaku selama tujuh hari dan hanya dapat digunakan oleh email yang dituju.</p>
