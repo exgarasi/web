@@ -20,6 +20,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const id = locale === "id";
+  const isVehicle = ["cars", "motorcycles", "bicycles", "scooters"].includes(product.productType);
   const imageUrls = product.images.filter((image) => /^https?:\/\//i.test(image.key));
   async function addToCart() {
     setAdding(true);
@@ -75,7 +76,7 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
           {product.storeDescription ? <p className="mt-1 text-sm leading-6 text-gray-500">{product.storeDescription}</p> : null}
         </div>
-        {product.productType === "vehicle" ? (
+        {isVehicle ? (
           <section className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
             <h2 className="text-sm font-bold">{id ? "Spesifikasi kendaraan" : "Vehicle specifications"}</h2>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
