@@ -92,5 +92,5 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.create_seller_vehicle_listing(uuid,text,text,text,text,text,bigint,text,integer,jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_seller_vehicle_listing(uuid,text,text,text,text,text,bigint,text,integer,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_seller_vehicle_listing(uuid,text,text,text,text,text,bigint,text,integer,jsonb) TO exgarasi_app;
