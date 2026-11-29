@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerVerificationForm } from "./verification-form";
 import { AccountHeader } from "@/components/account-header";
+import { WorkspaceFooter } from "@/components/workspace-footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,5 +32,5 @@ export default async function SellerDashboard() {
       <div className="mt-6 flex gap-8"><div><p className="text-xs text-gray-500">Produk</p><p className="text-2xl font-black">{store.listing_count}</p></div><div><p className="text-xs text-gray-500">Pesanan</p><p className="text-2xl font-black">{store.order_count}</p></div></div>
     </section>)}{stores.length===0&&<section className="rounded-2xl border bg-white p-8"><h2 className="font-bold">Belum ada toko mitra</h2><p className="mt-2 text-sm text-gray-500">Akses penjual hanya melalui undangan. Hubungi admin EXGARASI untuk mendapatkan undangan.</p></section>}</div>
     {stores.length>0&&<SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
-  </div></main>;
+  </div><WorkspaceFooter workspace="Seller" /></main>;
 }
