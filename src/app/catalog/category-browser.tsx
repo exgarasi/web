@@ -28,7 +28,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
       Smartphone:"Smartphone", Tablet:"Tablet", Laptop:"Laptop", Smartwatch:"Smartwatch", Kamera:"Camera",
       Diecast:"Diecast", RC:"RC", Sepeda:"Bicycles", Koleksi:"Collectibles", "Peralatan Olahraga":"Sports Equipment",
       Mesin:"Engine", Transmisi:"Transmission", "Velg & Ban":"Wheels & Tires", Rem:"Brakes", Suspensi:"Suspension",
-      Kelistrikan:"Electrical", Eksterior:"Exterior", Interior:"Interior", Audio:"Audio", Aksesori:"Accessories",
+      Kelistrikan:"Electrical", Eksterior:"Exterior", Interior:"Interior", Audio:"Audio", Aksesori:"Other Accessories",
       "Aksesori Otomotif":"Automotive Accessories", "Lifestyle Otomotif":"Automotive Lifestyle", "Suku Cadang":"Parts", Skuter:"Scooters"
     };
     return translations[value] ?? value;
