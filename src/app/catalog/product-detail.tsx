@@ -21,6 +21,8 @@ export function ProductDetail({ product }: { product: Product }) {
   const [cartMessage, setCartMessage] = useState("");
   const id = locale === "id";
   const isVehicle = ["cars", "motorcycles", "bicycles", "scooters"].includes(product.productType);
+  const categoryLabels: Record<string,[string,string]> = { Mobil:["Mobil","Cars"], Motor:["Motor","Motorcycles"], Sepeda:["Sepeda","Bicycles"], Skuter:["Skuter","Scooters"], Diecast:["Diecast","Diecast"], "Suku Cadang":["Suku Cadang","Parts"], "Aksesori Otomotif":["Aksesori Otomotif","Automotive accessories"] };
+  const categoryName = product.categoryName ? (categoryLabels[product.categoryName]?.[id?0:1] ?? product.categoryName) : (product.attributes.make ? String(product.attributes.make) : ({cars:id?"Mobil":"Cars",motorcycles:id?"Motor":"Motorcycles",bicycles:id?"Sepeda":"Bicycles",scooters:id?"Skuter":"Scooters"} as Record<string,string>)[product.productType] ?? product.productType);
   const imageUrls = product.images.filter((image) => /^https?:\/\//i.test(image.key));
   async function addToCart() {
     setAdding(true);
@@ -36,10 +38,10 @@ export function ProductDetail({ product }: { product: Product }) {
         router.push(`/sign-in?callbackURL=${encodeURIComponent(`/catalog/${product.id}`)}`);
         return;
       }
-      if (!response.ok) throw new Error(data.error || "Gagal menambahkan produk ke keranjang.");
-      setCartMessage("Produk berhasil ditambahkan ke keranjang.");
+      if (!response.ok) throw new Error(data.error || id ? "Gagal menambahkan produk ke keranjang." : "Could not add listing to cart.");
+      setCartMessage(id ? "Produk berhasil ditambahkan ke keranjang." : "Listing added to your cart.");
     } catch (error) {
-      setCartMessage(error instanceof Error ? error.message : "Terjadi kesalahan. Silakan coba lagi.");
+      setCartMessage(error instanceof Error ? error.message : id ? "Terjadi kesalahan. Silakan coba lagi." : "Something went wrong. Please try again.");
     } finally {
       setAdding(false);
     }
@@ -61,16 +63,16 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
       <div className="flex flex-col">
         <div className="flex flex-wrap gap-2">
-          {product.categoryName ? <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{product.categoryName}</span> : null}
+          {product.categoryName ? <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{categoryName}</span> : null}
           <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">{product.condition === "new" ? (id ? "Baru" : "New") : product.condition === "used" ? (id ? "Bekas" : "Used") : "Refurbished"}</span>
         </div>
         <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">{product.title}</h1>
-        <p className="mt-2 text-sm text-gray-500">{product.brandName ?? product.productType} · SKU {product.sku}</p>
+        <p className="mt-2 text-sm text-gray-500">{product.brandName ?? (product.attributes.make ? String(product.attributes.make) : categoryName)} · SKU {product.sku}</p>
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><p className="text-3xl font-bold text-[#008fe8]">{price}</p><CurrencySwitcher /></div>
-        <p className="mt-2 text-sm text-gray-500">{id ? "Harga mengikuti pilihan mata uang tampilan." : "Price follows your display currency preference."}</p>
+        <p className="mt-2 text-sm text-gray-500">{id ? "{id ? "Harga mengikuti pilihan mata uang tampilan." : "Price follows your selected display currency."}" : "Price follows your display currency preference."}</p>
         <div className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Ketersediaan" : "Availability"}</p>
-          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "{id ? "Ketersediaan" : "Availability"}" : "Availability"}</p>
+          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "{id ? "Stok habis" : "Out of stock"}" : "Out of stock")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
           <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
@@ -102,11 +104,11 @@ export function ProductDetail({ product }: { product: Product }) {
             {product.attributes.negotiable === true ? <p className="mt-4 inline-flex rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700">{id ? "Harga bisa dinegosiasikan" : "Price is negotiable"}</p> : null}
           </section>
         ) : null}
-        <h2 className="mt-8 text-sm font-bold">{id ? "Deskripsi produk" : "Product description"}</h2>
-        <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600">{product.description || (id ? "Belum ada deskripsi produk." : "No product description yet.")}</p>
+        <h2 className="mt-8 text-sm font-bold">{id ? "{id ? "Deskripsi produk" : "Product description"}" : "Product description"}</h2>
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600">{product.description || (id ? "{id ? "Belum ada deskripsi produk." : "No product description yet."}" : "No product description yet.")}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? "Menambahkan..." : product.stock < 1 ? "Stok habis" : "Tambah ke keranjang"}</button>
-          <Link href="/catalog" className="inline-flex min-h-12 w-fit items-center rounded-full border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 hover:border-sky-500 hover:text-sky-600">Jelajahi produk lainnya</Link>
+          <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? (id ? "Menambahkan..." : "Adding...") : product.stock < 1 ? (id ? "Stok habis" : "Out of stock") : (id ? "Tambah ke keranjang" : "Add to cart")}</button>
+          <Link href="/catalog" className="inline-flex min-h-12 w-fit items-center rounded-full border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 hover:border-sky-500 hover:text-sky-600">{id ? "Jelajahi produk lainnya" : "Browse more listings"}</Link>
         </div>
         {cartMessage ? <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-600">{cartMessage}</p> : null}
       </div>
