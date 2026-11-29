@@ -28,20 +28,21 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState("");
+  const [images, setImages] = useState<File[]>([]);
 
   const labels = id ? {
     store:"Toko", type:"Jenis kendaraan", title:"Judul iklan", make:"Merek", model:"Model",
     year:"Tahun", variant:"Varian / tipe", mileage:"Kilometer", transmission:"Transmisi",
     fuel:"Bahan bakar", engine:"Kapasitas mesin (cc)", body:"Bentuk kendaraan", condition:"Kondisi",
     price:"Harga (IDR)", stock:"Jumlah unit", location:"Lokasi kendaraan", documents:"Status dokumen",
-    description:"Deskripsi", negotiable:"Harga bisa dinegosiasikan", submit:"Simpan sebagai draft",
+    description:"Deskripsi", photos:"Foto kendaraan (1–8 foto)", negotiable:"Harga bisa dinegosiasikan", submit:"Simpan sebagai draft",
     note:"Listing akan ditinjau admin sebelum tampil di marketplace.", success:"Listing berhasil disimpan sebagai draft. Menunggu moderasi admin.",
   } : {
     store:"Store", type:"Vehicle type", title:"Listing title", make:"Make", model:"Model",
     year:"Year", variant:"Variant / trim", mileage:"Mileage (km)", transmission:"Transmission",
     fuel:"Fuel type", engine:"Engine capacity (cc)", body:"Body type", condition:"Condition",
     price:"Price (IDR)", stock:"Units available", location:"Vehicle location", documents:"Document status",
-    description:"Description", negotiable:"Price is negotiable", submit:"Save as draft",
+    description:"Description", photos:"Vehicle photos (1–8 images)", negotiable:"Price is negotiable", submit:"Save as draft",
     note:"Admin will review this listing before it appears in the marketplace.", success:"Listing saved as draft. Waiting for admin moderation.",
   };
 
@@ -56,15 +57,26 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage(""); setCreated("");
+    event.preventDefault(); setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/seller/listings", {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...values,year:Number(values.year),mileageKm:Number(values.mileageKm),engineCapacityCc:values.engineCapacityCc===""?null:Number(values.engineCapacityCc),priceAmount:Number(values.priceAmount),stock:Number(values.stock),currency:"IDR"}),
-      });
-      const data = await response.json() as {listingId?:string;error?:string};
-      if(!response.ok || !data.listingId) throw new Error(data.error || (id?"Gagal menyimpan listing.":"Could not save listing."));
-      setCreated(data.listingId); setMessage(labels.success);
+      let listingId = created;
+      if (!listingId) {
+        const response = await fetch("/api/seller/listings", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({...values,year:Number(values.year),mileageKm:Number(values.mileageKm),engineCapacityCc:values.engineCapacityCc===""?null:Number(values.engineCapacityCc),priceAmount:Number(values.priceAmount),stock:Number(values.stock),currency:"IDR"}),
+        });
+        const data = await response.json() as {listingId?:string;error?:string};
+        if(!response.ok || !data.listingId) throw new Error(data.error || (id?"Gagal menyimpan listing.":"Could not save listing."));
+        listingId = data.listingId;
+        setCreated(listingId);
+      }
+      const uploadForm = new FormData();
+      uploadForm.set("listingId", listingId);
+      images.forEach(file => uploadForm.append("images", file));
+      const upload = await fetch(`/api/seller/listings/${listingId}/images`, {method:"POST", body:uploadForm});
+      const uploadData = await upload.json() as {uploaded?:number;error?:string};
+      if (!upload.ok) throw new Error(uploadData.error || (id?"Listing tersimpan sebagai draft, tetapi foto gagal diunggah. Coba kirim ulang foto.":"Draft saved, but photo upload failed. Retry the photo upload."));
+      setMessage(labels.success);
       router.refresh();
     } catch(error) {
       setMessage(error instanceof Error ? error.message : (id?"Terjadi kesalahan.":"Something went wrong."));
@@ -92,9 +104,10 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
       {field("priceAmount",labels.price,"number")}{field("stock",labels.stock,"number")}
       <label className="flex items-center gap-2 text-xs font-semibold text-[#475467] sm:col-span-2"><input type="checkbox" checked={values.negotiable} onChange={e=>set("negotiable",e.target.checked)} className="h-4 w-4 rounded border-gray-300"/>{labels.negotiable}</label>
     </div></section>
-    <section className="border-t border-[#edf0f3] pt-6"><h2 className="text-sm font-bold">04 / {labels.description}</h2><textarea value={values.description} onChange={e=>set("description",e.target.value)} rows={5} maxLength={5000} className="mt-4 w-full rounded-xl border border-[#d0d5dd] p-3 text-sm outline-none focus:border-[#168cf0]" placeholder={id?"Jelaskan kondisi, riwayat, dan keunggulan kendaraan...":"Describe condition, history, and key details..."}/></section>
-    <div className="rounded-2xl bg-[#f4f8fc] p-4 text-xs leading-5 text-[#667085]">{labels.note} {id?"Foto kendaraan dapat ditambahkan setelah modul media listing tersedia.":"Vehicle photos can be added when listing media upload is available."}</div>
+    <section className="border-t border-[#edf0f3] pt-6"><h2 className="text-sm font-bold">04 / {labels.photos}</h2><input type="file" accept="image/jpeg,image/png,image/webp" multiple required={!created} onChange={e=>setImages(Array.from(e.target.files??[]).slice(0,8))} className="mt-4 block w-full rounded-xl border border-[#d0d5dd] p-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2"/><p className="mt-2 text-xs text-gray-500">{id?"JPG, PNG, WebP · maksimal 8 MB per foto. Pilih foto kendaraan dari beberapa sudut.":"JPG, PNG, WebP · up to 8 MB each. Add photos from multiple angles."}</p>{images.length>0&&<p className="mt-2 text-xs font-semibold text-sky-700">{images.length} {id?"foto dipilih":"photos selected"}</p>}</section>
+    <section className="border-t border-[#edf0f3] pt-6"><h2 className="text-sm font-bold">05 / {labels.description}</h2><textarea value={values.description} onChange={e=>set("description",e.target.value)} rows={5} maxLength={5000} className="mt-4 w-full rounded-xl border border-[#d0d5dd] p-3 text-sm outline-none focus:border-[#168cf0]" placeholder={id?"Jelaskan kondisi, riwayat, dan keunggulan kendaraan...":"Describe condition, history, and key details..."}/></section>
+    <div className="rounded-2xl bg-[#f4f8fc] p-4 text-xs leading-5 text-[#667085]">{labels.note}</div>
     {message&&<p role="status" className={created?"text-sm font-semibold text-emerald-700":"text-sm text-rose-700"}>{message}</p>}
-    <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy||!stores.length} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#168cf0] disabled:opacity-50">{busy?(id?"Menyimpan...":"Saving..."):labels.submit}</button><Link href="/seller/dashboard" className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054]">{id?"Batal":"Cancel"}</Link></div>
+    <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy||!stores.length||(!created&&images.length===0)||images.length>8} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#168cf0] disabled:opacity-50">{busy?(id?"Menyimpan...":"Saving..."):created?(id?"Unggah foto & kirim ulang":"Upload photos & retry"):labels.submit}</button><Link href="/seller/dashboard" className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054]">{id?"Batal":"Cancel"}</Link></div>
   </form>;
 }
