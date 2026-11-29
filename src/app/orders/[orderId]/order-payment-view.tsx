@@ -56,6 +56,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
   if(!order)return <main className="mx-auto max-w-2xl rounded-2xl border bg-white p-10 text-center text-sm text-[#667085]">{error||"Memuat detail pesanan..."}</main>;
 
   return <main className="mx-auto max-w-2xl space-y-5">
+    <div className="flex justify-end"><LanguageSwitcher /></div>
     <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-[#168cf0]">Order details</p>
       <h1 className="mt-2 text-2xl font-black">{order.order_number}</h1>
