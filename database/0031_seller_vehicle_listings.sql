@@ -83,7 +83,10 @@ BEGIN
   );
 
   INSERT INTO public.inventories(listing_id, physical_stock, reserved_stock)
-  VALUES (v_listing_id, p_stock, 0);
+  VALUES (v_listing_id, p_stock, 0)
+  ON CONFLICT (listing_id) DO UPDATE
+    SET physical_stock = EXCLUDED.physical_stock,
+        updated_at = now();
 
   RETURN v_listing_id;
 END;
