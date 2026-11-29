@@ -18,7 +18,7 @@ class ResendDeliveryError extends Error {
     readonly status: number,
     readonly response: string,
   ) {
-    super(`Resend rejected the email (HTTP ${status}): ${response.slice(0, 500)}`);
+    super(`Resend rejected the email (HTTP ${status}).`);
     this.name = "ResendDeliveryError";
 
     try {
@@ -63,11 +63,12 @@ async function sendWithResend(message: EmailMessage, from: string) {
 
   if (!response.ok) {
     const errorBody = await response.text();
+    const error = new ResendDeliveryError(response.status, errorBody);
     console.error("[email] Resend delivery failed.", {
       status: response.status,
-      response: errorBody.slice(0, 2000),
+      code: error.code ?? "unknown",
     });
-    throw new ResendDeliveryError(response.status, errorBody);
+    throw error;
   }
 
   const result = (await response.json()) as { id?: string };
@@ -98,14 +99,10 @@ async function sendWithBrevo(message: EmailMessage, from: string) {
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
     console.error("[email] Brevo fallback delivery failed.", {
       status: response.status,
-      response: errorBody.slice(0, 2000),
     });
-    throw new Error(
-      `Brevo rejected the fallback email (HTTP ${response.status}): ${errorBody.slice(0, 500)}`,
-    );
+    throw new Error(`Brevo rejected the fallback email (HTTP ${response.status}).`);
   }
 
   const result = (await response.json()) as { messageId?: string };
