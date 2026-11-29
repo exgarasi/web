@@ -16,6 +16,7 @@ import { roleHasPermission } from "@/lib/admin-role-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
 import { AccountHeader } from "@/components/account-header";
+import { WorkspaceFooter } from "@/components/workspace-footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -208,7 +209,7 @@ export default async function AdminDashboard() {
 
           <footer className="mt-8 flex flex-col gap-1 border-t border-gray-200 py-5 text-[11px] text-gray-400 sm:flex-row sm:items-center sm:justify-between">
             <span>EXGARASI Control Center</span>
-            <span>Admin workspace · Development environment</span>
+            <span>Marketplace otomotif untuk enthusiast.</span>
           </footer>
         </div>
       </main>
