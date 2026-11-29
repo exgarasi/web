@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   }
   if (!["new", "used", "refurbished"].includes(condition)
     || !["IDR", "USD"].includes(currency)
-    || !Number.isSafeInteger(priceAmount) || priceAmount < 0
-    || !Number.isInteger(stock) || stock < 0 || stock > 100000
+    || !Number.isSafeInteger(priceAmount) || priceAmount <= 0
+    || !Number.isInteger(stock) || stock < 1 || stock > 100000
     || !Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 1
     || !Number.isFinite(mileage) || mileage < 0
     || (engineCapacity !== null && (!Number.isFinite(engineCapacity) || engineCapacity < 0))
