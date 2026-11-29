@@ -52,7 +52,7 @@ function MetricCard({
     <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-gray-500"><LocaleText id={label} en={helperEn ?? label} /></p>
+          <p className="text-sm font-medium text-gray-500"><LocaleText id={label} en={labelEn ?? label} /></p>
           <p className="mt-3 text-3xl font-semibold tracking-tight text-gray-950">{value.toLocaleString("id-ID")}</p>
         </div>
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
