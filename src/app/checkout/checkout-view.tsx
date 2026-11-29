@@ -50,7 +50,7 @@ export function CheckoutView() {
       const response = await fetch("/api/checkout", { cache: "no-store" });
       if (response.status === 401) { router.replace("/sign-in?callbackURL=%2Fcheckout"); return; }
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || id ? "Gagal memuat checkout." : "Could not load checkout.");
+      if (!response.ok) throw new Error(payload.error || (id ? "Gagal memuat checkout." : "Could not load checkout."));
       setData(payload);
       const defaultAddress = payload.addresses?.find((item: Address) => item.is_default) ?? payload.addresses?.[0];
       if (defaultAddress) setAddressId(defaultAddress.id);
@@ -69,7 +69,7 @@ export function CheckoutView() {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || id ? "Gagal menyimpan alamat." : "Could not save address.");
+      if (!response.ok) throw new Error(payload.error || (id ? "Gagal menyimpan alamat." : "Could not save address."));
       setShowForm(false);
       setForm(emptyAddress);
       await load();
@@ -88,7 +88,7 @@ export function CheckoutView() {
         body: JSON.stringify({ addressId, paymentMethod, idempotencyKey: idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID()) }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || id ? "Gagal membuat pesanan." : "Could not place order.");
+      if (!response.ok) throw new Error(payload.error || (id ? "Gagal membuat pesanan." : "Could not place order."));
       router.push("/orders/" + payload.order.order_id);
     } catch (err) {
       setError(err instanceof Error ? err.message : id ? "Gagal membuat pesanan." : "Could not place order.");
