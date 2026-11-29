@@ -40,8 +40,8 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600">Katalog produk</p>
-        <h2 className="mt-2 text-xl font-bold">Bulk Upload & Bulk Edit</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Siapkan semua data dan hingga lima URL foto dalam satu file CSV. SKU mengikuti sistem toko Anda.</p>
+        <h2 className="mt-2 text-xl font-bold">CSV Produk — Validasi & Ekspor</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Periksa data produk dari file CSV atau ekspor katalog toko. Tahap ini belum menyimpan perubahan produk atau mengunggah foto.</p>
       </div>
       <div className="flex flex-wrap gap-2"><a href="/templates/exgarasi-products-template.csv" download className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Unduh template CSV</a>{activeStores.length > 0 && <a href={`/api/seller/products/bulk/export?storeId=${storeId}`} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Ekspor produk toko</a>}</div>
     </div>
