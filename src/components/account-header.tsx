@@ -5,7 +5,7 @@ import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, CarFront, LayoutDashboard, LogOut, Store, ShoppingCart } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
-import { LanguageSwitcher } from "@/components/locale-provider";
+import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
 
 type AccountHeaderProps = {
   name: string;
@@ -15,6 +15,7 @@ type AccountHeaderProps = {
 };
 
 export function AccountHeader({ name, email, roles = [], active = "account" }: AccountHeaderProps) {
+  const {locale}=useLocale(); const id=locale==="id";
   const router = useRouter();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
       router.replace("/sign-in");
       router.refresh();
     } catch {
-      setError("Logout gagal. Periksa koneksi lalu coba lagi.");
+      setError(id ? "Logout gagal. Periksa koneksi lalu coba lagi." : "Could not log out. Check your connection and try again.");
       setBusy(false);
     }
   }
@@ -56,8 +57,8 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
         </Link>
         <nav aria-label="Navigasi akun" className="order-3 flex w-full flex-wrap items-center gap-1 border-t border-[#edf0f4] pt-2 sm:order-2 sm:w-auto sm:border-0 sm:pt-0">
           <Link href="/catalog" aria-current={isCurrent("marketplace") ? "page" : undefined} className={navClass("marketplace")}><CarFront size={16} strokeWidth={2}/><span>Marketplace</span><ArrowUpRight size={12}/></Link>
-          <Link href="/cart" aria-current={isCurrent("cart") ? "page" : undefined} className={navClass("cart")}><ShoppingCart size={16} strokeWidth={2}/><span>Keranjang</span></Link>
-          <Link href="/account/dashboard" aria-current={isCurrent("account") ? "page" : undefined} className={navClass("account")}><LayoutDashboard size={16} strokeWidth={2}/><span>Akun saya</span></Link>
+          <Link href="/cart" aria-current={isCurrent("cart") ? "page" : undefined} className={navClass("cart")}><ShoppingCart size={16} strokeWidth={2}/><span>{id?"Keranjang":"Cart"}</span></Link>
+          <Link href="/account/dashboard" aria-current={isCurrent("account") ? "page" : undefined} className={navClass("account")}><LayoutDashboard size={16} strokeWidth={2}/><span>{id?"Akun saya":"My account"}</span></Link>
           {roles.includes("seller") && <Link href="/seller/dashboard" aria-current={isCurrent("seller") ? "page" : undefined} className={navClass("seller")}><Store size={16} strokeWidth={2}/><span>Seller Center</span></Link>}
           {isAdmin && <Link href="/admin/dashboard" aria-current={isCurrent("admin") ? "page" : undefined} className={navClass("admin")}><LayoutDashboard size={16} strokeWidth={2}/><span>Admin</span></Link>}
         </nav>
@@ -67,8 +68,8 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
             <p className="max-w-40 truncate text-xs font-bold text-[#202733]">{name || "EXGARASI member"}</p>
             <p className="max-w-40 truncate text-[10px] text-[#778293]">{email}</p>
           </div>
-          <button type="button" onClick={handleSignOut} disabled={busy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d8e0e8] bg-white px-3.5 text-xs font-bold text-[#344054] shadow-sm transition hover:border-[#e5484d] hover:bg-[#fff5f5] hover:text-[#b42318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60" aria-label="Keluar dari akun">
-            <LogOut size={16} strokeWidth={2.2}/><span>{busy ? "Keluar..." : "Logout"}</span>
+          <button type="button" onClick={handleSignOut} disabled={busy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d8e0e8] bg-white px-3.5 text-xs font-bold text-[#344054] shadow-sm transition hover:border-[#e5484d] hover:bg-[#fff5f5] hover:text-[#b42318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60" aria-label={id?"Keluar dari akun":"Log out"}>
+            <LogOut size={16} strokeWidth={2.2}/><span>{busy ? (id?"Keluar...":"Logging out...") : (id?"Keluar":"Log out")}</span>
           </button>
         </div>
         {error && <p role="alert" className="order-4 w-full rounded-lg bg-[#fff1f0] px-3 py-2 text-xs font-medium text-[#b42318]">{error}</p>}
