@@ -1,16 +1,5 @@
 -- EXGARASI migration 0030: add vehicle categories without narrowing existing product types.
--- Existing production product_type values include cars, motorcycles, bicycles, scooters,
--- parts, diecast, accessory, lifestyle and other. Preserve all of them.
-ALTER TABLE public.products
-  DROP CONSTRAINT IF EXISTS products_product_type_check;
-
-ALTER TABLE public.products
-  ADD CONSTRAINT products_product_type_check
-  CHECK (product_type IN (
-    'cars','motorcycles','bicycles','scooters',
-    'parts','diecast','accessory','lifestyle','other'
-  ));
-
+-- Production already has the complete product_type check; do not rebuild or narrow it.
 INSERT INTO public.categories (name, slug, vertical, sort_order, is_active)
 VALUES
   ('Mobil', 'mobil', 'automotive', 5, true),
