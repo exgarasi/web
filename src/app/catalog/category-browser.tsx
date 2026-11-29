@@ -9,7 +9,15 @@ type Category = { id: string; parentId: string | null; name: string; slug: strin
 export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
   const [activeSlug, setActiveSlug] = useState(() => categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "");
   const { locale } = useLocale();
+  const visibleChildren: Record<string, string[]> = {
+    mobil: ["mobil-sedan","mobil-suv","mobil-mpv","mobil-hatchback","mobil-coupe","mobil-wagon","mobil-pickup"],
+    motor: ["motor-matic","motor-bebek","motor-sport","motor-naked","motor-trail","motor-cruiser"],
+    "handphone-gadget": ["gadget-smartphone","gadget-tablet","gadget-laptop","gadget-smartwatch","gadget-kamera"],
+    "hobi-collectible": ["diecast","hobi-rc","sepeda","hobi-koleksi","hobi-peralatan-olahraga"],
+    "part-aksesori": ["part-mesin","part-transmisi","part-velg-ban","part-rem","part-suspensi","part-kelistrikan","part-eksterior","part-interior","part-audio","part-aksesori-lainnya"],
+  };
   const active = categories.find((item) => item.slug === activeSlug);
+  const children = active?.children.filter((child) => visibleChildren[active.slug]?.includes(child.slug)) ?? [];
   const label = (value: string) => {
     if (locale !== "en") return value;
     const translations: Record<string,string> = {
@@ -36,7 +44,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
           {categories.map((item) => (
             <button key={item.id} type="button" onClick={() => setActiveSlug(item.slug)} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{item.children.length}</span>
+              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
             </button>
           ))}
         </div>
@@ -44,7 +52,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
       <div>
         <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Pilih subkategori" : "Choose a subcategory"}</h2><p className="mt-1 text-xs text-[#8993a1]">{active ? label(active.name) : ""}</p></div>
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
-          {active?.children.map((child) => (
+          {children.map((child) => (
             <Link key={child.id} href={`/catalog?category=${encodeURIComponent(child.slug)}`}
               className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
               {label(child.name)}
@@ -53,7 +61,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
           {active && <Link href={`/catalog?category=${encodeURIComponent(active.slug)}`} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
             {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
           </Link>}
-          {!active?.children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
+          {!children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
         </div>
       </div>
     </section>
