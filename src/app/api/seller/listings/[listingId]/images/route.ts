@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_FILES = 8;
+const MAX_FILES = 5;
 const MAX_BYTES = 8 * 1024 * 1024;
 
 function detectImage(bytes: Uint8Array): { mime: string; extension: string } | null {
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const listingId=String(form?.get("listingId")??"");
   const files=(form?.getAll("images")??[]).filter((item):item is File=>item instanceof File);
   if(!uuid.test(listingId)||files.length<1||files.length>MAX_FILES) {
-    return NextResponse.json({error:"Pilih 1–8 foto listing yang valid."},{status:400});
+    return NextResponse.json({error:"Pilih 1–5 foto listing yang valid."},{status:400});
   }
   for(const file of files) if(file.size<=0||file.size>MAX_BYTES) {
     return NextResponse.json({error:"Setiap foto harus berukuran maksimal 8 MB."},{status:400});
