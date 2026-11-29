@@ -68,12 +68,12 @@ const copy = {
 };
 
 const categories = [
-  { no: "01", name: "Cars", slug: "mobil", desc: "New and used cars from verified sellers", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "02", name: "Motorcycles", slug: "motor", desc: "Motorcycles, scooters, and touring bikes", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "03", name: "Diecast & Collectibles", slug: "diecast", desc: "Miniatures, model cars, limited editions", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "04", name: "Automotive Parts", slug: "suku-cadang", desc: "Wheels, performance, body and more", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "05", name: "Accessories", slug: "aksesori-otomotif", desc: "Interior, exterior, audio and car care", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "06", name: "Automotive Lifestyle", slug: "lifestyle-otomotif", desc: "Tools, apparel and garage culture", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "01", name: "Cars", nameId: "Mobil", slug: "mobil", desc: "New and used cars from verified sellers", descId: "Mobil baru dan bekas dari penjual terpilih", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "02", name: "Motorcycles", nameId: "Motor", slug: "motor", desc: "Motorcycles, scooters, and touring bikes", descId: "Motor, skuter, dan motor touring", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "03", name: "Diecast & Collectibles", nameId: "Diecast & Koleksi", slug: "diecast", desc: "Miniatures, model cars, limited editions", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "04", name: "Automotive Parts", nameId: "Suku Cadang Otomotif", slug: "suku-cadang", desc: "Wheels, performance, body and more", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "05", name: "Accessories", nameId: "Aksesori", slug: "aksesori-otomotif", desc: "Interior, exterior, audio and car care", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "06", name: "Automotive Lifestyle", nameId: "Lifestyle Otomotif", slug: "lifestyle-otomotif", desc: "Tools, apparel and garage culture", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85", position: "center" },
 ];
 
 export default function HomePage() {
@@ -106,7 +106,7 @@ export default function HomePage() {
           <nav className="hidden items-center gap-9 text-[13px] font-semibold text-[#596273] lg:flex">
             <Link href="/catalog" className="transition hover:text-[#0099ff]">{locale === "id" ? "Marketplace" : "Marketplace"}</Link>
             <a href="#categories" className="transition hover:text-[#0099ff]">{locale === "id" ? "Kategori" : "Categories"}</a>
-            <a href="#official" className="transition hover:text-[#0099ff]">Official Store</a>
+            <a href="#official" className="transition hover:text-[#0099ff]">{locale === "id" ? "Toko Resmi" : "Official Store"}</a>
             <a href="#partners" className="transition hover:text-[#0099ff]">{locale === "id" ? "Kemitraan" : "Partnership"}</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -150,7 +150,7 @@ export default function HomePage() {
         </div>
         <div className="border-t border-white/10 bg-black/15">
           <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-4 lg:px-12">
-            {[["01","DIECAST"],["02","PARTS"],["03","ACCESSORIES"],["04","LIFESTYLE"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
+            {[["01",locale === "id" ? "MOBIL" : "CARS"],["02",locale === "id" ? "MOTOR" : "MOTORCYCLES"],["03","DIECAST"],["04",locale === "id" ? "SPARE PARTS" : "PARTS"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
           </div>
         </div>
       </section>
@@ -164,7 +164,7 @@ export default function HomePage() {
           {categories.map((item)=><Link key={item.no} href={`/catalog?category=${item.slug}`} className="group relative isolate min-h-[340px] overflow-hidden rounded-[22px] bg-[#131b25] text-white">
             <div aria-hidden="true" className="absolute inset-0 z-0 bg-cover bg-center transition duration-700 group-hover:scale-105" style={{backgroundImage:`url('${item.image}')`,backgroundPosition:item.position}}/>
             <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-[#080d13] via-[#080d13]/55 to-[#080d13]/10"/>
-            <div className="relative z-20 flex h-full min-h-[340px] flex-col justify-between p-6 text-white"><div className="flex items-start justify-between"><span className="text-[10px] font-bold tracking-[.2em] text-white/85">{item.no} / CATEGORY</span><span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/45 text-white transition group-hover:border-[#0099ff] group-hover:bg-[#0099ff]"><ArrowUpRight size={16}/></span></div><div><h3 className="text-[22px] font-bold leading-tight tracking-tight text-white [text-shadow:0_1px_12px_rgba(0,0,0,.35)]">{item.name}</h3><p className="mt-2 max-w-[240px] text-[11px] leading-5 text-white/85">{item.desc}</p></div></div>
+            <div className="relative z-20 flex h-full min-h-[340px] flex-col justify-between p-6 text-white"><div className="flex items-start justify-between"><span className="text-[10px] font-bold tracking-[.2em] text-white/85">{item.no} / CATEGORY</span><span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/45 text-white transition group-hover:border-[#0099ff] group-hover:bg-[#0099ff]"><ArrowUpRight size={16}/></span></div><div><h3 className="text-[22px] font-bold leading-tight tracking-tight text-white [text-shadow:0_1px_12px_rgba(0,0,0,.35)]">{locale === "id" ? item.nameId : item.name}</h3><p className="mt-2 max-w-[240px] text-[11px] leading-5 text-white/85">{locale === "id" ? (item.descId ?? item.desc) : item.desc}</p></div></div>
           </Link>)}
         </div>
       </section>
