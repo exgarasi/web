@@ -4,6 +4,8 @@ import { ArrowLeft, PackagePlus } from "lucide-react";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { AccountHeader } from "@/components/account-header";
+import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
+import { WorkspaceFooter } from "@/components/workspace-footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +33,7 @@ export default async function AdminCatalogPage() {
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-gray-950">
       <AccountHeader name={user.full_name || "Administrator"} email={user.email} roles={roles} active="admin" />
+      <AdminWorkspaceNav />
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <Link href="/admin/dashboard" className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-sky-600"><ArrowLeft size={16}/> Dashboard</Link>
@@ -59,6 +62,7 @@ export default async function AdminCatalogPage() {
           )}
         </div>
       </section>
+      <WorkspaceFooter workspace="Admin" />
     </main>
   );
 }
