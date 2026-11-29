@@ -38,13 +38,13 @@ export function SellerVerificationForm({ stores }: { stores: Store[] }) {
     try {
       const response = await fetch("/api/seller/verifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({storeId,verificationType:kind})});
       const data = await response.json() as {verification?:{id:string};error?:string};
-      if (!response.ok || !data.verification?.id) throw new Error(data.error ?? id?"Pengajuan gagal.":"Application failed.");
+      if (!response.ok || !data.verification?.id) throw new Error(data.error ?? (id?"Pengajuan gagal.":"Application failed."));
       const form=new FormData();
       form.set("verificationId",data.verification.id);
       form.set("file",file);
       const upload=await fetch("/api/seller/verifications/document",{method:"POST",body:form});
       const uploadData=await upload.json() as {error?:string;message?:string};
-      if(!upload.ok) throw new Error(uploadData.error??id?"Dokumen gagal diunggah. Silakan coba lagi.":"Document upload failed. Please try again.");
+      if(!upload.ok) throw new Error(uploadData.error??(id?"Dokumen gagal diunggah. Silakan coba lagi.":"Document upload failed. Please try again."));
       setMessage(id?"Pengajuan dan dokumen berhasil dikirim. Toko menunggu pemeriksaan admin.":"Application and document submitted. Your store is awaiting admin review.");
       setFile(null);
       const input=document.getElementById("seller-verification-file") as HTMLInputElement|null;
@@ -68,7 +68,7 @@ export function SellerVerificationForm({ stores }: { stores: Store[] }) {
     </form>}
     {eligible.length>0&&eligibleToSubmit.length===0&&<p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{id?"Pengajuan verifikasi sudah dikirim. Tunggu hasil pemeriksaan admin.":"Your verification has been submitted. Please wait for admin review."}</p>}
     {message && <p role="status" className="mt-3 text-sm text-sky-700">{message}</p>}
-    <div className="mt-5 divide-y divide-gray-100">{items.map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.store_name}</p><p className="text-xs text-gray-500">{item.verification_type==="business"?id?(item.verification_type==="business"?"Badan usaha":"Perorangan"):(item.verification_type==="business"?"Business":"Individual")} · {new Date(item.submitted_at).toLocaleDateString("id-ID")} · {item.has_document?id?(item.has_document?"Dokumen tersimpan":"Dokumen belum ada"):(item.has_document?"Document stored":"Document missing")}</p>{item.review_note&&<p className="mt-1 text-xs text-gray-500">{id?"Catatan admin:":"Admin note:"} {item.review_note}</p>}</div><span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">{item.status==="pending"?id?(item.status==="pending"?"Menunggu":item.status==="approved"?"Disetujui":"Ditolak"):(item.status==="pending"?"Pending":item.status==="approved"?"Approved":"Rejected")}</span></div>)}</div>
+    <div className="mt-5 divide-y divide-gray-100">{items.map((item)=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.store_name}</p><p className="text-xs text-gray-500">{id?(item.verification_type==="business"?"Badan usaha":"Perorangan"):(item.verification_type==="business"?"Business":"Individual")} · {new Date(item.submitted_at).toLocaleDateString("id-ID")} · {id?(item.has_document?"Dokumen tersimpan":"Dokumen belum ada"):(item.has_document?"Document stored":"Document missing")}</p>{item.review_note&&<p className="mt-1 text-xs text-gray-500">{id?"Catatan admin:":"Admin note:"} {item.review_note}</p>}</div><span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold">{item.status==="pending"?id?(item.status==="pending"?"Menunggu":item.status==="approved"?"Disetujui":"Ditolak"):(item.status==="pending"?"Pending":item.status==="approved"?"Approved":"Rejected")}</span></div>)}</div>
     <p className="mt-4 text-xs leading-5 text-gray-400">{id?"Dokumen disimpan dalam bucket privat. Hanya admin berwenang yang dapat membuka pratinjau sementara untuk proses verifikasi.":"Documents are stored privately. Only authorized admins can open a temporary preview for verification."}</p>
   </section>;
 }
