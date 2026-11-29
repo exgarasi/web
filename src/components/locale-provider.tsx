@@ -63,6 +63,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     }).format(amountInIDR);
   };
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   const value: LocaleContextValue = {
     locale,
     setLocale,
@@ -83,17 +87,12 @@ export function useLocale() {
 }
 
 export function LanguageSwitcher() {
-  const { locale, toggleLocale } = useLocale();
+  const { locale, setLocale } = useLocale();
   return (
-    <button
-      type="button"
-      onClick={toggleLocale}
-      aria-label={locale === "id" ? "Switch language to English" : "Ganti bahasa ke Indonesia"}
-      className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#0099ff] bg-white px-4 py-2 text-[13px] font-semibold leading-none text-[#087fd0] transition hover:bg-[#f0f8ff]"
-    >
-      <span aria-hidden="true" className="text-[11px] font-medium tracking-wide opacity-75">{locale === "id" ? "ID" : "EN"}</span>
-      <span>{locale === "id" ? "Indonesia" : "English"}</span>
-    </button>
+    <div className="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-[#e1e7ee] bg-white px-1 py-0.5" aria-label="Pilih bahasa">
+      <button type="button" onClick={() => setLocale("id")} aria-pressed={locale === "id"} className={`rounded-full px-2 py-1 text-[10px] font-bold leading-none transition ${locale === "id" ? "bg-[#111318] text-white" : "text-[#667085] hover:text-[#0099ff]"}`}>ID</button>
+      <button type="button" onClick={() => setLocale("en")} aria-pressed={locale === "en"} className={`rounded-full px-2 py-1 text-[10px] font-bold leading-none transition ${locale === "en" ? "bg-[#111318] text-white" : "text-[#667085] hover:text-[#0099ff]"}`}>EN</button>
+    </div>
   );
 }
 
