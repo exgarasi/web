@@ -21,15 +21,13 @@ export async function getDatabase() {
   let stage = "client_init";
 
   // Hyperdrive owns the origin connection pool. Keep this client request-scoped,
-  // bound all connection/query waits, and do not close Hyperdrive's client pool
+  // bound connection establishment, and do not close the Hyperdrive client pool
   // with sql.end() at the end of every Worker invocation.
   const client = postgres(connectionString, {
     max: 5,
     fetch_types: false,
     prepare: true,
     connect_timeout: 10,
-    queue_timeout: 10,
-    query_timeout: 10,
     connection: { application_name: "EXGARASI Cloudflare Worker" },
   });
 
