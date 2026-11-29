@@ -1,30 +1,33 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
-import { getDatabase } from "@/db";
 
-export async function withAuthenticatedDb<T>(
-  callback: (tx: Awaited<ReturnType<typeof getDatabase>>["sql"], appUserId: string) => Promise<T>,
-): Promise<T> {
+const getRequestAuthContext = cache(async () => {
   const authRuntime = await getAuth();
-  let session;
-  try {
-    session = await authRuntime.auth.api.getSession({ headers: await headers() });
-  } finally {
+  const session = await authRuntime.auth.api.getSession({ headers: await headers() });
+  if (!session) {
     await authRuntime.close();
+    throw new Error("UNAUTHENTICATED");
   }
-  if (!session) throw new Error("UNAUTHENTICATED");
 
-  const database = await getDatabase();
+  const database = authRuntime.database;
   try {
     const profiles = await database.sql`select public.app_profile_id_for_auth_user(${session.user.id}) as id`;
     const appUserId = profiles[0]?.id as string | undefined;
     if (!appUserId) throw new Error("APPLICATION_PROFILE_NOT_FOUND");
-
-    return await database.sql.begin(async (tx) => {
-      await tx`select set_config('app.user_id', ${appUserId}, true)`;
-      return callback(tx as unknown as typeof database.sql, appUserId);
-    }) as T;
-  } finally {
-    await database.close();
+    return { database, appUserId };
+  } catch (error) {
+    await authRuntime.close();
+    throw error;
   }
+});
+
+export async function withAuthenticatedDb<T>(
+  callback: (tx: Awaited<ReturnType<typeof getRequestAuthContext>>["database"]["sql"], appUserId: string) => Promise<T>,
+): Promise<T> {
+  const { database, appUserId } = await getRequestAuthContext();
+  return database.sql.begin(async (tx) => {
+    await tx`select set_config('app.user_id', ${appUserId}, true)`;
+    return callback(tx as unknown as typeof database.sql, appUserId);
+  }) as Promise<T>;
 }
