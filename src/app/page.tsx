@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight, CarFront, Search, ShieldCheck, Sparkles, Store, Tag, LogOut, LayoutDashboard } from "lucide-react";
-import { useLocale, LanguageSwitcher, CurrencySwitcher } from "@/components/locale-provider";
+import { useLocale, LanguageSwitcher } from "@/components/locale-provider";
 import { signOut, useSession } from "@/lib/auth-client";
 
 const copy = {
@@ -111,7 +111,7 @@ export default function HomePage() {
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:block"><LanguageSwitcher /></div>
-            <div className="hidden md:block"><CurrencySwitcher /></div>
+            
             {isPending ? <span className="h-10 w-24" aria-hidden="true" /> : session?.user ? <><Link href="/account/dashboard" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[12px] font-bold text-[#202733] transition hover:bg-[#f3f6fa]"><LayoutDashboard size={15}/><span>{locale === "id" ? "Akun saya" : "My account"}</span></Link><button type="button" onClick={handleHomeSignOut} className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-[#dce2e9] px-4 py-2.5 text-[12px] font-bold text-[#596273] transition hover:border-[#e5484d] hover:bg-[#fff5f5] hover:text-[#b42318]"><LogOut size={15}/><span>Logout</span></button></> : <><Link href="/sign-in" className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-transparent px-5 py-3 text-[13px] font-bold !text-[#202733] transition hover:border-[#dce2e9] hover:bg-[#f7f9fc] sm:inline-flex">{t.signIn}</Link><Link href="/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#0088ee] bg-[#168cf0] px-6 py-3 text-[13px] font-bold !text-white shadow-[0_5px_16px_rgba(22,140,240,0.22)] transition-colors hover:border-[#006fc7] hover:bg-[#006fc7] hover:!text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#168cf0]/25"><span className="!text-white">{t.register}</span><ArrowUpRight size={16} className="shrink-0 !text-white"/></Link></>}
           </div>
         </div>
@@ -189,7 +189,7 @@ export default function HomePage() {
       <footer className="border-t border-[#e9edf2] bg-white">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-8 px-5 py-10 sm:px-8 md:flex-row md:items-center lg:px-12">
           <div><Link href="/" className="text-[17px] font-black tracking-[.18em]">EXGARASI<span className="text-[#0099ff]">.</span></Link><p className="mt-2 text-[11px] text-[#8792a1]">{t.footer}</p></div>
-          <div className="flex flex-wrap items-center gap-5 text-[11px] font-semibold text-[#667085]"><Link href="/catalog" className="hover:text-[#0099ff]">Marketplace</Link><Link href="/sign-in" className="hover:text-[#0099ff]">{t.signIn}</Link><Link href="/sign-up" className="hover:text-[#0099ff]">{t.register}</Link><LanguageSwitcher/><CurrencySwitcher/></div>
+          <div className="flex flex-wrap items-center gap-5 text-[11px] font-semibold text-[#667085]"><Link href="/catalog" className="hover:text-[#0099ff]">Marketplace</Link><Link href="/sign-in" className="hover:text-[#0099ff]">{t.signIn}</Link><Link href="/sign-up" className="hover:text-[#0099ff]">{t.register}</Link><LanguageSwitcher/></div>
           <p className="text-[10px] text-[#9aa3af]">© {new Date().getFullYear()} EXGARASI. {locale==="id"?"Hak cipta dilindungi.":"All rights reserved."}</p>
         </div>
       </footer>
