@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
-import { CurrencySwitcher } from "@/components/locale-provider";
+import { CurrencySwitcher, LanguageSwitcher } from "@/components/locale-provider";
 import { getDatabase } from "@/db";
 import { CatalogGrid, type CatalogProduct } from "./catalog-grid";
 import { getCurrentUser } from "@/lib/current-user";
@@ -82,7 +82,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       <header className="sticky top-0 z-30 border-b border-[#e9edf2] bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
           <Link href="/" className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-[13px] font-black tracking-[-.08em] text-white">EX</span><span className="text-[18px] font-black tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
-          <div className="flex items-center gap-2"><div className="hidden sm:block"><CurrencySwitcher/></div><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#111318] px-5 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff]"><span>Masuk</span></Link></div>
+          <div className="flex items-center gap-2"><LanguageSwitcher/><div className="hidden sm:block"><CurrencySwitcher/></div><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#111318] px-5 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff]"><span>Masuk</span></Link></div>
         </div>
       </header>
       )}
@@ -100,7 +100,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       <section className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> Kategori</div>
-          <p className="text-[10px] text-[#929cab]">{products.length} produk ditemukan</p>
+          <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{products.length} produk ditemukan</p><CurrencySwitcher/></div>
         </div>
         <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
           <Link href="/catalog" className={`shrink-0 rounded-full px-5 py-3 text-[11px] font-bold leading-none transition ${!category ? "border border-[#111318] bg-[#111318] !text-white shadow-sm" : "border border-[#e0e5eb] bg-white !text-[#344054] hover:border-[#0099ff] hover:!text-[#007fd6]"}`}>Semua produk</Link>
