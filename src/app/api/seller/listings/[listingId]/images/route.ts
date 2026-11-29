@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     `);
     if(!listing.length) return NextResponse.json({error:"Listing tidak ditemukan atau akses toko tidak diizinkan."},{status:404});
 
-    const uploaded:{key:string;url:string;alt:string;sort:number}[]=[];
+    const uploaded:{key:string;alt:string;sort:number}[]=[];
     try {
       for(let index=0;index<files.length;index++) {
         const file=files[index];
