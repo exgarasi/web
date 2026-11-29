@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SellerDashboard() {
   const user = await getCurrentUser();
-  if (!user) redirect("/sign-in");
+  if (!user || user.status !== "active") redirect("/sign-in");
+  // A valid login alone is not seller authorization. Require the seller role
+  // before rendering seller workspace or querying seller-owned records.
+  if (!Array.isArray(user.roles) || !user.roles.includes("seller")) {
+    redirect("/account/dashboard");
+  }
+
   const stores = await withAuthenticatedDb((tx) => tx`
     select s.id,s.name,s.slug,s.status,
       (select count(*)::int from public.listings l where l.store_id=s.id) as listing_count,
