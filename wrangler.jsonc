@@ -29,6 +29,13 @@
   "previews": {
     "vars": {
       "EMAIL_FROM": "EXGARASI <noreply@exgarasi.id>"
-    }
+    },
+    "hyperdrive": [
+      {
+        "binding": "HYPERDRIVE",
+        "id": "2dd24d3626a04be0a66a138b4e8bfdb3",
+        "remote": true
+      }
+    ]
   }
 }
