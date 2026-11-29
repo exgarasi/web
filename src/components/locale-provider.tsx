@@ -11,6 +11,7 @@ type LocaleContextValue = {
   currency: Currency;
   setCurrency: (currency: Currency) => void;
   formatPrice: (amountInIDR: number) => string;
+  formatAmount: (amount: number, sourceCurrency: string) => string;
   exchangeRate: number | null;
 };
 const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -67,6 +68,21 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  const formatAmount = (amount: number, sourceCurrency: string) => {
+    const source = sourceCurrency.toUpperCase();
+    if (source !== "IDR" && source !== "USD") {
+      return new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", { style: "currency", currency: source, maximumFractionDigits: 2 }).format(amount);
+    }
+    if (source === currency) {
+      return new Intl.NumberFormat(currency === "IDR" ? (locale === "id" ? "id-ID" : "en-US") : "en-US", { style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2 }).format(amount);
+    }
+    if (exchangeRate === null) {
+      return new Intl.NumberFormat(source === "IDR" ? "id-ID" : "en-US", { style: "currency", currency: source, maximumFractionDigits: source === "IDR" ? 0 : 2 }).format(amount);
+    }
+    const converted = source === "IDR" ? amount * exchangeRate : amount / exchangeRate;
+    return new Intl.NumberFormat(currency === "IDR" ? (locale === "id" ? "id-ID" : "en-US") : "en-US", { style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2 }).format(converted);
+  };
+
   const value: LocaleContextValue = {
     locale,
     setLocale,
@@ -74,6 +90,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     currency,
     setCurrency,
     formatPrice,
+    formatAmount,
     exchangeRate,
   };
 
