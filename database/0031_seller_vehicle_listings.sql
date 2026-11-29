@@ -47,7 +47,7 @@ BEGIN
     RAISE EXCEPTION 'INVALID_VEHICLE_TYPE';
   END IF;
   IF p_condition NOT IN ('new','used','refurbished') THEN RAISE EXCEPTION 'INVALID_CONDITION'; END IF;
-  IF p_currency NOT IN ('IDR','USD') OR p_price_amount < 0 OR p_stock < 0 THEN
+  IF p_currency NOT IN ('IDR','USD') OR p_price_amount <= 0 OR p_stock < 1 THEN
     RAISE EXCEPTION 'INVALID_PRICE_OR_STOCK';
   END IF;
   IF length(trim(p_title)) < 5 OR length(trim(p_title)) > 160 THEN RAISE EXCEPTION 'INVALID_TITLE'; END IF;
