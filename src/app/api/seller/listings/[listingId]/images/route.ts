@@ -50,14 +50,14 @@ export async function POST(request: Request) {
         const bytes=new Uint8Array(await file.arrayBuffer());
         const detected=detectImage(bytes);
         if(!detected) throw new Error("INVALID_IMAGE_CONTENT");
-        const key=`${listing[0].store_id}/${listingId}/${crypto.randomUUID()}.${detected.extension}`;
-        const url=await uploadListingImage(key,bytes,detected.mime);
-        uploaded.push({key,url,alt:file.name.replace(/[<>]/g,"").slice(0,160)||"Vehicle photo",sort:index});
+        const key=`seller-media/${listing[0].store_id}/${crypto.randomUUID()}.${detected.extension}`;
+        await uploadListingImage(key,bytes,detected.mime);
+        uploaded.push({key,alt:file.name.replace(/[<>]/g,"").slice(0,160)||"Vehicle photo",sort:index});
       }
       await withAuthenticatedDb(async tx=>{
         for(const item of uploaded) {
           await tx`insert into public.listing_images(listing_id,object_key,alt_text,sort_order)
-            values(${listingId}::uuid,${item.url},${item.alt},${item.sort})`;
+            values(${listingId}::uuid,${item.key},${item.alt},${item.sort})`;
         }
       });
     } catch(error) {
