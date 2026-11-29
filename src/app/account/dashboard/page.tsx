@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { AccountHeader } from "@/components/account-header";
+import { WorkspaceFooter } from "@/components/workspace-footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,6 +55,7 @@ export default async function BuyerDashboard() {
           )}
         </section>
       </div>
+      <WorkspaceFooter workspace="Akun" />
     </main>
   );
 }
