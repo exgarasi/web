@@ -4,6 +4,8 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerVerificationForm } from "./verification-form";
 import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
+import Link from "next/link";
+import { LocaleText } from "@/components/locale-text";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,11 +28,11 @@ export default async function SellerDashboard() {
     order by s.created_at desc
   `);
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]"><AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" /><div className="mx-auto max-w-6xl px-6 py-10">
-    <p className="text-xs font-bold tracking-[.25em] text-sky-600">PUSAT MITRA</p><h1 className="mt-2 text-3xl font-black">Dasbor penjual</h1><p className="mt-2 text-sm text-gray-500">Selamat datang, {user.full_name}</p>
-    <div className="mt-8 grid gap-4 md:grid-cols-2">{stores.map((store)=><section key={store.id} className="rounded-2xl border bg-white p-6">
+    <p className="text-xs font-bold tracking-[.25em] text-sky-600"><LocaleText id="PUSAT MITRA" en="SELLER CENTER" /></p><h1 className="mt-2 text-3xl font-black"><LocaleText id="Dasbor penjual" en="Seller dashboard" /></h1><p className="mt-2 text-sm text-gray-500"><LocaleText id="Selamat datang" en="Welcome" />, {user.full_name}</p>
+    <div className="mt-6 flex flex-wrap gap-3">{stores.some((store)=>store.status==="active") ? <Link href="/seller/listings/new" className="inline-flex items-center rounded-full bg-[#111318] px-5 py-3 text-xs font-bold text-white hover:bg-[#168cf0]"><LocaleText id="+ Tambah listing kendaraan" en="+ Add vehicle listing" /></Link> : null}</div><div className="mt-4 grid gap-4 md:grid-cols-2">{stores.map((store)=><section key={store.id} className="rounded-2xl border bg-white p-6">
       <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{store.name}</h2><p className="mt-1 text-sm text-gray-500">/{store.slug}</p></div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{store.status}</span></div>
-      <div className="mt-6 flex gap-8"><div><p className="text-xs text-gray-500">Produk</p><p className="text-2xl font-black">{store.listing_count}</p></div><div><p className="text-xs text-gray-500">Pesanan</p><p className="text-2xl font-black">{store.order_count}</p></div></div>
-    </section>)}{stores.length===0&&<section className="rounded-2xl border bg-white p-8"><h2 className="font-bold">Belum ada toko mitra</h2><p className="mt-2 text-sm text-gray-500">Akses penjual hanya melalui undangan. Hubungi admin EXGARASI untuk mendapatkan undangan.</p></section>}</div>
+      <div className="mt-6 flex gap-8"><div><p className="text-xs text-gray-500"><LocaleText id="Produk" en="Listings" /></p><p className="text-2xl font-black">{store.listing_count}</p></div><div><p className="text-xs text-gray-500"><LocaleText id="Pesanan" en="Orders" /></p><p className="text-2xl font-black">{store.order_count}</p></div></div>
+    </section>)}{stores.length===0&&<section className="rounded-2xl border bg-white p-8"><h2 className="font-bold"><LocaleText id="Belum ada toko mitra" en="No partner store yet" /></h2><p className="mt-2 text-sm text-gray-500"><LocaleText id="Akses penjual hanya melalui undangan. Hubungi admin EXGARASI untuk mendapatkan undangan." en="Seller access is invitation-only. Contact EXGARASI admin to receive an invitation." /></p></section>}</div>
     {stores.length>0&&<SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
   </div><WorkspaceFooter workspace="Seller" /></main>;
 }
