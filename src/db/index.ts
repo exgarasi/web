@@ -20,9 +20,10 @@ export async function getDatabase() {
   const startedAt = Date.now();
   let stage = "client_init";
 
-  // Hyperdrive owns the origin connection pool. Keep this client request-scoped,
-  // bound connection establishment, and do not close the Hyperdrive client pool
-  // with sql.end() at the end of every Worker invocation.
+  // Hyperdrive manages the origin connection pool. Use a normal Postgres.js
+  // client: reserve() pins a connection and SET ROLE is not safe to rely on
+  // across Hyperdrive's transaction-pooled requests. Hyperdrive's origin
+  // credentials must already be the least-privilege exgarasi_app role.
   const client = postgres(connectionString, {
     max: 5,
     fetch_types: false,
@@ -31,36 +32,23 @@ export async function getDatabase() {
     connection: { application_name: "EXGARASI Cloudflare Worker" },
   });
 
-  let reserved: Awaited<ReturnType<typeof client.reserve>> | undefined;
-
   try {
-    stage = "reserve";
-    console.info("[db] reserve.start");
-    reserved = await client.reserve();
-    console.info("[db] reserve.ok", { elapsedMs: Date.now() - startedAt });
-
-    stage = "set_runtime_role";
-    await reserved`SET ROLE exgarasi_app`;
-
     stage = "verify_runtime_role";
-    const [identity] = await reserved`select current_user as role`;
+    const [identity] = await client`select current_user as role`;
     if (identity?.role !== "exgarasi_app") {
       throw new Error("DATABASE_RUNTIME_ROLE_MISMATCH");
     }
-    console.info("[db] runtime_role.ok", { elapsedMs: Date.now() - startedAt });
+    console.info("[db] connected", {
+      role: identity.role,
+      elapsedMs: Date.now() - startedAt,
+    });
 
     return {
-      sql: reserved,
-      db: drizzle(reserved, { schema: authSchemaTables }),
-      close: async () => {
-        try {
-          // Reset session state before releasing the reserved connection so
-          // another request cannot inherit the restricted role unexpectedly.
-          await reserved!`RESET ROLE`;
-        } finally {
-          reserved!.release();
-        }
-      },
+      sql: client,
+      db: drizzle(client, { schema: authSchemaTables }),
+      // Do not call client.end() per Worker request: Hyperdrive owns and
+      // reuses the underlying origin pool across requests.
+      close: async () => undefined,
     };
   } catch (error) {
     console.error("[db] connection failed", {
@@ -72,7 +60,6 @@ export async function getDatabase() {
           ? String((error as { code?: unknown }).code)
           : undefined,
     });
-    reserved?.release();
     throw error;
   }
 }
