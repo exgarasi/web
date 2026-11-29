@@ -12,7 +12,7 @@ const copy = {
     headlineA: "Temukan bagian",
     headlineB: "terbaik dari",
     headlineC: "dunia otomotif.",
-    sub: "Satu destinasi untuk diecast, parts, aksesori, dan kultur otomotif. Jelajahi pilihan dari EXGARASI Official dan partner terkurasi.",
+    sub: "Satu destinasi untuk kendaraan, gadget, koleksi, suku cadang, dan aksesori. Jelajahi pilihan dari EXGARASI Official dan partner terkurasi.",
     search: "Cari produk, merek, atau SKU...",
     explore: "Jelajahi marketplace",
     partner: "Jadi partner",
@@ -68,12 +68,11 @@ const copy = {
 };
 
 const categories = [
-  { no: "01", name: "Cars", nameId: "Mobil", slug: "mobil", desc: "New and used cars from verified sellers", descId: "Mobil baru dan bekas dari penjual terpilih", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "02", name: "Motorcycles", nameId: "Motor", slug: "motor", desc: "Motorcycles, scooters, and touring bikes", descId: "Motor, skuter, dan motor touring", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "03", name: "Diecast & Collectibles", nameId: "Diecast & Koleksi", slug: "diecast", desc: "Miniatures, model cars, limited editions", descId: "Miniatur, model mobil, dan edisi terbatas", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "04", name: "Automotive Parts", nameId: "Suku Cadang Otomotif", slug: "suku-cadang", desc: "Wheels, performance, body and more", descId: "Velg, performa, bodi, dan komponen lainnya", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "05", name: "Accessories", nameId: "Aksesori", slug: "aksesori-otomotif", desc: "Interior, exterior, audio and car care", descId: "Interior, eksterior, audio, dan perawatan kendaraan", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "06", name: "Automotive Lifestyle", nameId: "Lifestyle Otomotif", slug: "lifestyle-otomotif", desc: "Tools, apparel and garage culture", descId: "Peralatan, apparel, dan kultur garasi", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "01", name: "Cars", nameId: "Mobil", slug: "mobil", desc: "Sedans, SUVs, MPVs and more", descId: "Sedan, SUV, MPV, dan jenis mobil lainnya", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "02", name: "Motorcycles", nameId: "Motor", slug: "motor", desc: "Automatic, sport, trail and more", descId: "Matic, sport, trail, dan jenis motor lainnya", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "03", name: "Phones & Gadgets", nameId: "Handphone & Gadget", slug: "handphone-gadget", desc: "Smartphones, tablets, laptops and cameras", descId: "Smartphone, tablet, laptop, dan kamera", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "04", name: "Hobby & Collectibles", nameId: "Hobi & Collectible", slug: "hobi-collectible", desc: "Diecast, RC, bicycles and collectibles", descId: "Diecast, RC, sepeda, dan barang koleksi", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "05", name: "Parts & Accessories", nameId: "Part & Aksesori", slug: "part-aksesori", desc: "Parts, upgrades and vehicle accessories", descId: "Suku cadang, peningkatan, dan aksesori kendaraan", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
 ];
 
 export default function HomePage() {
@@ -149,8 +148,8 @@ export default function HomePage() {
           </div>
         </div>
         <div className="border-t border-white/10 bg-black/15">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-4 lg:px-12">
-            {[["01",locale === "id" ? "MOBIL" : "CARS"],["02",locale === "id" ? "MOTOR" : "MOTORCYCLES"],["03","DIECAST"],["04",locale === "id" ? "SPARE PARTS" : "PARTS"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-5 lg:px-12">
+            {[["01",locale === "id" ? "MOBIL" : "CARS"],["02",locale === "id" ? "MOTOR" : "MOTORCYCLES"],["03",locale === "id" ? "GADGET" : "GADGETS"],["04",locale === "id" ? "HOBI & KOLEKSI" : "HOBBY & COLLECTIBLES"],["05",locale === "id" ? "PART & AKSESORI" : "PARTS & ACCESSORIES"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
           </div>
         </div>
       </section>
