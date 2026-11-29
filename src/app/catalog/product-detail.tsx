@@ -72,7 +72,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <p className="mt-2 text-sm text-gray-500">{id ? "Harga mengikuti pilihan mata uang tampilan." : "Price follows your selected display currency."}</p>
         <div className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Ketersediaan" : "Availability"}</p>
-          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "{id ? "Stok habis" : "Out of stock"}" : "Out of stock")}</p>
+          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
           <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
