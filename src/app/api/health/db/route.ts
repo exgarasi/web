@@ -28,7 +28,27 @@ export async function GET() {
       provider: "postgresql",
       security: "least_privilege_role_active",
     });
-  } catch {
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+            .split(" ")
+            .map((part) =>
+              part.startsWith("postgres://") || part.startsWith("postgresql://")
+                ? "[redacted database URI]"
+                : part,
+            )
+            .join(" ")
+            .slice(0, 240)
+        : "Unknown database error";
+
+    // Keep diagnostics server-side; never return database internals to public callers.
+    console.error("[health/db] database check failed", {
+      name: errorName,
+      message: errorMessage,
+    });
+
     return Response.json(
       {
         status: "error",
