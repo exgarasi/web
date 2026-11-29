@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LanguageSwitcher } from "@/components/locale-provider";
 
 type Address = {
   id: string;
