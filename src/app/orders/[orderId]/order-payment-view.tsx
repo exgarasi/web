@@ -32,7 +32,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     const response=await fetch("/api/payments/proof?orderId="+orderId,{cache:"no-store"});
     const payload=await response.json();
     if(response.status===401){router.replace("/sign-in?callbackURL="+encodeURIComponent("/orders/"+orderId));return;}
-    if(!response.ok)throw new Error(payload.error||id?"Gagal memuat pesanan.":"Could not load order.");
+    if(!response.ok)throw new Error(payload.error||(id?"Gagal memuat pesanan.":"Could not load order."));
     setOrder(payload.order);
     const payment=payload.order.payment_method;
     const instructionsResponse=await fetch("/api/payments/instructions?method="+payment,{cache:"no-store"});
@@ -49,13 +49,13 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
       form.set("orderId",order.order_id);form.set("paymentId",order.payment_id);form.set("file",file);
       const response=await fetch("/api/payments/proof",{method:"POST",body:form});
       const payload=await response.json();
-      if(!response.ok)throw new Error(payload.error||id?"Gagal mengirim bukti pembayaran.":"Could not upload payment proof.");
-      setMessage(payload.message||id?"Bukti pembayaran terkirim.":"Payment proof uploaded.");setFile(null);await load();
+      if(!response.ok)throw new Error(payload.error||(id?"Gagal mengirim bukti pembayaran.":"Could not upload payment proof."));
+      setMessage(payload.message||(id?"Bukti pembayaran terkirim.":"Payment proof uploaded."));setFile(null);await load();
     }catch(e){setError(e instanceof Error?e.message:id?"Gagal mengirim bukti pembayaran.":"Could not upload payment proof.");}
     finally{setBusy(false);}
   }
 
-  if(!order)return <main className="mx-auto max-w-2xl rounded-2xl border bg-white p-10 text-center text-sm text-[#667085]">{error||id?"Memuat detail pesanan...":"Loading order details..."}</main>;
+  if(!order)return <main className="mx-auto max-w-2xl rounded-2xl border bg-white p-10 text-center text-sm text-[#667085]">{error||(id?"Memuat detail pesanan...":"Loading order details...")}</main>;
 
   return <main className="mx-auto max-w-2xl space-y-5">
     <div className="flex justify-end"><LanguageSwitcher /></div>
