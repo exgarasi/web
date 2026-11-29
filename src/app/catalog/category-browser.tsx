@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 
 type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
 
 export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
+  const router = useRouter();
   const [activeSlug, setActiveSlug] = useState(() => categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "");
   const { locale } = useLocale();
+
+  useEffect(() => {
+    const parent = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected));
+    if (parent) setActiveSlug(parent.slug);
+  }, [categories, selected]);
   const visibleChildren: Record<string, string[]> = {
     mobil: ["mobil-sedan","mobil-suv","mobil-mpv","mobil-hatchback","mobil-coupe","mobil-wagon","mobil-pickup"],
     motor: ["motor-matic","motor-bebek","motor-sport","motor-naked","motor-trail","motor-cruiser"],
@@ -42,7 +49,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
             {locale === "id" ? "Semua kategori" : "All categories"}
           </Link>
           {categories.map((item) => (
-            <button key={item.id} type="button" onClick={() => setActiveSlug(item.slug)} aria-pressed={activeSlug === item.slug}
+            <button key={item.id} type="button" onClick={() => { setActiveSlug(item.slug); router.push(`/catalog?category=${encodeURIComponent(item.slug)}`); }} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
               <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
             </button>
