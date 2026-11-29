@@ -68,10 +68,12 @@ const copy = {
 };
 
 const categories = [
-  { no: "01", name: "Diecast & Collectibles", slug: "diecast", desc: "Miniatures, model cars, limited editions", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "02", name: "Automotive Parts", slug: "suku-cadang", desc: "Wheels, performance, body and more", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "03", name: "Accessories", slug: "aksesori-otomotif", desc: "Interior, exterior, audio and car care", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "04", name: "Automotive Lifestyle", slug: "lifestyle-otomotif", desc: "Tools, apparel and garage culture", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "01", name: "Cars", slug: "mobil", desc: "New and used cars from verified sellers", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "02", name: "Motorcycles", slug: "motor", desc: "Motorcycles, scooters, and touring bikes", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "03", name: "Diecast & Collectibles", slug: "diecast", desc: "Miniatures, model cars, limited editions", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "04", name: "Automotive Parts", slug: "suku-cadang", desc: "Wheels, performance, body and more", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "05", name: "Accessories", slug: "aksesori-otomotif", desc: "Interior, exterior, audio and car care", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "06", name: "Automotive Lifestyle", slug: "lifestyle-otomotif", desc: "Tools, apparel and garage culture", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1000&q=85", position: "center" },
 ];
 
 export default function HomePage() {
