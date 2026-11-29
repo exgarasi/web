@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLocale } from "@/components/locale-provider";
+import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
@@ -15,11 +15,11 @@ type Product = {
 };
 
 export function ProductDetail({ product }: { product: Product }) {
-  const { currency, formatPrice } = useLocale();
+  const { currency, formatPrice, locale } = useLocale();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
-  const id = true;
+  const id = locale === "id";
   const imageUrls = product.images.filter((image) => /^https?:\/\//i.test(image.key));
   async function addToCart() {
     setAdding(true);
@@ -67,7 +67,7 @@ export function ProductDetail({ product }: { product: Product }) {
         </div>
         <h1 className="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">{product.title}</h1>
         <p className="mt-2 text-sm text-gray-500">{product.brandName ?? product.productType} · SKU {product.sku}</p>
-        <p className="mt-7 text-3xl font-bold text-[#008fe8]">{price}</p>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><p className="text-3xl font-bold text-[#008fe8]">{price}</p><CurrencySwitcher /></div>
         <p className="mt-2 text-sm text-gray-500">{id ? "Harga mengikuti pilihan mata uang tampilan." : "Price follows your display currency preference."}</p>
         <div className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Ketersediaan" : "Availability"}</p>
