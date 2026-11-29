@@ -100,6 +100,7 @@ export function CheckoutView() {
   const cartReady = data.cart.item_count > 0 && data.cart.currency_count === 1 && data.cart.available;
 
   return <main className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="col-span-full flex justify-end"><LanguageSwitcher /></div>
     <section className="space-y-5">
       <div className="rounded-3xl border border-[#e5eaf0] bg-white p-6">
         <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#168cf0]">01 · Pengiriman</p><h1 className="mt-2 text-xl font-black">Alamat pengiriman</h1></div>
