@@ -77,6 +77,32 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
           {product.storeDescription ? <p className="mt-1 text-sm leading-6 text-gray-500">{product.storeDescription}</p> : null}
         </div>
+        {product.productType === "vehicle" ? (
+          <section className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
+            <h2 className="text-sm font-bold">{id ? "Spesifikasi kendaraan" : "Vehicle specifications"}</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+              {([
+                ["make", id ? "Merek" : "Make"],
+                ["model", id ? "Model" : "Model"],
+                ["year", id ? "Tahun" : "Year"],
+                ["variant", id ? "Varian" : "Variant"],
+                ["mileage_km", id ? "Kilometer" : "Mileage"],
+                ["transmission", id ? "Transmisi" : "Transmission"],
+                ["fuel_type", id ? "Bahan bakar" : "Fuel"],
+                ["engine_capacity_cc", id ? "Kapasitas mesin" : "Engine capacity"],
+                ["body_type", id ? "Tipe kendaraan" : "Body type"],
+                ["location_city", id ? "Lokasi" : "Location"],
+                ["document_status", id ? "Dokumen" : "Documents"],
+              ] as const).filter(([key]) => product.attributes[key] !== undefined && product.attributes[key] !== null && String(product.attributes[key]).trim() !== "").map(([key, label]) => (
+                <div key={key} className="border-b border-gray-100 pb-2">
+                  <dt className="text-[11px] text-gray-500">{label}</dt>
+                  <dd className="mt-1 text-sm font-semibold text-gray-900">{String(product.attributes[key])}{key === "mileage_km" ? " km" : key === "engine_capacity_cc" ? " cc" : ""}</dd>
+                </div>
+              ))}
+            </dl>
+            {product.attributes.negotiable === true ? <p className="mt-4 inline-flex rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700">{id ? "Harga bisa dinegosiasikan" : "Price is negotiable"}</p> : null}
+          </section>
+        ) : null}
         <h2 className="mt-8 text-sm font-bold">{id ? "Deskripsi produk" : "Product description"}</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600">{product.description || (id ? "Belum ada deskripsi produk." : "No product description yet.")}</p>
         <div className="mt-8 flex flex-wrap gap-3">
