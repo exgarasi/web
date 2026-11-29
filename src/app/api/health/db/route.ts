@@ -33,7 +33,7 @@ export async function GET() {
     const errorMessage =
       error instanceof Error
         ? error.message
-            .replace(/postgres(?:ql)?:\\/\\/[^\\s]+/gi, "[redacted database URI]")
+            .split(" ").map((part) => part.startsWith("postgres://") || part.startsWith("postgresql://") ? "[redacted database URI]" : part).join(" ")
             .slice(0, 240)
         : "Unknown database error";
 
