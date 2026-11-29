@@ -21,7 +21,7 @@ export type CatalogProduct = {
 };
 
 export function CatalogGrid({ products }: { products: CatalogProduct[] }) {
-  const { formatPrice, currency, locale } = useLocale();
+  const { formatAmount, locale } = useLocale();
   const id = locale === "id";
 
   if (products.length === 0) {
@@ -48,7 +48,7 @@ export function CatalogGrid({ products }: { products: CatalogProduct[] }) {
             <p className="mt-2 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#171b22]">{product.title}</p>
             <p className="mt-1.5 truncate text-[10px] text-[#8a94a3]">{product.brandName ?? product.sku} <span className="px-1 text-[#c7ced6]">/</span> {product.storeName}</p>
             <div className="mt-4 flex items-end justify-between gap-2 border-t border-[#eff2f5] pt-3">
-              <p className="text-[13px] font-bold tracking-tight text-[#111318]">{product.currency === "IDR" ? formatPrice(product.priceAmount) : new Intl.NumberFormat(currency === "USD" ? "en-US" : "id-ID", { style: "currency", currency: product.currency, maximumFractionDigits: 0 }).format(product.priceAmount)}</p>
+              <p className="text-[13px] font-bold tracking-tight text-[#111318]">{formatAmount(product.priceAmount, product.currency)}</p>
               <p className="shrink-0 text-[9px] text-[#9aa3af]">{id ? `Stok ${product.stock}` : `Stock ${product.stock}`}</p>
             </div>
           </div>
