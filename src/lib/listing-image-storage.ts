@@ -2,42 +2,31 @@ import "server-only";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-function getStorageConfig() {
-  const { env } = getCloudflareContext();
-  const runtime = env as unknown as Record<string, string | undefined>;
-  const read = (key: string) => process.env[key]?.trim() || runtime[key]?.trim() || "";
-  const url = (read("SUPABASE_URL") || read("NEXT_PUBLIC_SUPABASE_URL") || "https://yttwrhnbbbcnbvvkukdz.supabase.co").replace(/\/$/, "");
-  const key = read("SUPABASE_SERVICE_ROLE_KEY");
-  if (!key) throw new Error("LISTING_IMAGE_STORAGE_NOT_CONFIGURED");
-  return { url, key };
-}
+type R2BucketLike = {
+  put(key: string, value: ArrayBuffer | ArrayBufferView | ReadableStream | string | Blob, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<unknown>;
+  delete(key: string): Promise<unknown>;
+};
 
-function encodeKey(key: string) {
-  return key.split("/").map(encodeURIComponent).join("/");
+function getMediaBucket() {
+  const { env } = getCloudflareContext();
+  const runtime = env as unknown as Record<string, unknown>;
+  const bucket = runtime.EXGARASI_MEDIA as R2BucketLike | undefined;
+  if (!bucket) throw new Error("LISTING_IMAGE_STORAGE_NOT_CONFIGURED");
+  return bucket;
 }
 
 export async function uploadListingImage(objectKey: string, bytes: Uint8Array, mimeType: string) {
-  const {url,key}=getStorageConfig();
-  const body=new ArrayBuffer(bytes.byteLength);
+  const bucket = getMediaBucket();
+  const body = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(body).set(bytes);
-  const response=await fetch(`${url}/storage/v1/object/listing-images/${encodeKey(objectKey)}`,{
-    method:"POST",
-    headers:{apikey:key,Authorization:`Bearer ${key}`,"Content-Type":mimeType,"x-upsert":"false","Cache-Control":"public, max-age=31536000, immutable"},
-    body,
+  await bucket.put(objectKey, body, {
+    httpMetadata: {
+      contentType: mimeType,
+      cacheControl: "public, max-age=31536000, immutable",
+    },
   });
-  if(!response.ok) {
-    const detail=await response.text();
-    console.error("[listing-image] upload failed",response.status,detail.slice(0,300));
-    throw new Error("LISTING_IMAGE_UPLOAD_FAILED");
-  }
-  return `${url}/storage/v1/object/public/listing-images/${encodeKey(objectKey)}`;
 }
 
 export async function deleteListingImage(objectKey: string) {
-  const {url,key}=getStorageConfig();
-  await fetch(`${url}/storage/v1/object/listing-images`,{
-    method:"DELETE",
-    headers:{apikey:key,Authorization:`Bearer ${key}`,"Content-Type":"application/json"},
-    body:JSON.stringify({prefixes:[objectKey]}),
-  });
+  await getMediaBucket().delete(objectKey);
 }
