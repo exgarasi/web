@@ -12,7 +12,14 @@ export async function getCurrentUser() {
       `;
       return rows[0] ?? null;
     });
-  } catch {
-    return null;
+  } catch (error) {
+    // Only a genuinely missing/expired Better Auth session should be treated
+    // as signed out. Database, profile, and runtime failures must stay visible
+    // as server errors instead of silently redirecting a valid user to login.
+    if (error instanceof Error && error.message === "UNAUTHENTICATED") {
+      return null;
+    }
+
+    throw error;
   }
 }
