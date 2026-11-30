@@ -6,10 +6,19 @@ export function SellerInvitationForm({ token }: { token: string }) {
   const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
-    const response=await fetch("/api/seller/accept-invitation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,storeName,storeSlug})});
-    const result=await response.json();
-    setMessage(response.ok?"Invitation accepted. Your store is waiting for admin approval.":result.error??"Unable to accept invitation.");
-    setBusy(false);
+    try {
+      const response=await fetch("/api/seller/accept-invitation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,storeName,storeSlug})});
+      const result=await response.json().catch(()=>({error:"Respons server tidak valid."}));
+      if (!response.ok) {
+        setMessage(result.error??"Unable to accept invitation.");
+        return;
+      }
+      setMessage("Invitation accepted. Your store is waiting for admin approval.");
+    } catch {
+      setMessage("Koneksi terganggu. Periksa koneksi Anda lalu coba lagi. Undangan belum dipastikan diproses.");
+    } finally {
+      setBusy(false);
+    }
   }
   return <form onSubmit={submit} className="w-full max-w-md rounded-3xl border bg-white p-8">
     <p className="text-xs font-bold tracking-[.2em] text-sky-600">EXGARASI PARTNER PROGRAM</p><h1 className="mt-3 text-3xl font-black">Create your store</h1>
