@@ -10,6 +10,7 @@ import { LocaleText } from "@/components/locale-text";
 import { AdminListingModeration } from "./listing-moderation";
 import { AdminProductForm } from "./admin-product-form";
 import { AdminCategoryManagement } from "./category-management";
+import { AdminVehicleBrandManagement } from "./vehicle-brand-management";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export default async function AdminCatalogPage() {
           <div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#0099ff]"><LocaleText id="Product management" en="Product management" /></p><h1 className="mt-2 text-3xl font-semibold tracking-tight"><LocaleText id="Katalog produk" en="Product catalog" /></h1><p className="mt-2 text-sm text-gray-500"><LocaleText id="Kelola listing produk EXGARASI dan partner seller." en="Manage EXGARASI and partner seller listings." /></p></div>
         </div>
         {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminCategoryManagement /> : null}
+        {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminVehicleBrandManagement /> : null}
         {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminProductForm categories={categories.map((item) => ({ id: String(item.id), name: String(item.name) }))} /> : null}
         <div className="mt-7 overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><p className="text-sm font-semibold"><LocaleText id="Daftar listing" en="Listing list" /></p><span className="text-xs text-gray-400">{products.length} <LocaleText id="listing terbaru · maks. 100" en="latest listings · max 100" /></span></div>
