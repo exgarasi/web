@@ -131,4 +131,78 @@ with seed(slug, vehicle_type) as (values
 insert into public.brand_vehicle_types(brand_id, vehicle_type)
 select b.id, s.vehicle_type from public.brands b join seed s using(slug)
 on conflict do nothing;
+
+-- The new catalog tables live in the exposed public schema. Restrict them
+-- to the server-side application role and require Admin authorization for writes.
+alter table public.brand_catalog_scopes enable row level security;
+alter table public.brand_vehicle_types enable row level security;
+alter table public.vehicle_models enable row level security;
+alter table public.vehicle_generations enable row level security;
+alter table public.vehicle_variants enable row level security;
+
+revoke all on public.brand_catalog_scopes, public.brand_vehicle_types,
+  public.vehicle_models, public.vehicle_generations, public.vehicle_variants
+  from public, anon, authenticated;
+grant select, insert, update, delete on public.brand_catalog_scopes,
+  public.brand_vehicle_types, public.vehicle_models,
+  public.vehicle_generations, public.vehicle_variants to exgarasi_app;
+
+create policy brand_catalog_scopes_app_read on public.brand_catalog_scopes
+  for select to exgarasi_app using (true);
+create policy brand_catalog_scopes_admin_insert on public.brand_catalog_scopes
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy brand_catalog_scopes_admin_update on public.brand_catalog_scopes
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+create policy brand_catalog_scopes_admin_delete on public.brand_catalog_scopes
+  for delete to exgarasi_app using (public.app_is_admin());
+
+create policy brand_vehicle_types_app_read on public.brand_vehicle_types
+  for select to exgarasi_app using (true);
+create policy brand_vehicle_types_admin_insert on public.brand_vehicle_types
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy brand_vehicle_types_admin_update on public.brand_vehicle_types
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+create policy brand_vehicle_types_admin_delete on public.brand_vehicle_types
+  for delete to exgarasi_app using (public.app_is_admin());
+
+create policy vehicle_models_app_read on public.vehicle_models
+  for select to exgarasi_app using (true);
+create policy vehicle_models_admin_insert on public.vehicle_models
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy vehicle_models_admin_update on public.vehicle_models
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+create policy vehicle_models_admin_delete on public.vehicle_models
+  for delete to exgarasi_app using (public.app_is_admin());
+
+create policy vehicle_generations_app_read on public.vehicle_generations
+  for select to exgarasi_app using (true);
+create policy vehicle_generations_admin_insert on public.vehicle_generations
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy vehicle_generations_admin_update on public.vehicle_generations
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+create policy vehicle_generations_admin_delete on public.vehicle_generations
+  for delete to exgarasi_app using (public.app_is_admin());
+
+create policy vehicle_variants_app_read on public.vehicle_variants
+  for select to exgarasi_app using (true);
+create policy vehicle_variants_admin_insert on public.vehicle_variants
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy vehicle_variants_admin_update on public.vehicle_variants
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+create policy vehicle_variants_admin_delete on public.vehicle_variants
+  for delete to exgarasi_app using (public.app_is_admin());
+
+-- brands already has public read access; writes remain Admin-only.
+grant insert, update on public.brands to exgarasi_app;
+create policy brands_vehicle_admin_insert on public.brands
+  for insert to exgarasi_app with check (public.app_is_admin());
+create policy brands_vehicle_admin_update on public.brands
+  for update to exgarasi_app using (public.app_is_admin())
+  with check (public.app_is_admin());
+
 commit;
