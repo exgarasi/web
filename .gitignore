@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+supabase/.temp/
+out/
+build/
+coverage/
+.turbo/
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*

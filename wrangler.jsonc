@@ -4,13 +4,20 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-18",
   "compatibility_flags": [
-    "nodejs_compat"
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
   ],
   "upload_source_maps": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    {
+      "binding": "EXGARASI_MEDIA",
+      "bucket_name": "exgarasi-media"
+    }
+  ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
@@ -22,6 +29,7 @@
     "enabled": true
   },
   "vars": {
-    "EMAIL_FROM": "EXGARASI <noreply@exgarasi.id>"
+    "EMAIL_FROM": "EXGARASI <noreply@exgarasi.id>",
+    "R2_PUBLIC_BASE_URL": "https://media.exgarasi.id"
   }
 }

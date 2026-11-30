@@ -11,6 +11,7 @@ type LocaleContextValue = {
   currency: Currency;
   setCurrency: (currency: Currency) => void;
   formatPrice: (amountInIDR: number) => string;
+  formatAmount: (amount: number, sourceCurrency: string) => string;
   exchangeRate: number | null;
 };
 const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -26,7 +27,6 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     // Restore browser preferences after hydration to avoid server/client markup mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLocale === "id" || savedLocale === "en") setLocaleState(savedLocale);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedCurrency === "IDR" || savedCurrency === "USD") setCurrencyState(savedCurrency);
 
     const controller = new AbortController();
@@ -63,6 +63,25 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     }).format(amountInIDR);
   };
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  const formatAmount = (amount: number, sourceCurrency: string) => {
+    const source = sourceCurrency.toUpperCase();
+    if (source !== "IDR" && source !== "USD") {
+      return new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", { style: "currency", currency: source, maximumFractionDigits: 2 }).format(amount);
+    }
+    if (source === currency) {
+      return new Intl.NumberFormat(currency === "IDR" ? (locale === "id" ? "id-ID" : "en-US") : "en-US", { style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2 }).format(amount);
+    }
+    if (exchangeRate === null) {
+      return new Intl.NumberFormat(source === "IDR" ? "id-ID" : "en-US", { style: "currency", currency: source, maximumFractionDigits: source === "IDR" ? 0 : 2 }).format(amount);
+    }
+    const converted = source === "IDR" ? amount * exchangeRate : amount / exchangeRate;
+    return new Intl.NumberFormat(currency === "IDR" ? (locale === "id" ? "id-ID" : "en-US") : "en-US", { style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2 }).format(converted);
+  };
+
   const value: LocaleContextValue = {
     locale,
     setLocale,
@@ -70,6 +89,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     currency,
     setCurrency,
     formatPrice,
+    formatAmount,
     exchangeRate,
   };
 
@@ -83,17 +103,12 @@ export function useLocale() {
 }
 
 export function LanguageSwitcher() {
-  const { locale, toggleLocale } = useLocale();
+  const { locale, setLocale } = useLocale();
   return (
-    <button
-      type="button"
-      onClick={toggleLocale}
-      aria-label={locale === "id" ? "Switch language to English" : "Ganti bahasa ke Indonesia"}
-      className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#0099ff] bg-white px-4 py-2 text-[13px] font-semibold leading-none text-[#087fd0] transition hover:bg-[#f0f8ff]"
-    >
-      <span aria-hidden="true" className="text-[11px] font-medium tracking-wide opacity-75">{locale === "id" ? "ID" : "EN"}</span>
-      <span>{locale === "id" ? "Indonesia" : "English"}</span>
-    </button>
+    <div className="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-[#e1e7ee] bg-white px-1 py-0.5" aria-label="Pilih bahasa">
+      <button type="button" onClick={() => setLocale("id")} aria-pressed={locale === "id"} className={`rounded-full px-2 py-1 text-[10px] font-bold leading-none transition ${locale === "id" ? "bg-[#111318] text-white" : "text-[#667085] hover:text-[#0099ff]"}`}>ID</button>
+      <button type="button" onClick={() => setLocale("en")} aria-pressed={locale === "en"} className={`rounded-full px-2 py-1 text-[10px] font-bold leading-none transition ${locale === "en" ? "bg-[#111318] text-white" : "text-[#667085] hover:text-[#0099ff]"}`}>EN</button>
+    </div>
   );
 }
 

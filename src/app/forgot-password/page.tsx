@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, MailCheck } from "lucide-react";
-import { CurrencySwitcher, LanguageSwitcher, useLocale } from "@/components/locale-provider";
+import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
 import { requestPasswordReset } from "@/lib/auth-client";
 
 export default function ForgotPasswordPage() {
@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
     <main className="min-h-screen bg-white">
       <header className="flex items-center justify-between px-5 py-6 sm:px-10">
         <Link href="/sign-in" className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#7b8794] hover:text-[#0099ff]"><ArrowLeft size={15}/>{id ? "Kembali ke login" : "Back to sign in"}</Link>
-        <div className="flex items-center gap-2"><LanguageSwitcher/><CurrencySwitcher/></div>
+        <div className="flex items-center gap-2"><LanguageSwitcher/></div>
       </header>
       <section className="mx-auto flex min-h-[75vh] w-full max-w-[460px] flex-col justify-center px-5 py-12">
         <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf6ff] text-[#0099ff]"><MailCheck size={22}/></div>
