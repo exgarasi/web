@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       if (parentId !== null) {
         const parents = await tx`
           select id from public.categories
-          where id = ${parentId}::uuid and parent_id is null and is_active = true
+          where id = ${parentId}::uuid and parent_id is null and is_active = true and slug like 'catalog-%'
         `;
         if (!parents.length) throw new Error("INVALID_PARENT");
       }
@@ -106,6 +106,7 @@ export async function PATCH(request: Request) {
       if (!current.length) throw new Error("CATEGORY_NOT_FOUND");
       const before = current[0];
       if (before.parent_id === null) {
+        if (!String(before.slug).startsWith("catalog-")) throw new Error("LEGACY_ROOT_IMMUTABLE");
         if (parentId !== null || slug !== before.slug) throw new Error("ROOT_IDENTITY_IMMUTABLE");
         if (before.is_active && !isActive) {
           const activeChildren = await tx`
@@ -118,7 +119,7 @@ export async function PATCH(request: Request) {
         if (!parentId) throw new Error("INVALID_PARENT");
         const parents = await tx`
           select id, is_active from public.categories
-          where id = ${parentId}::uuid and parent_id is null
+          where id = ${parentId}::uuid and parent_id is null and slug like 'catalog-%'
         `;
         if (!parents.length) throw new Error("INVALID_PARENT");
         if (isActive && !parents[0].is_active) throw new Error("PARENT_INACTIVE");
@@ -143,6 +144,7 @@ export async function PATCH(request: Request) {
     const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
     const message = error instanceof Error ? error.message : "";
     if (message === "CATEGORY_NOT_FOUND") return NextResponse.json({ error: "Kategori tidak ditemukan." }, { status: 404 });
+    if (message === "LEGACY_ROOT_IMMUTABLE") return NextResponse.json({ error: "Kategori legacy kendaraan tidak dapat dikelola sebagai kategori katalog umum." }, { status: 400 });
     if (message === "ROOT_IDENTITY_IMMUTABLE") return NextResponse.json({ error: "Kategori utama tidak dapat dipindahkan atau mengganti slug karena slug menjadi kunci kompatibilitas. Nama, urutan, dan status tetap dapat dikelola." }, { status: 400 });
     if (message === "ROOT_HAS_ACTIVE_CHILDREN") return NextResponse.json({ error: "Nonaktifkan subkategori aktif terlebih dahulu sebelum menonaktifkan kategori utama." }, { status: 409 });
     if (message === "PARENT_INACTIVE") return NextResponse.json({ error: "Aktifkan kategori utama terlebih dahulu." }, { status: 409 });
