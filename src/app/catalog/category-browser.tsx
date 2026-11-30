@@ -73,8 +73,8 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
   const { locale } = useLocale();
   const active = categories.find(
     (category) => category.slug === selected || category.children.some((child) => child.slug === selected),
-  );
-  const activeSlug = active?.slug ?? categories[0]?.slug ?? "";
+  ) ?? categories[0];
+  const activeSlug = active?.slug ?? "";
   const children = active?.children ?? [];
   const label = (value: string) => locale === "en" ? EN_LABELS[value] ?? value : value;
 
