@@ -124,7 +124,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       const legacyGroups = categoryItems
         .filter((item) => group.extraSlugs?.includes(item.slug))
         .map((item) => ({ id: item.id, name: item.name, slug: item.slug }));
-      const childIds = new Set(children.map((item) => item.id));
       const visibleChildren = [...legacyGroups, ...children.filter((item) => !legacyGroups.some((legacy) => legacy.id === item.id))]
         .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index);
       return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...visibleChildren] };
