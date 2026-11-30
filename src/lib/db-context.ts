@@ -1,9 +1,8 @@
-import { cache } from "react";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
 import { resolveAuthenticatedContext } from "@/lib/auth-session";
 
-const getRequestAuthContext = cache(async () => {
+async function getRequestAuthContext() {
   const authRuntime = await getAuth();
   try {
     const { appUserId } = await resolveAuthenticatedContext({
@@ -21,7 +20,7 @@ const getRequestAuthContext = cache(async () => {
     await authRuntime.close();
     throw error;
   }
-});
+}
 
 export async function withAuthenticatedDb<T>(
   callback: (tx: Awaited<ReturnType<typeof getRequestAuthContext>>["database"]["sql"], appUserId: string) => Promise<T>,
