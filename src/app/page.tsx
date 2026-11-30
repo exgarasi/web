@@ -28,8 +28,8 @@ const copy = {
     official: "EXGARASI OFFICIAL",
     officialSub: "Koleksi pilihan dari toko resmi EXGARASI.",
     partnerTitle: "Punya toko otomotif?",
-    partnerSub: "Kembangkan bisnis bersama ekosistem EXGARASI. Daftarkan toko dan ajukan produk untuk ditinjau.",
-    apply: "Pelajari kemitraan",
+    partnerSub: "Program Partner Seller EXGARASI menggunakan sistem undangan. Hubungi tim EXGARASI untuk informasi kemitraan.",
+    apply: "Kemitraan melalui undangan",
     footer: "Marketplace otomotif untuk para enthusiast.",
     signIn: "Masuk",
     register: "Buat akun",
@@ -57,8 +57,8 @@ const copy = {
     official: "EXGARASI OFFICIAL",
     officialSub: "Selected collections from the official EXGARASI store.",
     partnerTitle: "Own an automotive store?",
-    partnerSub: "Grow your business with the EXGARASI ecosystem. Register your store and submit products for review.",
-    apply: "Explore partnership",
+    partnerSub: "The EXGARASI Partner Seller program is invite-only. Contact the EXGARASI team for partnership information.",
+    apply: "Invitation-only program",
     footer: "The automotive marketplace for enthusiasts.",
     signIn: "Sign in",
     register: "Create account",
@@ -181,7 +181,7 @@ export default function HomePage() {
       <section id="partners" className="mx-auto max-w-[1440px] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
         <div className="relative overflow-hidden rounded-[28px] bg-[#0e151e] px-7 py-14 text-white sm:px-12 lg:px-16 lg:py-16">
           <div className="absolute -right-24 -top-40 h-[500px] w-[500px] rounded-full border border-white/[.08]"/><div className="absolute -right-5 -top-24 h-[350px] w-[350px] rounded-full border border-white/[.08]"/>
-          <div className="relative grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-[10px] font-bold tracking-[.25em] text-[#55baff]">03 / PARTNER NETWORK</p><h2 className="mt-4 max-w-[650px] text-4xl font-semibold leading-[1.08] tracking-[-.05em] sm:text-5xl">{t.partnerTitle}</h2><p className="mt-5 max-w-[570px] text-sm leading-7 text-[#aab6c3]">{t.partnerSub}</p></div><Link href="/sign-up" className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0099ff] px-7 py-4 text-[11px] font-bold text-white transition hover:bg-white hover:text-[#111318]">{t.apply}<ArrowUpRight size={15}/></Link></div>
+          <div className="relative grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-[10px] font-bold tracking-[.25em] text-[#55baff]">03 / PARTNER NETWORK</p><h2 className="mt-4 max-w-[650px] text-4xl font-semibold leading-[1.08] tracking-[-.05em] sm:text-5xl">{t.partnerTitle}</h2><p className="mt-5 max-w-[570px] text-sm leading-7 text-[#aab6c3]">{t.partnerSub}</p></div><span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-7 py-4 text-[11px] font-bold text-white/90">{t.apply}<ShieldCheck size={15}/></span></div>
         </div>
       </section>
 

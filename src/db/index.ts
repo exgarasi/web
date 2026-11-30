@@ -8,22 +8,23 @@ type RuntimeEnv = {
   DATABASE_URL?: string;
 };
 
-export async function getDatabase() {
-  const { env } = getCloudflareContext();
-  const runtimeEnv = env as unknown as RuntimeEnv;
-  const connectionString = runtimeEnv.HYPERDRIVE?.connectionString ?? runtimeEnv.DATABASE_URL;
+type DatabaseRuntime = {
+  connectionString: string;
+  promise: Promise<{
+    sql: ReturnType<typeof postgres>;
+    db: ReturnType<typeof drizzle>;
+    close: () => Promise<void>;
+  }>;
+};
 
-  if (!connectionString) {
-    throw new Error("Cloudflare HYPERDRIVE binding is missing. Configure it in wrangler.jsonc.");
-  }
+// Reuse one Postgres.js client per Worker isolate. Hyperdrive pools origin
+// connections, but constructing a new local client for every request while
+// never ending it leaks local pools and defeats connection reuse.
+let databaseRuntime: DatabaseRuntime | undefined;
 
+async function createDatabase(connectionString: string) {
   const startedAt = Date.now();
   let stage = "client_init";
-
-  // Hyperdrive manages the origin connection pool. Use a normal Postgres.js
-  // client: reserve() pins a connection and SET ROLE is not safe to rely on
-  // across Hyperdrive's transaction-pooled requests. Hyperdrive's origin
-  // credentials must already be the least-privilege exgarasi_app role.
   const client = postgres(connectionString, {
     max: 5,
     fetch_types: false,
@@ -46,11 +47,10 @@ export async function getDatabase() {
     return {
       sql: client,
       db: drizzle(client, { schema: authSchemaTables }),
-      // Do not call client.end() per Worker request: Hyperdrive owns and
-      // reuses the underlying origin pool across requests.
       close: async () => undefined,
     };
   } catch (error) {
+    await client.end({ timeout: 1 }).catch(() => undefined);
     console.error("[db] connection failed", {
       stage,
       elapsedMs: Date.now() - startedAt,
@@ -62,4 +62,24 @@ export async function getDatabase() {
     });
     throw error;
   }
+}
+
+export async function getDatabase() {
+  const { env } = getCloudflareContext();
+  const runtimeEnv = env as unknown as RuntimeEnv;
+  const connectionString = runtimeEnv.HYPERDRIVE?.connectionString ?? runtimeEnv.DATABASE_URL;
+
+  if (!connectionString) {
+    throw new Error("Cloudflare HYPERDRIVE binding is missing. Configure it in wrangler.jsonc.");
+  }
+
+  if (!databaseRuntime || databaseRuntime.connectionString !== connectionString) {
+    const promise = createDatabase(connectionString);
+    databaseRuntime = { connectionString, promise };
+    void promise.catch(() => {
+      if (databaseRuntime?.promise === promise) databaseRuntime = undefined;
+    });
+  }
+
+  return databaseRuntime.promise;
 }
