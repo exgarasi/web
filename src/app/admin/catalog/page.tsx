@@ -20,9 +20,23 @@ export default async function AdminCatalogPage() {
   const { user, roles } = access;
 
   const categories = await withAuthenticatedDb(async (tx) => tx`
-    select id, name from public.categories
-    where is_active = true
-    order by sort_order, name
+    select c.id, c.name from public.categories c
+    where c.is_active = true
+      and (
+        c.slug = any(array[
+          'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+          'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+        ]::text[])
+        or c.parent_id in (
+          select id from public.categories
+          where parent_id is null and is_active = true
+            and slug = any(array[
+              'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+              'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+            ]::text[])
+        )
+      )
+    order by c.sort_order, c.name
   `);
 
   const products = await withAuthenticatedDb(async (tx) => tx`
