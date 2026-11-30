@@ -42,6 +42,7 @@ test("vehicle detail uses direct seller WhatsApp contact instead of cart CTA", (
 test("database guard preserves existing checkout logic and existing order history", () => {
   assert.match(migration, /rename to create_order_from_cart_unchecked_0047/);
   assert.match(migration, /return public\.create_order_from_cart_unchecked_0047/);
+  assert.match(migration, /create_order_from_cart_unchecked_0047\(uuid, text, text\)[\s\S]*from public, anon, authenticated, exgarasi_app/);
   assert.match(migration, /VEHICLE_NOT_PURCHASABLE/);
   assert.match(migration, /create trigger cart_items_prevent_vehicle/);
   assert.match(migration, /Existing cart rows are deliberately left untouched/);
