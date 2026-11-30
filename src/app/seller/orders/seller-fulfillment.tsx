@@ -48,10 +48,18 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  function setField(id: string, key: "courier" | "service" | "tracking" | "description", value: string) {
+  function setField(order: SellerOrder, key: "courier" | "service" | "tracking" | "description", value: string) {
     setForms((current) => ({
       ...current,
-      [id]: { ...(current[id] ?? { courier: "", service: "", tracking: "", description: "" }), [key]: value },
+      [order.subOrderId]: {
+        ...(current[order.subOrderId] ?? {
+          courier: order.courierCode,
+          service: order.serviceName,
+          tracking: order.trackingNumber,
+          description: "",
+        }),
+        [key]: value,
+      },
     }));
   }
 
