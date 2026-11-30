@@ -1,18 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
-import { isValidWhatsAppOtp } from "@/lib/seller-whatsapp-otp";
+import { isValidWhatsAppOtp, normalizeWhatsAppPhone } from "@/lib/seller-whatsapp-otp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function normalizePhone(value: string) {
-  const digits = value.replace(/[^0-9]/g, "");
-  if (/^08[0-9]{8,11}$/.test(digits)) return `+62${digits.slice(1)}`;
-  if (/^628[0-9]{8,11}$/.test(digits)) return `+${digits}`;
-  if (/^8[0-9]{8,11}$/.test(digits)) return `+62${digits}`;
-  return null;
-}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { code?: unknown } | null;
@@ -28,7 +20,7 @@ export async function POST(request: Request) {
       const users = await tx`select id,phone from public.users where id=public.app_current_user_id() limit 1 for update`;
       const user = users[0];
       if (!user?.phone) throw new Error("PHONE_REQUIRED");
-      const phone = normalizePhone(String(user.phone));
+      const phone = normalizeWhatsAppPhone(String(user.phone));
       if (!phone) throw new Error("INVALID_PHONE");
       const rows = await tx`select otp_hash,phone_e164,expires_at,attempts from public.seller_whatsapp_otps where user_id=${user.id}::uuid for update`;
       const otp = rows[0];
