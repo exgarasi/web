@@ -147,7 +147,7 @@ export default async function AdminDashboard() {
             <p className="text-xs text-gray-400">EXGARASI / Admin</p>
             <p className="mt-0.5 text-sm font-semibold"><LocaleText id="Dashboard overview" en="Dashboard overview" /></p>
           </div>
-          <div className="flex items-center gap-2"><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold capitalize text-sky-700">{activeAdminRole?.replace("_", " ")}</span><span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><LocaleText id="System online" en="System online" /></span></div>
+          <div className="flex items-center gap-2"><span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold capitalize text-sky-700">{activeAdminRole?.replace("_", " ")}</span><span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><LocaleText id="Ruang admin" en="Admin workspace" /></span></div>
         </header>
 
         <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">

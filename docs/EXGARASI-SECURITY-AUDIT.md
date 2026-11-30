@@ -1,6 +1,6 @@
 # EXGARASI.ID — Security Audit
 
-**Date:** 2026-11-29  
+**Date:** 2026-11-30
 **Scope:** application source and local build configuration. This is not a penetration test or operational review.
 
 ## Findings
@@ -20,12 +20,14 @@
 - Admin APIs use server-side permission guards in inspected routes.
 - Authenticated database access uses a server-side request context in inspected routes.
 - Payment-proof and seller-document uploads validate file size and content signatures.
+- Seller CSV export is read-only, scoped to owned/member stores, uses private no-store responses, and neutralizes spreadsheet formula cells.
 - Checkout delegates order creation to a database transaction function; payment review locks relevant rows and writes audit events.
 - Secret values were not read, changed, or copied.
 
 ## Security validation still required
 
 - Role and ownership matrix for unauthenticated, buyer, seller, store member, admin, and super-admin paths.
+- Review seller membership semantics for inventory editing and bulk import before implementing either write path.
 - Concurrency/idempotency checks for checkout, stock, payment review, and future auction bids.
 - Review of database policies/function grants through approved internal controls.
 - Restore and runtime-configuration verification through approved internal controls.

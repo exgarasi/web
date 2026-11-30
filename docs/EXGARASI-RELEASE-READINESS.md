@@ -1,6 +1,6 @@
 # EXGARASI.ID — Release Readiness
 
-**Assessment date:** 2026-11-29
+**Assessment date:** 2026-11-30
 
 ## Decision
 
@@ -11,8 +11,8 @@
 | Gate | Status | Evidence / action |
 |---|---|---|
 | Release-source code review | Pass | Work remained isolated from the release branch. |
-| Local lint/typecheck/tests/builds | Pass | Lint, typecheck, 18 unit tests, Next build, and OpenNext build passed locally. |
-| Application feature completeness | Open | Auction flow and some bulk seller workflows need completion. |
+| Local lint/typecheck/tests/builds | Pass | Lint, typecheck, 20 unit tests, Next build, and OpenNext build passed locally. |
+| Application feature completeness | Open | Auction flow, CSV import, seller inventory/order management, and end-to-end workflows need completion. |
 | Access/security tests | Open | Full role, ownership, and transaction test matrix is not present. |
 | External services | Not assessed here | Use the approved internal release procedure for operational validation. |
 | Merge/deploy | Not performed | Follow the established owner review and release process. |

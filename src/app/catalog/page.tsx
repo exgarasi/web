@@ -19,11 +19,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const [params, user] = await Promise.all([searchParams, getCurrentUser()]);
   const search = (params.q ?? "").trim().slice(0, 80);
   const category = (params.category ?? "").trim().slice(0, 80);
-  const db = await getDatabase();
-
   let products: CatalogProduct[] = [];
   let categories: { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] }[] = [];
+  let catalogUnavailable = false;
+  let db: Awaited<ReturnType<typeof getDatabase>> | null = null;
   try {
+    db = await getDatabase();
     const [rows, categoryRows] = await Promise.all([
       db.sql`
         select l.id, l.seller_sku, coalesce(l.title_override, p.title) as title,
@@ -84,9 +85,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       children: categoryItems.filter((child) => child.parentId === parent.id),
     }));
   } catch (error) {
-    console.error("EXGARASI catalog query failed", error);
+    catalogUnavailable = true;
+    console.error("EXGARASI catalog query failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: typeof error === "object" && error !== null && "code" in error ? String(error.code).slice(0, 40) : undefined,
+    });
   } finally {
-    await db.close();
+    await db?.close();
   }
 
   return (
@@ -115,11 +120,16 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       <section className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
-          <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{products.length} <LocaleText id="produk ditemukan" en="listings found" /></p><CurrencySwitcher/></div>
+          <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk ditemukan" en="listings found" /></>}</p><CurrencySwitcher/></div>
         </div>
         <CategoryBrowser categories={categories} selected={category} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>
-        <CatalogGrid products={products}/>
+        {catalogUnavailable ? (
+          <div role="alert" className="mt-6 rounded-[26px] border border-amber-200 bg-amber-50 px-6 py-12 text-center">
+            <h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Katalog sedang mengalami gangguan" en="The catalog is temporarily unavailable" /></h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#687384]"><LocaleText id="Produk tidak dapat dimuat saat ini. Silakan muat ulang halaman beberapa saat lagi." en="Listings could not be loaded right now. Please refresh this page in a little while." /></p>
+          </div>
+        ) : <CatalogGrid products={products}/>}
       </section>
       <footer className="mt-10 border-t border-[#e9edf2] bg-white"><div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-3 px-5 py-8 text-[10px] text-[#929cab] sm:flex-row sm:px-8 lg:px-12"><Link href="/" className="font-black tracking-[.18em] text-[#111318]">EXGARASI<span className="text-[#0099ff]">.</span></Link><span>© {new Date().getFullYear()} EXGARASI · <LocaleText id="Marketplace otomotif." en="Automotive marketplace." /></span></div></footer>
     </main>
