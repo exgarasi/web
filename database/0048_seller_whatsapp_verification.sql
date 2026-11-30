@@ -51,6 +51,7 @@ declare
   owner_phone text;
   verified_at timestamptz;
   verified_phone text;
+  normalized_owner_phone text;
 begin
   if new.status = 'approved' and old.status is distinct from 'approved' then
     select u.phone, u.whatsapp_verified_at, u.whatsapp_verified_phone
@@ -60,7 +61,49 @@ begin
     where s.id = new.store_id
     for update of u;
     if not found then raise exception 'SELLER_OWNER_NOT_FOUND'; end if;
-    if verified_at is null or owner_phone is null or verified_phone is distinct from owner_phone then
+    if owner_phone is not null then
+      normalized_owner_phone := case
+        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^08[0-9]{8,11}
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
+create trigger seller_whatsapp_required_before_approval
+before update of status on public.seller_verifications
+for each row execute function public.enforce_seller_whatsapp_before_approval();
+
+          then '+62' || substr(regexp_replace(owner_phone, '[^0-9]', '', 'g'), 2)
+        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^628[0-9]{8,11}
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
+create trigger seller_whatsapp_required_before_approval
+before update of status on public.seller_verifications
+for each row execute function public.enforce_seller_whatsapp_before_approval();
+
+          then '+' || regexp_replace(owner_phone, '[^0-9]', '', 'g')
+        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^8[0-9]{8,11}
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
+create trigger seller_whatsapp_required_before_approval
+before update of status on public.seller_verifications
+for each row execute function public.enforce_seller_whatsapp_before_approval();
+
+          then '+62' || regexp_replace(owner_phone, '[^0-9]', '', 'g')
+        else null
+      end;
+    end if;
+    if verified_at is null or normalized_owner_phone is null
+      or verified_phone is distinct from normalized_owner_phone then
       raise exception 'SELLER_WHATSAPP_NOT_VERIFIED';
     end if;
   end if;
