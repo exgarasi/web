@@ -76,7 +76,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         select id, parent_id, name, slug
         from public.categories
         where is_active = true
-        order by sort_order, name,
+        order by sort_order, name
+      `,
     ]);
     products = rows.map((row) => ({
       id: String(row.id),
