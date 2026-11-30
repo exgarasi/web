@@ -42,6 +42,7 @@ function money(amount: number, currency: string) {
 }
 
 export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
+  const router = useRouter();
   const [forms, setForms] = useState<Record<string, { courier: string; service: string; tracking: string; description: string }>>({});
   const [busy, setBusy] = useState("");
   const [feedback, setFeedback] = useState<Record<string, string>>({});

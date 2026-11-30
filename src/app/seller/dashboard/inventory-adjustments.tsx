@@ -14,6 +14,7 @@ type InventoryRow = {
 };
 
 export function SellerInventoryAdjustments({ rows }: { rows: InventoryRow[] }) {
+  const router = useRouter();
   const [drafts, setDrafts] = useState<Record<string, { delta: string; note: string }>>({});
   const [busyId, setBusyId] = useState("");
   const [messages, setMessages] = useState<Record<string, string>>({});
