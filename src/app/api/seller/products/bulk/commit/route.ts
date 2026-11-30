@@ -69,7 +69,6 @@ async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData)
 }
 
 export async function POST(request: Request) {
-  const uploadedKeys: string[] = [];
   let bucket: MediaBucket | undefined;
   try {
     const { env } = getCloudflareContext();
@@ -145,7 +144,6 @@ export async function POST(request: Request) {
         }
 
         imageKeys = await uploadImages(bucket, storeId, data);
-        uploadedKeys.push(...imageKeys);
 
         // Preserve the current gallery if no new image URLs were supplied.
         // When replacing images, delete old R2 objects only after the SQL RPC
@@ -172,10 +170,6 @@ export async function POST(request: Request) {
       } catch (error) {
         if (imageKeys.length) {
           await bucket.delete(imageKeys).catch(() => undefined);
-          for (const key of imageKeys) {
-            const index = uploadedKeys.indexOf(key);
-            if (index >= 0) uploadedKeys.splice(index, 1);
-          }
         }
         const code = error instanceof Error ? error.message : "ROW_SAVE_FAILED";
         const messages: Record<string, string> = {
@@ -211,7 +205,6 @@ export async function POST(request: Request) {
       note: "Produk baru dibuat sebagai pending/draft. Perubahan listing lama masuk antrean review.",
     });
   } catch (error) {
-    if (bucket && uploadedKeys.length) await bucket.delete(uploadedKeys).catch(() => undefined);
     const message = error instanceof Error ? error.message : "Impor produk gagal.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "FORBIDDEN" ? 403
