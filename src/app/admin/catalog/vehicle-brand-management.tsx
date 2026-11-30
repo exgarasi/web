@@ -11,7 +11,7 @@ export function AdminVehicleBrandManagement() {
     try { const r=await fetch("/api/admin/vehicle-brands",{cache:"no-store"}); const d=await r.json() as {brands?:Brand[];error?:string}; if(!r.ok) throw new Error(d.error); setBrands(d.brands||[]); }
     catch(e) { setMessage(e instanceof Error?e.message:"Gagal memuat brand."); }
   }
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{void Promise.resolve().then(load);},[]);
   function reset(){setEditing("");setName("");setSlug("");setCountry("JP");setTypes(["cars"]);}
   async function save(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
