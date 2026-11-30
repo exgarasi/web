@@ -1,6 +1,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { maskWhatsAppPhone } from "@/lib/seller-whatsapp-otp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +37,9 @@ export async function POST() {
       if (!phone) throw new Error("INVALID_PHONE");
       const existing = await tx`select phone_e164, sent_at, hourly_window_started_at, hourly_send_count from public.seller_whatsapp_otps where user_id=${user.id}::uuid for update`;
       const previous = existing[0];
-      if (previous && previous.phone_e164 === phone && Date.now() - new Date(String(previous.sent_at)).getTime() < 60_000) throw new Error("OTP_COOLDOWN");
+      if (previous && previous.phone_e164 === phone && Date.now() - new Date(String(previous.sent_at)).getTime() < 60_000) {
+        throw new Error("OTP_COOLDOWN");
+      }
       const hourlyCount = previous && previous.phone_e164 === phone && Date.now() - new Date(String(previous.hourly_window_started_at)).getTime() < 3_600_000
         ? Number(previous.hourly_send_count) + 1 : 1;
       if (hourlyCount > 5) throw new Error("OTP_RATE_LIMIT");
@@ -72,7 +75,7 @@ export async function POST() {
       await withAuthenticatedDb((tx) => tx`delete from public.seller_whatsapp_otps where user_id=${result.userId}::uuid`);
       return NextResponse.json({ error: "OTP WhatsApp gagal dikirim. Periksa konfigurasi layanan dan coba lagi." }, { status: 502 });
     }
-    return NextResponse.json({ ok: true, expiresInSeconds: 300, maskedPhone: result.phone.replace(/(\\+62\\d{2})\\d+(\\d{3})$/, "$1••••$2") });
+    return NextResponse.json({ ok: true, expiresInSeconds: 300, maskedPhone: maskWhatsAppPhone(result.phone) });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "UNAUTHENTICATED" ? 401 : code === "PHONE_REQUIRED" || code === "INVALID_PHONE" ? 400 : code === "OTP_COOLDOWN" || code === "OTP_RATE_LIMIT" ? 429 : 500;
