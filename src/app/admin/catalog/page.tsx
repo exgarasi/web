@@ -28,7 +28,7 @@ export default async function AdminCatalogPage() {
       join public.products p on p.id=l.product_id
       join public.stores s on s.id=l.store_id
       left join public.inventories i on i.listing_id=l.id
-      order by l.created_at desc limit 100
+      order by case when p.moderation_status in ('pending','pending_review') then 0 else 1 end, l.created_at desc limit 100
     `;
   });
 
