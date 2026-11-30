@@ -11,6 +11,18 @@ type OrderState = {
   shipping_confirmed_at: string | null; currency: string; order_status: string;
   payment_id: string; payment_method: string; payment_status: string;
   proof_status: string | null; review_note: string | null;
+  fulfillment: {
+    sub_order_number: string;
+    status: string;
+    shipments: {
+      courier_code: string;
+      service_name: string | null;
+      tracking_number: string;
+      status: string;
+      shipped_at: string | null;
+      events: { event_code: string; description: string; event_time: string }[];
+    }[];
+  }[];
 };
 type Instructions = {
   configured: boolean;
@@ -70,6 +82,29 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
       </div>
       <button onClick={()=>void load().catch(e=>setError(e.message))} className="mt-4 text-xs font-bold text-[#168cf0]">{id?"Perbarui status pesanan":"Refresh order status"}</button>
     </section>
+    {order.fulfillment?.length ? <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
+      <h2 className="text-lg font-black">{id ? "Pengiriman & tracking" : "Shipping & tracking"}</h2>
+      <div className="mt-4 space-y-4">
+        {order.fulfillment.map((subOrder) => <div key={subOrder.sub_order_number} className="rounded-2xl bg-slate-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-bold">{subOrder.sub_order_number}</p>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold">{subOrder.status}</span>
+          </div>
+          {subOrder.shipments.length === 0 ? <p className="mt-3 text-xs text-[#667085]">{id ? "Seller sedang menyiapkan pesanan Anda." : "The seller is preparing your order."}</p>
+          : subOrder.shipments.map((shipment, index) => <div key={shipment.tracking_number + index} className="mt-3 border-t border-slate-200 pt-3">
+            <p className="text-sm font-semibold">{shipment.courier_code.toUpperCase()} {shipment.service_name || ""}</p>
+            <p className="mt-1 select-all font-mono text-sm">{shipment.tracking_number}</p>
+            <p className="mt-1 text-xs text-[#667085]">{id ? "Status:" : "Status:"} {shipment.status}</p>
+            {shipment.events.length ? <ol className="mt-3 space-y-3 border-l-2 border-slate-200 pl-4">
+              {shipment.events.map((event, eventIndex) => <li key={event.event_code + event.event_time + eventIndex}>
+                <p className="text-xs font-semibold text-[#344054]">{event.description}</p>
+                <p className="mt-1 text-[11px] text-[#667085]">{new Date(event.event_time).toLocaleString(id ? "id-ID" : "en-US")}</p>
+              </li>)}
+            </ol> : null}
+          </div>)}
+        </div>)}
+      </div>
+    </section> : null}
     <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
       <h2 className="text-lg font-black">{id?"Pembayaran":"Payment"}</h2>
       {order.payment_status==="paid"?<p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{id?"Pembayaran telah diverifikasi. Pesanan Anda sudah lunas.":"Payment verified. Your order is fully paid."}</p>

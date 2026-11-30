@@ -11,7 +11,7 @@ export default async function BuyerDashboard() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
   const orders = await withAuthenticatedDb((tx) => tx`
-    select order_number,status,total_amount,currency,placed_at from public.orders
+    select id as order_id,order_number,status,total_amount,currency,placed_at from public.orders
     where buyer_user_id=${user.id}::uuid order by placed_at desc limit 20
   `);
   return (
@@ -57,7 +57,7 @@ export default async function BuyerDashboard() {
             <div className="divide-y divide-[#edf0f4]">
               {orders.map((order) => (
                 <div key={order.order_number} className="flex flex-wrap items-center justify-between gap-3 px-6 py-5">
-                  <div><p className="font-bold text-[#202733]">{order.order_number}</p><p className="mt-1 text-xs text-[#7b8794]">{new Date(order.placed_at).toLocaleDateString("id-ID")}</p></div>
+                  <div><Link href={"/orders/" + order.order_id} className="font-bold text-[#202733] hover:text-[#008fe8]">{order.order_number} ↗</Link><p className="mt-1 text-xs text-[#7b8794]">{new Date(order.placed_at).toLocaleDateString("id-ID")}</p></div>
                   <span className="rounded-full border border-[#b9e3ff] bg-[#eff8ff] px-3 py-1 text-xs font-bold text-[#006fbd]">{order.status}</span>
                   <p className="font-bold text-[#111318]">{new Intl.NumberFormat("id-ID", { style: "currency", currency: order.currency }).format(Number(order.total_amount))}</p>
                 </div>

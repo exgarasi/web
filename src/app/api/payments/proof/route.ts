@@ -23,7 +23,32 @@ export async function GET(request: Request) {
         select o.id as order_id, o.order_number, o.total_amount, o.shipping_amount,
           o.shipping_confirmed_at, o.currency, o.status as order_status,
           p.id as payment_id, p.payment_method, p.status as payment_status,
-          pp.status as proof_status, pp.review_note
+          pp.status as proof_status, pp.review_note,
+          coalesce((
+            select jsonb_agg(jsonb_build_object(
+              'sub_order_number', so.sub_order_number,
+              'status', so.status,
+              'shipments', coalesce((
+                select jsonb_agg(jsonb_build_object(
+                  'courier_code', sh.courier_code,
+                  'service_name', sh.service_name,
+                  'tracking_number', sh.tracking_number,
+                  'status', sh.status,
+                  'shipped_at', sh.shipped_at,
+                  'events', coalesce((
+                    select jsonb_agg(jsonb_build_object(
+                      'event_code', te.event_code,
+                      'description', te.description,
+                      'event_time', te.event_time
+                    ) order by te.event_time desc)
+                    from public.tracking_events te where te.shipment_id = sh.id
+                  ), '[]'::jsonb)
+                ) order by sh.created_at desc)
+                from public.shipments sh where sh.sub_order_id = so.id
+              ), '[]'::jsonb)
+            ) order by so.created_at)
+            from public.sub_orders so where so.order_id = o.id
+          ), '[]'::jsonb) as fulfillment
         from public.orders o
         join public.payments p on p.order_id=o.id
         left join lateral (
