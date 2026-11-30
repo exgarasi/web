@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { publicErrorMessage } from "@/lib/public-error";
+import { getCatalogProductType } from "@/lib/catalog-product-type";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,13 +62,7 @@ export async function POST(request: Request) {
       `;
       if (!categoryRows.length) throw new Error("CATEGORY_NOT_FOUND");
       const rootSlug = String(categoryRows[0].root_slug);
-      const productTypeByRoot: Record<string, string> = {
-        "catalog-diecast": "diecast",
-        "catalog-spare-parts": "parts",
-        "catalog-aksesori-otomotif": "accessory",
-        "catalog-apparel-lifestyle": "lifestyle",
-      };
-      const productType = productTypeByRoot[rootSlug] ?? "other";
+      const productType = getCatalogProductType(rootSlug);
       const attributes = productType === "diecast"
         ? { scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode }
         : {};
