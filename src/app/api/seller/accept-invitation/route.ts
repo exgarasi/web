@@ -18,8 +18,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ store, status: "pending_review" }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not accept invitation.";
-    const status = message === "UNAUTHENTICATED" ? 401 : message.includes("unique") ? 409 : 400;
-    const publicMessage = message === "UNAUTHENTICATED"
+    const status = ["UNAUTHENTICATED", "AUTHENTICATION_REQUIRED"].includes(message) ? 401 : message.includes("unique") ? 409 : 400;
+    const publicMessage = ["UNAUTHENTICATED", "AUTHENTICATION_REQUIRED"].includes(message)
       ? "Silakan masuk terlebih dahulu."
       : status === 409
         ? "Nama toko tersebut sudah digunakan."
