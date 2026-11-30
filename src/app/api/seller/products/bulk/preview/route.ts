@@ -120,23 +120,48 @@ export async function POST(request: Request) {
       const store = memberships[0];
       if (!store) throw new Error("FORBIDDEN");
       if (store.status !== "active") throw new Error("STORE_NOT_ACTIVE");
-      if (store.member_role && !["owner", "manager", "catalog_manager"].includes(String(store.member_role)))
+      if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role)))
         throw new Error("FORBIDDEN");
 
-      const categories = await tx`select name from public.categories where is_active=true`;
-      const categoryNames = new Set(categories.map((c) => String(c.name).trim().toLowerCase()));
+      const categories = await tx`
+        select c.name, c.slug, c.parent_id, root.slug as root_slug, root.is_active as root_is_active
+        from public.categories c
+        left join public.categories root on root.id = c.parent_id
+        where c.is_active = true
+      `;
+      const vehicleCategorySlugs = new Set([
+        "mobil", "motor", "mobil-sedan", "mobil-suv", "mobil-mpv", "mobil-hatchback",
+        "mobil-coupe", "mobil-wagon", "mobil-pickup", "motor-matic", "motor-bebek",
+        "motor-sport", "motor-naked", "motor-trail", "motor-cruiser", "sepeda", "skuter",
+      ]);
       const brands = await tx`select name from public.brands`;
       const brandNames = new Set(brands.map((b) => String(b.name).trim().toLowerCase()));
-      const existing = await tx`select seller_sku from public.listings where store_id=${storeId}::uuid`;
-      const existingSkus = new Set(existing.map((r) => String(r.seller_sku).toLowerCase()));
+      const existing = await tx`select id, seller_sku from public.listings where store_id=${storeId}::uuid`;
+      const existingSkus = new Map(existing.map((r) => [String(r.seller_sku).toLowerCase(), String(r.id)]));
 
       for (const row of rows) {
         const d = row.data;
-        if (d.category && !categoryNames.has(d.category.toLowerCase()))
-          row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
+        if (d.category) {
+          const matches = categories.filter((category) =>
+            String(category.name).trim().toLowerCase() === d.category.toLowerCase()
+          );
+          const catalogMatches = matches.filter((category) => {
+            if (category.parent_id == null) return String(category.slug).startsWith("catalog-");
+            return String(category.root_slug ?? "").startsWith("catalog-") && category.root_is_active === true;
+          });
+          if (catalogMatches.length === 0) {
+            if (matches.some((category) => vehicleCategorySlugs.has(String(category.slug)))) {
+              row.issues.push({ field: "category", message: "Kategori kendaraan harus dibuat melalui alur listing kendaraan, bukan impor CSV produk umum." });
+            } else {
+              row.issues.push({ field: "category", message: "Pilih kategori aktif dari katalog produk EXGARASI." });
+            }
+          } else if (catalogMatches.length > 1) {
+            row.issues.push({ field: "category", message: "Nama kategori tidak unik. Hubungi Admin untuk memperbaikinya." });
+          }
+        }
         if (d.brand && !brandNames.has(d.brand.toLowerCase()))
           row.issues.push({ field: "brand", message: "Merek belum terdaftar di katalog EXGARASI." });
-        if (d.sku && existingSkus.has(d.sku.toLowerCase()))
+        if (d.sku && existingSkus.has(d.sku.toLowerCase()) && existingSkus.get(d.sku.toLowerCase()) !== d.listing_id)
           row.issues.push({ field: "sku", message: "SKU sudah digunakan di toko ini." });
       }
       return { storeStatus: String(store.status) };
