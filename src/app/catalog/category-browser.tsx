@@ -68,7 +68,7 @@ const EN_LABELS: Record<string, string> = {
   "Perawatan & Detailing": "Care & Detailing",
 };
 
-export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
+export function CategoryBrowser({ categories, selected, search = "" }: { categories: Category[]; selected: string; search?: string }) {
   const router = useRouter();
   const { locale } = useLocale();
   const active = categories.find(
@@ -77,6 +77,13 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
   const activeSlug = active?.slug ?? "";
   const children = active?.children ?? [];
   const label = (value: string) => locale === "en" ? EN_LABELS[value] ?? value : value;
+  const href = (slug?: string) => {
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (slug) params.set("category", slug);
+    const query = params.toString();
+    return query ? `/catalog?${query}` : "/catalog";
+  };
 
   return (
     <section className="mt-5 grid overflow-hidden rounded-2xl border border-[#dfe5eb] bg-white md:grid-cols-[minmax(260px,.9fr)_1.1fr]">
@@ -86,7 +93,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
         </div>
         <nav aria-label={locale === "id" ? "Kategori utama" : "Main categories"} className="p-3">
           <Link
-            href="/catalog"
+            href={href()}
             aria-current={!selected ? "page" : undefined}
             className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}
           >
@@ -96,7 +103,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
             <button
               key={item.id}
               type="button"
-              onClick={() => router.push(`/catalog?category=${encodeURIComponent(item.slug)}`)}
+              onClick={() => router.push(href(item.slug))}
               aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}
             >
@@ -115,7 +122,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
           {children.map((child) => (
             <Link
               key={child.id}
-              href={`/catalog?category=${encodeURIComponent(child.slug)}`}
+              href={href(child.slug)}
               aria-current={selected === child.slug ? "page" : undefined}
               className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}
             >
@@ -124,7 +131,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
           ))}
           {active && (
             <Link
-              href={`/catalog?category=${encodeURIComponent(active.slug)}`}
+              href={href(active.slug)}
               aria-current={selected === active.slug ? "page" : undefined}
               className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]"
             >
