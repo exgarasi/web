@@ -1,5 +1,7 @@
 -- 0048: mandatory Seller WhatsApp verification.
 -- Source-only until migration history is reconciled and explicitly approved.
+begin;
+
 alter table public.users
   add column if not exists whatsapp_verified_at timestamptz,
   add column if not exists whatsapp_verified_phone text;
@@ -20,9 +22,7 @@ alter table public.seller_whatsapp_otps enable row level security;
 revoke all on public.seller_whatsapp_otps from public, anon, authenticated;
 grant select, insert, update, delete on public.seller_whatsapp_otps to exgarasi_app;
 
-
--- The runtime role does not bypass RLS. OTP records must be private to the
--- authenticated owner even though the application server performs the queries.
+-- The runtime role does not bypass RLS. Each seller can access only their own OTP.
 drop policy if exists seller_whatsapp_otps_owner_select on public.seller_whatsapp_otps;
 create policy seller_whatsapp_otps_owner_select
   on public.seller_whatsapp_otps for select to exgarasi_app
@@ -49,9 +49,10 @@ set search_path = pg_catalog, public
 as $$
 declare
   owner_phone text;
+  phone_digits text;
+  normalized_owner_phone text;
   verified_at timestamptz;
   verified_phone text;
-  normalized_owner_phone text;
 begin
   if new.status = 'approved' and old.status is distinct from 'approved' then
     select u.phone, u.whatsapp_verified_at, u.whatsapp_verified_phone
@@ -60,53 +61,26 @@ begin
     join public.users u on u.id = s.owner_user_id
     where s.id = new.store_id
     for update of u;
-    if not found then raise exception 'SELLER_OWNER_NOT_FOUND'; end if;
-    if owner_phone is not null then
-      normalized_owner_phone := case
-        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^08[0-9]{8,11}
-  end if;
-  return new;
-end;
-$$;
 
-drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
-create trigger seller_whatsapp_required_before_approval
-before update of status on public.seller_verifications
-for each row execute function public.enforce_seller_whatsapp_before_approval();
-
-          then '+62' || substr(regexp_replace(owner_phone, '[^0-9]', '', 'g'), 2)
-        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^628[0-9]{8,11}
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
-create trigger seller_whatsapp_required_before_approval
-before update of status on public.seller_verifications
-for each row execute function public.enforce_seller_whatsapp_before_approval();
-
-          then '+' || regexp_replace(owner_phone, '[^0-9]', '', 'g')
-        when regexp_replace(owner_phone, '[^0-9]', '', 'g') ~ '^8[0-9]{8,11}
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists seller_whatsapp_required_before_approval on public.seller_verifications;
-create trigger seller_whatsapp_required_before_approval
-before update of status on public.seller_verifications
-for each row execute function public.enforce_seller_whatsapp_before_approval();
-
-          then '+62' || regexp_replace(owner_phone, '[^0-9]', '', 'g')
-        else null
-      end;
+    if not found then
+      raise exception 'SELLER_OWNER_NOT_FOUND';
     end if;
-    if verified_at is null or normalized_owner_phone is null
+
+    phone_digits := regexp_replace(coalesce(owner_phone, ''), '[^0-9]', '', 'g');
+    normalized_owner_phone := case
+      when phone_digits ~ '^08[0-9]{8,11}$' then '+62' || substr(phone_digits, 2)
+      when phone_digits ~ '^628[0-9]{8,11}$' then '+' || phone_digits
+      when phone_digits ~ '^8[0-9]{8,11}$' then '+62' || phone_digits
+      else null
+    end;
+
+    if verified_at is null
+      or normalized_owner_phone is null
       or verified_phone is distinct from normalized_owner_phone then
       raise exception 'SELLER_WHATSAPP_NOT_VERIFIED';
     end if;
   end if;
+
   return new;
 end;
 $$;
@@ -115,3 +89,5 @@ drop trigger if exists seller_whatsapp_required_before_approval on public.seller
 create trigger seller_whatsapp_required_before_approval
 before update of status on public.seller_verifications
 for each row execute function public.enforce_seller_whatsapp_before_approval();
+
+commit;
