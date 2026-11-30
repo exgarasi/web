@@ -123,8 +123,12 @@ export async function POST(request: Request) {
       if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role)))
         throw new Error("FORBIDDEN");
 
-      const categories = await tx`select name from public.categories where is_active=true`;
-      const categoryNames = new Set(categories.map((c) => String(c.name).trim().toLowerCase()));
+      const categories = await tx`select name, slug from public.categories where is_active=true`;
+      const vehicleCategorySlugs = new Set([
+        "mobil", "motor", "mobil-sedan", "mobil-suv", "mobil-mpv", "mobil-hatchback",
+        "mobil-coupe", "mobil-wagon", "mobil-pickup", "motor-matic", "motor-bebek",
+        "motor-sport", "motor-naked", "motor-trail", "motor-cruiser", "sepeda", "skuter",
+      ]);
       const brands = await tx`select name from public.brands`;
       const brandNames = new Set(brands.map((b) => String(b.name).trim().toLowerCase()));
       const existing = await tx`select id, seller_sku from public.listings where store_id=${storeId}::uuid`;
@@ -132,8 +136,18 @@ export async function POST(request: Request) {
 
       for (const row of rows) {
         const d = row.data;
-        if (d.category && !categoryNames.has(d.category.toLowerCase()))
-          row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
+        if (d.category) {
+          const matches = categories.filter((category) =>
+            String(category.name).trim().toLowerCase() === d.category.toLowerCase()
+          );
+          if (matches.length === 0) {
+            row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
+          } else if (matches.length > 1) {
+            row.issues.push({ field: "category", message: "Nama kategori tidak unik. Hubungi Admin untuk memperbaikinya." });
+          } else if (vehicleCategorySlugs.has(String(matches[0].slug))) {
+            row.issues.push({ field: "category", message: "Kategori kendaraan harus dibuat melalui alur listing kendaraan, bukan impor CSV produk umum." });
+          }
+        }
         if (d.brand && !brandNames.has(d.brand.toLowerCase()))
           row.issues.push({ field: "brand", message: "Merek belum terdaftar di katalog EXGARASI." });
         if (d.sku && existingSkus.has(d.sku.toLowerCase()) && existingSkus.get(d.sku.toLowerCase()) !== d.listing_id)
