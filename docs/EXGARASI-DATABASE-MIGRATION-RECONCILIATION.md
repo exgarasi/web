@@ -17,6 +17,26 @@
 - Migration `0034_category_hierarchy.sql` exists in managed history and source, but is absent from the application ledger. Replaying it is unsafe because it includes upserts that reactivate categories.
 - The custom migration runner has been changed to fail closed when managed history exists or the application ledger references source files missing from the checkout.
 
+## Managed migration version mapping
+
+| Managed version | Managed name | Source file / note |
+|---|---|---|
+| 20261118121053 | 0000_exgarasi_database_roles | Original source still missing |
+| 20261126180913 | seller_verification_workflow | `database/0014_seller_verification_workflow.sql` |
+| 20261126180917 | secure_seller_verification_review | `database/0015_secure_seller_verification_review.sql`; live function has stronger checks |
+| 20261128131713 | 0016_secure_seller_bulk_listing_write | Archived historical source |
+| 20261128131851 | 0017_fix_seller_bulk_image_key_validation | Archived source is identical to 0016 (same Git blob SHA) |
+| 20261128145751 | 0018_seller_self_service_application | Archived; conflicts with invite-only policy |
+| 20261128150344 | 0019_fix_seller_application_phone_validation | Archived historical source |
+| 20261128150407 | 0020_fix_seller_application_phone_regex | Archived historical source |
+| 20261128150558 | 0021_fix_seller_bulk_image_key_regex | Archived historical source |
+| 20261128200434 | seller_document_security | `database/0026_seller_document_security.sql` |
+| 20261128200506 | seller_document_owner_upload | `database/0027_seller_document_owner_upload.sql` |
+| 20261129130629 | index_uncovered_foreign_keys | `database/0029_index_uncovered_foreign_keys.sql` |
+| 20261129185900 | 0034_category_hierarchy | Source exists; absent from application ledger |
+
+The remaining managed records map to same-numbered active migration files. This mapping is for audit only; it does not establish that every historical SQL file matches the live effect.
+
 ## Reconciliation matrix
 
 | Area | Observed state | Required action |
@@ -39,7 +59,7 @@
 4. Recover missing SQL source files from trusted commits/backups; do not recreate them from migration names or guess their contents.
 5. Compare each migration’s exact SQL/checksum against live schema objects: tables, columns, constraints, indexes, enum values, functions, triggers, RLS policies, grants, and data transformations. Include the live `app_submit_seller_application` and `seller_bulk_upsert_listing` functions and their grants in the access review.
 6. Build a signed-off mapping table from managed version → original source file/checksum → observed live effect → application-ledger entry. Resolve every unmatched item before changing either ledger.
-7. Use a forward-only corrective migration for actual schema/function drift. Ledger-only corrections must be separately reviewed and must not execute old DDL.
+7. Use forward-only corrective migrations for actual schema/function drift. Migration `0036` proposes revoking `exgarasi_app` execution on the legacy public seller-application and bulk-listing RPCs; review this against the current deployed application before applying. Ledger-only corrections must be separately reviewed and must not execute old DDL.
 8. Validate the reconciliation using read-only catalog queries and repeatable tests. Only then review and apply migration `0035` through the approved Supabase migration workflow.
 9. Re-run security/performance advisors and role-scoped integration tests after migration.
 
