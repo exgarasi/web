@@ -63,9 +63,26 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
                   and selected_root.slug = any(
                     case ${category}
                       when 'vehicles' then array['mobil','motor','sepeda','skuter']::text[]
-                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle','lifestyle-otomotif']::text[]
-                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','diecast','hobi-collectible']::text[]
-                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','suku-cadang','aksesori-otomotif','handphone-gadget']::text[]
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya']::text[]
+                      else array[]::text[]
+                    end
+                  )
+              )
+            )
+            or (
+              ${category} in ('merchandise-apparel','hobby-collectibles','accessories-parts')
+              and exists (
+                select 1
+                from public.category_legacy_mappings mapping
+                join public.categories selected_root on selected_root.id = mapping.target_main_category_id
+                where mapping.legacy_category_id = c.id
+                  and selected_root.slug = any(
+                    case ${category}
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya']::text[]
                       else array[]::text[]
                     end
                   )
@@ -87,10 +104,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         limit 48
       `,
       db.sql`
-        select id, parent_id, name, slug
-        from public.categories
-        where is_active = true
-        order by sort_order, name
+        select c.id, c.parent_id, c.name, c.slug, mapping.target_main_category_id
+        from public.categories c
+        left join public.category_legacy_mappings mapping on mapping.legacy_category_id = c.id
+        where c.is_active = true
+        order by c.sort_order, c.name
       `,
     ]);
     products = rows.map((row) => ({
@@ -118,8 +136,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     const rootGroups = [
       { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"], extraSlugs: ["sepeda", "skuter"] },
       { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle", "lifestyle-otomotif"] },
-      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "diecast", "hobi-collectible"] },
-      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "suku-cadang", "aksesori-otomotif", "handphone-gadget"] },
+      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby"] },
+      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya"] },
     ];
     const assignedRootSlugs = new Set(rootGroups.flatMap((group) => group.rootSlugs));
     const additionalRootSlugs = categoryItems
@@ -131,18 +149,21 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         : group.rootSlugs;
       const roots = categoryItems.filter((item) => groupMainSlugs.includes(item.slug));
       const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
-      const groupRootSlugs = new Set([...groupMainSlugs, ...(group.extraSlugs ?? [])]);
-      const groupRootIds = new Set(categoryItems
-        .filter((item) => groupRootSlugs.has(item.slug))
-        .map((item) => item.id));
-      const children = categoryItems.filter((item) =>
-        item.parentId !== null && groupRootIds.has(item.parentId)
-        && !groupMainSlugs.includes(item.slug)
-      );
+      const groupRootIds = new Set(roots.map((root) => root.id));
+      const children = categoryItems.filter((item) => {
+        const isDirectChild = item.parentId !== null && groupRootIds.has(item.parentId);
+        const isMappedLegacy = item.targetMainCategoryId !== null && groupRootIds.has(item.targetMainCategoryId);
+        const duplicateRootLabel = roots.some((root) =>
+          root.id === item.targetMainCategoryId && root.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+        );
+        return (isDirectChild || isMappedLegacy)
+          && !groupMainSlugs.includes(item.slug)
+          && !duplicateRootLabel;
+      });
       const legacyGroups = categoryItems
         .filter((item) => group.extraSlugs?.includes(item.slug))
         .map((item) => ({ id: item.id, name: item.name, slug: item.slug }));
-      const visibleChildren = [...legacyGroups, ...children.filter((item) => !legacyGroups.some((legacy) => legacy.id === item.id))]
+      const visibleChildren = [...legacyGroups, ...children]
         .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index);
       return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...visibleChildren] };
     });
