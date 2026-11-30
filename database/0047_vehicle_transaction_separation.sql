@@ -97,9 +97,7 @@ grant execute on function public.create_order_from_cart(uuid, text, text)
 -- The renamed function is an internal implementation detail; only the
 -- guarded wrapper remains executable by the runtime application role.
 revoke all on function public.create_order_from_cart_unchecked_0047(uuid, text, text)
-  from public, anon, authenticated;
-grant execute on function public.create_order_from_cart_unchecked_0047(uuid, text, text)
-  to exgarasi_app;
+  from public, anon, authenticated, exgarasi_app;
 
 revoke all on function public.prevent_vehicle_cart_item()
   from public, anon, authenticated, exgarasi_app;
