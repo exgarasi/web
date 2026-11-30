@@ -41,3 +41,8 @@ test("admin catalog exposes product form only to Admin and Super Admin", () => {
   assert.match(form, /Pilih 1–5 foto produk/);
   assert.match(form, /pendingListingId/);
 });
+
+test("Diecast-only attributes are shown and persisted only for Diecast products", () => {
+  assert.match(form, /productType === "diecast" \? <>/);
+  assert.match(route, /productType === "diecast"[\s\S]*\? \{ scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode \}[\s\S]*: \{\}/);
+});
