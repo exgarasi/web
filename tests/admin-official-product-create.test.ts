@@ -21,7 +21,7 @@ test("official listing creation is restricted to active Admin and Super Admin", 
 });
 
 test("official listing validates SKU range, category, product type, condition, price and stock", () => {
-  assert.match(migration, /\^EXGM-H\[0-9\]\[A-Z\]\$/);
+  assert.ok(migration.includes("^EXGM-H[0-9][A-Z]$"));
   assert.match(migration, /category_id/i);
   assert.match(migration, /requested_price<=0/i);
   assert.match(migration, /requested_stock<0/i);
