@@ -16,6 +16,7 @@
 - Recovered 0016 and 0017 archive files have the same Git blob SHA and identical SQL content; the 0017 file header still labels itself migration 0016. This needs an explicit mapping, not a guess.
 - Migration `0034_category_hierarchy.sql` exists in managed history and source, but is absent from the application ledger. Replaying it is unsafe because it includes upserts that reactivate categories.
 - The custom migration runner has been changed to fail closed when managed history exists or the application ledger references source files missing from the checkout.
+- The orphan Supabase CLI migration `supabase/migrations/0007_fix_order_rls_recursion.sql` had no matching version in managed migration history, while its function and policy effects were already present in the database. It has been moved to `database/archive/managed-history/` so it is not picked up as a new migration by a future Supabase CLI push.
 
 ## Managed migration version mapping
 
@@ -37,6 +38,17 @@
 
 The remaining managed records map to same-numbered active migration files. This mapping is for audit only; it does not establish that every historical SQL file matches the live effect.
 
+## Stage 2 — Read-only schema and security audit (2026-11-30)
+
+- All **38 public tables** inspected have RLS enabled. None currently has `FORCE ROW LEVEL SECURITY`; the runtime role is not the table owner, while the audited `SECURITY DEFINER` functions run as the database owner and therefore require explicit authorization checks.
+- For the sensitive tables inspected, direct table grants were not found for `anon` or `authenticated`. The application uses the server-side `exgarasi_app` role and transaction-local `app.user_id` context set after Better Auth session validation.
+- Buyer policies scope orders, payments, payment proofs, carts, and tracking reads to the authenticated buyer. Store-member policies scope seller order, shipment, inventory, and listing reads to the relevant store. Admin-only write policies use `app_is_admin()`, which checks `admin` and `super_admin` roles.
+- Inventory constraints enforce non-negative physical/reserved stock and `reserved_stock <= physical_stock`. The adjustment RPC also rejects a decrement that would put physical stock below reserved stock. Current read-only counts found no invalid inventory rows, active reservations, shipment rows, or tracking rows.
+- The live `shipments` and `tracking_events` tables and columns required by migration `0035` exist. `exgarasi_app` has INSERT/SELECT grants on these tables but no direct UPDATE grant; the planned write path is the restricted `SECURITY DEFINER` function, not direct client table writes.
+- Migration `0035` was audited against live enums, columns, constraints, RLS policies, grants, and triggers. The source was hardened to reject orders outside `paid` / `processing` / `partially_shipped` and to reject a repeated `shipped -> shipped` transition that could otherwise rewrite tracking details and append duplicate events. Its execute grant remains limited to `exgarasi_app`; PUBLIC, anon, and authenticated are revoked.
+- Migration `0035` remains **source-only and unapplied**. No SQL migration, RLS change, grant change, or production data write was executed.
+- Supabase Security Advisor returned no security lints at audit time. Performance Advisor still reports multiple permissive policies and index/workload notices; these require separate policy consolidation/query-plan review, not blind index deletion.
+
 ## Reconciliation matrix
 
 | Area | Observed state | Required action |
@@ -49,7 +61,7 @@ The remaining managed records map to same-numbered active migration files. This 
 | Descriptive migration names | Managed names differ from numbered application filenames for seller verification/documents/indexes | Record explicit version-to-filename mapping and checksums; do not infer equivalence from names alone. |
 | Category hierarchy | Managed history contains `0034`; app ledger does not | Verify live category tree and migration effects. Never replay `0034` to repair the ledger. |
 | Seller review function | Live definition differs from checked-in `0015`; it has stronger document/rejection-note checks | Preserve the live definition as evidence, decide whether it is the intended hardened version, and capture a forward-only corrective migration only if required. |
-| New fulfillment work | Source migration `0035` authored, not applied | Apply only after all above reconciliation and owner approval. |
+| New fulfillment work | Source migration `0035` authored and hardened, not applied | Apply only after all above reconciliation, backup verification, target confirmation, and owner approval. |
 
 ## Safe reconciliation procedure
 
