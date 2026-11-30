@@ -203,6 +203,11 @@ export async function POST(request: Request) {
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "FORBIDDEN" ? 403
       : message === "STORE_NOT_ACTIVE" ? 409 : 500;
-    return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat menyimpan impor." : message }, { status });
+    const publicMessage = status === 500 ? "Terjadi kesalahan saat menyimpan impor."
+      : message === "UNAUTHENTICATED" ? "Sesi login berakhir. Silakan masuk kembali."
+      : message === "FORBIDDEN" ? "Tidak memiliki akses ke toko ini."
+      : message === "STORE_NOT_ACTIVE" ? "Toko harus berstatus aktif untuk menyimpan impor."
+      : message;
+    return NextResponse.json({ error: publicMessage }, { status });
   }
 }
