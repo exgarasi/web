@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET() {
     return NextResponse.json({ verifications: rows }, { headers:{"Cache-Control":"no-store"} });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load verification.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    return NextResponse.json({ error: publicErrorMessage(error, "Unable to load verification.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }
 
@@ -70,6 +71,12 @@ export async function POST(request: Request) {
       : message === "STORE_NOT_FOUND" ? 404
       : ["VERIFICATION_PENDING", "STORE_ALREADY_APPROVED", "STORE_NOT_ELIGIBLE"].includes(message) || code === "23505" ? 409
       : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal mengirim pengajuan verifikasi.", {
+      UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
+      STORE_NOT_FOUND: "Toko tidak ditemukan atau bukan milik akun Anda.",
+      STORE_ALREADY_APPROVED: "Toko ini sudah disetujui.",
+      STORE_NOT_ELIGIBLE: "Toko ini belum dapat mengajukan verifikasi.",
+      VERIFICATION_PENDING: "Pengajuan verifikasi sedang ditinjau.",
+    }) }, { status });
   }
 }

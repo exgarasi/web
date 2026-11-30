@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { deleteListingImage, uploadListingImage } from "@/lib/listing-image-storage";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +69,10 @@ export async function POST(request: Request) {
   } catch(error) {
     const message=error instanceof Error?error.message:"Gagal mengunggah foto listing.";
     const status=message==="UNAUTHENTICATED"?401:message==="INVALID_IMAGE_CONTENT"?400:500;
-    return NextResponse.json({error:message},{status});
+    return NextResponse.json({error:publicErrorMessage(error, "Gagal mengunggah foto listing.", {
+      UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
+      INVALID_IMAGE_CONTENT: "File harus berupa gambar JPG, PNG, atau WebP yang valid.",
+      LISTING_IMAGE_STORAGE_NOT_CONFIGURED: "Penyimpanan foto listing belum dikonfigurasi.",
+    })},{status});
   }
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +81,16 @@ export async function POST(request: Request) {
       : ["SELLER_ROLE_REQUIRED", "ACTIVE_STORE_ACCESS_REQUIRED"].includes(message) ? 403
       : ["CATEGORY_NOT_FOUND", "INVALID_VEHICLE_TYPE", "INVALID_CONDITION", "INVALID_PRICE_OR_STOCK", "INVALID_TITLE", "INVALID_ATTRIBUTES"].includes(message) ? 400
       : 500;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal menyimpan listing.", {
+      UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
+      SELLER_ROLE_REQUIRED: "Akun ini belum memiliki akses seller.",
+      ACTIVE_STORE_ACCESS_REQUIRED: "Toko aktif yang Anda kelola tidak ditemukan.",
+      CATEGORY_NOT_FOUND: "Kategori tidak ditemukan.",
+      INVALID_VEHICLE_TYPE: "Jenis kendaraan tidak valid.",
+      INVALID_CONDITION: "Kondisi kendaraan tidak valid.",
+      INVALID_PRICE_OR_STOCK: "Harga atau stok tidak valid.",
+      INVALID_TITLE: "Judul listing tidak valid.",
+      INVALID_ATTRIBUTES: "Spesifikasi kendaraan tidak valid.",
+    }) }, { status });
   }
 }

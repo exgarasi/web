@@ -7,7 +7,7 @@ import { sendSellerInvitationEmail } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (request, _access) => {
+export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (request) => {
 
   const body = await request.json().catch(() => null) as { email?: string } | null;
   const email = body?.email?.trim().toLowerCase();
@@ -65,6 +65,9 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
   } catch (error) {
     const message = error instanceof Error ? error.message : "Invitation failed.";
     const status = message === "FORBIDDEN" ? 403 : message === "UNAUTHENTICATED" ? 401 : 500;
-    return NextResponse.json({ error: message }, { status });
+    const publicMessage = message === "FORBIDDEN" ? "Forbidden."
+      : message === "UNAUTHENTICATED" ? "Silakan masuk terlebih dahulu."
+      : "Undangan seller gagal diproses.";
+    return NextResponse.json({ error: publicMessage }, { status });
   }
 });

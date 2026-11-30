@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { resolvePublicImageUrl } from "@/lib/image-url";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 
@@ -60,7 +61,12 @@ export async function POST(request: Request) {
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "PRODUCT_UNAVAILABLE" ? 404
       : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK"].includes(message) ? 409 : 500;
-    return NextResponse.json({ error: message === "PRODUCT_UNAVAILABLE" ? "Produk tidak tersedia." : message === "OUT_OF_STOCK" ? "Stok produk habis." : message === "INSUFFICIENT_STOCK" ? "Jumlah melebihi stok yang tersedia." : message }, { status });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
+      UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
+      PRODUCT_UNAVAILABLE: "Produk tidak tersedia.",
+      OUT_OF_STOCK: "Stok produk habis.",
+      INSUFFICIENT_STOCK: "Jumlah melebihi stok yang tersedia.",
+    }) }, { status });
   }
 }
 
@@ -86,7 +92,7 @@ export async function GET() {
     return NextResponse.json({ items: items.map((item) => ({ ...item, image_url: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null) })) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal memuat keranjang.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal memuat keranjang.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }
 
@@ -117,7 +123,11 @@ export async function PATCH(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal mengubah jumlah.";
     const status = message === "UNAUTHENTICATED" ? 401 : message === "CART_ITEM_NOT_FOUND" ? 404 : message === "INSUFFICIENT_STOCK" ? 409 : 500;
-    return NextResponse.json({ error: message === "INSUFFICIENT_STOCK" ? "Jumlah melebihi stok yang tersedia." : message }, { status });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal mengubah jumlah.", {
+      UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
+      CART_ITEM_NOT_FOUND: "Item tidak ditemukan.",
+      INSUFFICIENT_STOCK: "Jumlah melebihi stok yang tersedia.",
+    }) }, { status });
   }
 }
 
@@ -137,6 +147,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal menghapus produk.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal menghapus produk.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }

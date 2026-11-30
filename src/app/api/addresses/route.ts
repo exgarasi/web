@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 
@@ -14,8 +15,8 @@ export async function GET() {
     `);
     return NextResponse.json({ addresses });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Gagal memuat alamat.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal memuat alamat.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }
 
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ address }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Gagal menyimpan alamat.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal menyimpan alamat.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }

@@ -27,7 +27,6 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     // Restore browser preferences after hydration to avoid server/client markup mismatches.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLocale === "id" || savedLocale === "en") setLocaleState(savedLocale);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedCurrency === "IDR" || savedCurrency === "USD") setCurrencyState(savedCurrency);
 
     const controller = new AbortController();
