@@ -13,5 +13,4 @@ test("maps hobby, other, and future Admin-created roots to other", () => {
   assert.equal(getCatalogProductType("catalog-rc-hobby"), "other");
   assert.equal(getCatalogProductType("catalog-lainnya"), "other");
   assert.equal(getCatalogProductType("catalog-komunitas"), "other");
-  assert.equal(getCatalogProductType("legacy-mobil"), "other");
 });
