@@ -2,7 +2,6 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authSchemaTables } from "./auth-schema";
-import { createDatabaseRuntimeCache } from "@/lib/database-runtime-cache";
 
 type RuntimeEnv = {
   HYPERDRIVE?: { connectionString: string };
@@ -13,7 +12,7 @@ async function createDatabase(connectionString: string) {
   const startedAt = Date.now();
   let stage = "client_init";
   const client = postgres(connectionString, {
-    max: 5,
+    max: 1,
     fetch_types: false,
     prepare: true,
     connect_timeout: 10,
@@ -31,13 +30,12 @@ async function createDatabase(connectionString: string) {
       elapsedMs: Date.now() - startedAt,
     });
 
-    // This is an isolate-scoped shared pool. Do not end it after an individual
-    // request: other concurrent requests may be using the same client. The
-    // pool is released when the Worker isolate is retired.
+    // This client belongs to one request. Hyperdrive owns the reusable
+    // backend connection pool, so close this frontend client after the request.
     return {
       sql: client,
       db: drizzle(client, { schema: authSchemaTables }),
-      close: async () => undefined,
+      close: async () => { await client.end({ timeout: 1 }); },
     };
   } catch (error) {
     await client.end({ timeout: 1 }).catch(() => undefined);
@@ -54,10 +52,6 @@ async function createDatabase(connectionString: string) {
   }
 }
 
-// One client pool per Worker isolate and Hyperdrive connection string. The
-// cache shares concurrent initialization and clears rejected initializations.
-const getCachedDatabase = createDatabaseRuntimeCache(createDatabase);
-
 export async function getDatabase() {
   const { env } = getCloudflareContext();
   const runtimeEnv = env as unknown as RuntimeEnv;
@@ -67,5 +61,8 @@ export async function getDatabase() {
     throw new Error("Cloudflare HYPERDRIVE binding is missing. Configure it in wrangler.jsonc.");
   }
 
-  return getCachedDatabase(connectionString);
+  // Hyperdrive owns the cross-request connection pool. Keep the Postgres.js
+  // client scoped to this request so Worker sockets are never shared across
+  // concurrent requests or reused after a request lifecycle ends.
+  return createDatabase(connectionString);
 }

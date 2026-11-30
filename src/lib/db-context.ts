@@ -1,9 +1,8 @@
-import { cache } from "react";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
 import { resolveAuthenticatedContext } from "@/lib/auth-session";
 
-const getRequestAuthContext = cache(async () => {
+async function getRequestAuthContext() {
   const authRuntime = await getAuth();
   try {
     const { appUserId } = await resolveAuthenticatedContext({
@@ -15,20 +14,23 @@ const getRequestAuthContext = cache(async () => {
     });
     return { database: authRuntime.database, appUserId };
   } catch (error) {
-    // The database runtime is a shared isolate pool; close() is intentionally
-    // a no-op for a healthy shared pool. Keep the hook for failed runtimes and
-    // future adapters that own request-scoped resources.
-    await authRuntime.close();
+    // Release the request-scoped client when session or profile lookup fails.
+    await authRuntime.close().catch(() => undefined);
     throw error;
   }
-});
+}
 
 export async function withAuthenticatedDb<T>(
   callback: (tx: Awaited<ReturnType<typeof getRequestAuthContext>>["database"]["sql"], appUserId: string) => Promise<T>,
 ): Promise<T> {
   const { database, appUserId } = await getRequestAuthContext();
-  return database.sql.begin(async (tx) => {
-    await tx`select set_config('app.user_id', ${appUserId}, true)`;
-    return callback(tx as unknown as typeof database.sql, appUserId);
-  }) as Promise<T>;
+  try {
+    return await database.sql.begin(async (tx) => {
+      await tx`select set_config('app.user_id', ${appUserId}, true)`;
+      return callback(tx as unknown as typeof database.sql, appUserId);
+    }) as T;
+  } finally {
+    // The client is request-scoped; Hyperdrive retains its own backend pool.
+    await database.close().catch(() => undefined);
+  }
 }
