@@ -46,7 +46,7 @@ jobs:
       - run: npm run cf:build
 
   refresh-lockfile:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/category-management-v1'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/production-integration-2026-12-01'
     needs: validate
     permissions:
       contents: write
