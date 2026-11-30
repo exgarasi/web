@@ -25,3 +25,11 @@ test("CSV commit authorizes an active store before fetching external images", ()
   assert.match(commit, /store\.status !== "active"/);
   assert.match(commit, /\["owner", "manager", "catalog"\]/);
 });
+
+test("CSV edits preserve old images and delete replaced objects only after RPC success", () => {
+  const rpc = commit.indexOf("select public.seller_bulk_upsert_listing");
+  const deleteOld = commit.indexOf("bucket.delete(previousImageKeys)");
+  assert.ok(rpc >= 0 && deleteOld > rpc);
+  assert.match(commit, /imageKeys\.length > 0 \? imageKeys : previousImageKeys/);
+  assert.match(commit, /IMAGE_PRESERVATION_UNSUPPORTED/);
+});
