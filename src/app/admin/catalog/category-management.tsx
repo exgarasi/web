@@ -77,24 +77,6 @@ export function AdminCategoryManagement() {
     }
   }
 
-  async function remove(item: Category) {
-    if (!window.confirm(`Hapus kategori "${item.name}"? Kategori yang masih memiliki produk atau subkategori tidak dapat dihapus.`)) return;
-    setMessage("");
-    try {
-      const response = await fetch("/api/admin/categories", {
-        method: "DELETE", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: item.id }),
-      });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || "Kategori gagal dihapus.");
-      if (form.id === item.id) setForm(emptyForm);
-      setMessage("Kategori berhasil dihapus.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Kategori gagal dihapus.");
-    }
-  }
-
   async function toggle(item: Category) {
     try {
       const response = await fetch("/api/admin/categories", {
@@ -139,7 +121,7 @@ export function AdminCategoryManagement() {
                 {categories.filter((item) => item.parent_id === parent.id).map((child) => (
                   <div key={child.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2">
                     <div><p className="text-sm font-medium">{child.name} <span className="text-xs font-normal text-gray-400">/{child.slug}</span></p><p className="text-[11px] text-gray-500">{child.product_count} produk · {child.is_active ? "Aktif" : "Nonaktif"}</p></div>
-                    <div className="flex gap-3"><button type="button" onClick={() => edit(child)} className="text-xs font-semibold text-sky-700">Edit</button><button type="button" onClick={() => void toggle(child)} className="text-xs font-semibold text-gray-600">{child.is_active ? "Nonaktifkan" : "Aktifkan"}</button><button type="button" onClick={() => void remove(child)} className="text-xs font-semibold text-rose-600">Hapus</button></div>
+                    <div className="flex gap-3"><button type="button" onClick={() => edit(child)} className="text-xs font-semibold text-sky-700">Edit</button><button type="button" onClick={() => void toggle(child)} className="text-xs font-semibold text-gray-600">{child.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div>
                   </div>
                 ))}
               </div>
