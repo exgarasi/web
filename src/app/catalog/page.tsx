@@ -64,11 +64,22 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
                     case ${category}
                       when 'vehicles' then array['mobil','motor']::text[]
                       when 'merchandise-apparel' then array['catalog-apparel-lifestyle','lifestyle-otomotif']::text[]
-                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','hobi-collectible']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','diecast','hobi-collectible']::text[]
                       when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','suku-cadang','aksesori-otomotif','handphone-gadget']::text[]
                       else array[]::text[]
                     end
                   )
+              )
+            )
+            or (
+              ${category} = 'accessories-parts'
+              and exists (
+                select 1 from public.categories selected_root
+                where selected_root.id = coalesce(c.parent_id, c.id)
+                  and selected_root.slug like 'catalog-%'
+                  and selected_root.slug <> all(array[
+                    'catalog-apparel-lifestyle','catalog-diecast','catalog-rc-hobby'
+                  ]::text[])
               )
             )
           )
@@ -107,19 +118,26 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     const rootGroups = [
       { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"], extraSlugs: ["sepeda", "skuter"] },
       { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle", "lifestyle-otomotif"] },
-      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "hobi-collectible"] },
+      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "diecast", "hobi-collectible"] },
       { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "suku-cadang", "aksesori-otomotif", "handphone-gadget"] },
     ];
+    const assignedRootSlugs = new Set(rootGroups.flatMap((group) => group.rootSlugs));
+    const additionalRootSlugs = categoryItems
+      .filter((item) => item.parentId === null && item.slug.startsWith("catalog-") && !assignedRootSlugs.has(item.slug))
+      .map((item) => item.slug);
     categories = rootGroups.map((group) => {
-      const roots = categoryItems.filter((item) => group.rootSlugs.includes(item.slug));
+      const groupMainSlugs = group.id === "accessories-parts"
+        ? [...group.rootSlugs, ...additionalRootSlugs]
+        : group.rootSlugs;
+      const roots = categoryItems.filter((item) => groupMainSlugs.includes(item.slug));
       const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
-      const groupRootSlugs = new Set([...group.rootSlugs, ...(group.extraSlugs ?? [])]);
+      const groupRootSlugs = new Set([...groupMainSlugs, ...(group.extraSlugs ?? [])]);
       const groupRootIds = new Set(categoryItems
         .filter((item) => groupRootSlugs.has(item.slug))
         .map((item) => item.id));
       const children = categoryItems.filter((item) =>
         item.parentId !== null && groupRootIds.has(item.parentId)
-        && !group.rootSlugs.includes(item.slug)
+        && !groupMainSlugs.includes(item.slug)
       );
       const legacyGroups = categoryItems
         .filter((item) => group.extraSlugs?.includes(item.slug))
