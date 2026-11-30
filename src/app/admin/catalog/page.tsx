@@ -7,7 +7,7 @@ import { AccountHeader } from "@/components/account-header";
 import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { LocaleText } from "@/components/locale-text";
-import { LocalizedMoney } from "@/components/localized-money";
+import { AdminListingModeration } from "./listing-moderation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function AdminCatalogPage() {
     return tx`
       select l.id, l.seller_sku, coalesce(l.title_override,p.title) as title,
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
-        l.status::text as status, s.name as store_name,
+        l.status::text as status, p.moderation_status, s.name as store_name,
         coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
         (select li.object_key from public.listing_images li where li.listing_id=l.id order by li.sort_order,li.created_at limit 1) as image_key
       from public.listings l
@@ -50,17 +50,17 @@ export default async function AdminCatalogPage() {
         <div className="mt-7 overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><p className="text-sm font-semibold"><LocaleText id="Daftar listing" en="Listing list" /></p><span className="text-xs text-gray-400">{products.length} <LocaleText id="listing terbaru · maks. 100" en="latest listings · max 100" /></span></div>
           {products.length === 0 ? <div className="px-6 py-16 text-center text-sm text-gray-500"><LocaleText id="Belum ada listing produk." en="No product listings yet." /></div> : (
-            <div className="divide-y divide-gray-100">
-              {products.map((item) => <div key={String(item.id)} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div className="min-w-0"><p className="truncate text-sm font-semibold">{String(item.title)}</p><p className="mt-1 text-xs text-gray-400">{String(item.seller_sku)} · {String(item.store_name)}</p></div>
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <span className="font-bold"><LocalizedMoney amount={Number(item.price_amount)} currency={String(item.currency)} /></span>
-                  <span className="text-gray-500"><LocaleText id="Stok" en="Stock" /> {Number(item.stock??0)}</span>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-1 font-semibold text-gray-600">{String(item.status)}</span>
-                  <Link href={`/catalog/${String(item.id)}`} className="font-semibold text-sky-600 hover:underline"><LocaleText id="Lihat" en="View" /></Link>
-                </div>
-              </div>)}
-            </div>
+            <AdminListingModeration listings={products.map((item) => ({
+              id: String(item.id),
+              title: String(item.title),
+              sku: String(item.seller_sku),
+              storeName: String(item.store_name),
+              status: String(item.status),
+              moderationStatus: String(item.moderation_status),
+              stock: Number(item.stock ?? 0),
+              price: String(item.price_amount),
+              currency: String(item.currency),
+            }))} />
           )}
         </div>
       </section>
