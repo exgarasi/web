@@ -98,6 +98,9 @@ BEGIN
   IF v_root_slug IS NULL THEN
     RAISE EXCEPTION 'CATEGORY_MAPPING_INVALID' USING ERRCODE = '22023';
   END IF;
+  IF v_root_slug NOT LIKE 'catalog-%' THEN
+    RAISE EXCEPTION 'VEHICLE_CATEGORY_NOT_SUPPORTED' USING ERRCODE = '22023';
+  END IF;
 
   v_product_type := CASE v_root_slug
     WHEN 'catalog-diecast' THEN 'diecast'
