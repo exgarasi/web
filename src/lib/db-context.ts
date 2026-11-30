@@ -1,13 +1,21 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
+import { UnauthenticatedError } from "@/lib/auth-errors";
 
 const getRequestAuthContext = cache(async () => {
   const authRuntime = await getAuth();
-  const session = await authRuntime.auth.api.getSession({ headers: await headers() });
+  let session;
+  try {
+    session = await authRuntime.auth.api.getSession({ headers: await headers() });
+  } catch (error) {
+    await authRuntime.close();
+    throw error;
+  }
+
   if (!session) {
     await authRuntime.close();
-    throw new Error("UNAUTHENTICATED");
+    throw new UnauthenticatedError();
   }
 
   const database = authRuntime.database;
