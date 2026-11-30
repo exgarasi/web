@@ -111,7 +111,7 @@ export function AdminCategoryManagement() {
             <div key={parent.id} className="rounded-xl border border-gray-200 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><p className="font-semibold">{parent.name} <span className="ml-1 text-xs font-normal text-gray-400">/{parent.slug}</span></p><p className="mt-1 text-xs text-gray-500">{parent.product_count} produk · {parent.is_active ? "Aktif" : "Nonaktif"}</p></div>
-                <div className="flex flex-wrap gap-2"><span className="text-[11px] text-gray-400">Kategori utama tetap</span><button type="button" onClick={() => void toggle(parent)} className="text-xs font-semibold text-gray-600">{parent.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div>
+                <div className="flex flex-wrap gap-3"><button type="button" onClick={() => edit(parent)} className="text-xs font-semibold text-sky-700">Edit kategori utama</button><button type="button" onClick={() => void toggle(parent)} className="text-xs font-semibold text-gray-600">{parent.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div>
               </div>
               <div className="mt-3 space-y-2 border-l-2 border-gray-100 pl-4">
                 {categories.filter((item) => item.parent_id === parent.id).map((child) => (
