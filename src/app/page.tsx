@@ -147,7 +147,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="border-t border-white/10 bg-black/15">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-5 lg:px-12">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-4 lg:px-12">
             {[["01",locale === "id" ? "KENDARAAN" : "VEHICLES"],["02",locale === "id" ? "MERCHANDISE" : "MERCHANDISE"],["03",locale === "id" ? "HOBI & KOLEKSI" : "HOBBY & COLLECTIBLES"],["04",locale === "id" ? "AKSESORI & PART" : "ACCESSORIES & PARTS"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
           </div>
         </div>
