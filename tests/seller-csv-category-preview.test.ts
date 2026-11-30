@@ -9,7 +9,7 @@ test("CSV preview rejects vehicle-only categories and ambiguous category names",
   assert.match(preview, /select c\.name, c\.slug, c\.parent_id, root\.slug as root_slug/);
   assert.match(preview, /catalogMatches/);
   assert.match(preview, /vehicleCategorySlugs/);
-  assert.match(preview, /matches\.length > 1/);
+  assert.match(preview, /catalogMatches\.length > 1/);
   assert.match(preview, /Kategori kendaraan harus dibuat melalui alur listing kendaraan/);
 });
 
