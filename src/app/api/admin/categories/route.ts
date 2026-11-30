@@ -48,10 +48,16 @@ export async function POST(request: Request) {
   }
   try {
     const result = await withAuthenticatedDb(async (tx, userId) => {
-      if (parentId) {
-        const parents = await tx`select id from public.categories where id = ${parentId}::uuid and parent_id is null`;
-        if (!parents.length) throw new Error("INVALID_PARENT");
-      }
+      if (!parentId) throw new Error("MAIN_CATEGORY_FIXED");
+      const parents = await tx`
+        select id from public.categories
+        where id = ${parentId}::uuid and parent_id is null
+          and slug = any(array[
+            'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+            'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+          ]::text[])
+      `;
+      if (!parents.length) throw new Error("INVALID_PARENT");
       const rows = await tx`
         insert into public.categories(parent_id, name, slug, vertical, sort_order, is_active)
         values (${parentId}::uuid, ${name}, ${slug}, 'automotive', ${sortOrder}, true)
@@ -68,7 +74,8 @@ export async function POST(request: Request) {
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
     const message = error instanceof Error ? error.message : "";
-    if (message === "INVALID_PARENT") return NextResponse.json({ error: "Kategori induk tidak valid." }, { status: 400 });
+    if (message === "MAIN_CATEGORY_FIXED") return NextResponse.json({ error: "Enam kategori utama sudah ditetapkan. Tambahkan subkategori di bawah kategori utama." }, { status: 400 });
+    if (message === "INVALID_PARENT") return NextResponse.json({ error: "Kategori induk harus salah satu dari enam kategori utama yang aktif." }, { status: 400 });
     if (code === "23505") return NextResponse.json({ error: "Slug kategori sudah digunakan." }, { status: 409 });
     return NextResponse.json({ error: "Kategori gagal dibuat." }, { status: 500 });
   }
@@ -93,13 +100,31 @@ export async function PATCH(request: Request) {
   }
   try {
     const result = await withAuthenticatedDb(async (tx, userId) => {
-      const current = await tx`select id, parent_id from public.categories where id = ${body.id}::uuid for update`;
+      const current = await tx`
+        select id, parent_id, name, slug, vertical, sort_order, is_active
+        from public.categories where id = ${body.id}::uuid for update
+      `;
       if (!current.length) throw new Error("CATEGORY_NOT_FOUND");
-      if (parentId) {
-        const parents = await tx`select id from public.categories where id = ${parentId}::uuid and parent_id is null`;
+      const before = current[0];
+      if (before.parent_id === null) {
+        const fixedRoot = [
+          'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+          'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+        ].includes(String(before.slug));
+        if (!fixedRoot || parentId !== null || name !== before.name || slug !== before.slug
+          || sortOrder !== Number(before.sort_order)) throw new Error("MAIN_CATEGORY_FIXED");
+      } else {
+        if (!parentId) throw new Error("INVALID_PARENT");
+        const parents = await tx`
+          select id from public.categories
+          where id = ${parentId}::uuid and parent_id is null
+            and slug = any(array[
+              'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+              'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+            ]::text[])
+        `;
         if (!parents.length) throw new Error("INVALID_PARENT");
       }
-      if (parentId && current[0].parent_id === null) throw new Error("PARENT_CANNOT_MOVE");
       const rows = await tx`
         update public.categories
         set parent_id = ${parentId}::uuid, name = ${name}, slug = ${slug},
@@ -110,8 +135,8 @@ export async function PATCH(request: Request) {
       await tx`
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'catalog.category_updated', 'category', ${body.id}::uuid,
-          jsonb_build_object('name', ${name}, 'slug', ${slug}, 'parent_id', ${parentId},
-            'sort_order', ${sortOrder}, 'is_active', ${isActive}))
+          jsonb_build_object('before', ${JSON.stringify(before)}::jsonb,
+            'after', ${JSON.stringify(rows[0])}::jsonb))
       `;
       return rows[0];
     });
@@ -120,7 +145,8 @@ export async function PATCH(request: Request) {
     const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
     const message = error instanceof Error ? error.message : "";
     if (message === "CATEGORY_NOT_FOUND") return NextResponse.json({ error: "Kategori tidak ditemukan." }, { status: 404 });
-    if (message === "INVALID_PARENT" || message === "PARENT_CANNOT_MOVE") return NextResponse.json({ error: "Kategori induk tidak valid." }, { status: 400 });
+    if (message === "MAIN_CATEGORY_FIXED") return NextResponse.json({ error: "Kategori utama tidak dapat diubah atau dipindahkan. Hanya status aktif yang dapat diubah." }, { status: 400 });
+    if (message === "INVALID_PARENT" || message === "PARENT_CANNOT_MOVE") return NextResponse.json({ error: "Kategori induk harus salah satu dari enam kategori utama." }, { status: 400 });
     if (code === "23505") return NextResponse.json({ error: "Slug kategori sudah digunakan." }, { status: 409 });
     return NextResponse.json({ error: "Kategori gagal diperbarui." }, { status: 500 });
   }
@@ -135,26 +161,33 @@ export async function DELETE(request: Request) {
   }
   try {
     await withAuthenticatedDb(async (tx, userId) => {
-      const rows = await tx`select id, name from public.categories where id = ${body.id}::uuid for update`;
+      const rows = await tx`
+        select id, parent_id, name, slug, vertical, sort_order, is_active
+        from public.categories where id = ${body.id}::uuid for update
+      `;
       if (!rows.length) throw new Error("CATEGORY_NOT_FOUND");
+      if (rows[0].parent_id === null) throw new Error("MAIN_CATEGORY_FIXED");
       const refs = await tx`
         select
           (select count(*)::int from public.products where category_id = ${body.id}::uuid) as products,
-          (select count(*)::int from public.categories where parent_id = ${body.id}::uuid) as children
+          (select count(*)::int from public.categories where parent_id = ${body.id}::uuid) as children,
+          (select count(*)::int from public.commission_rules where category_id = ${body.id}::uuid) as commission_rules
       `;
-      if (Number(refs[0].products) > 0 || Number(refs[0].children) > 0) throw new Error("CATEGORY_IN_USE");
+      if (Number(refs[0].products) > 0 || Number(refs[0].children) > 0
+        || Number(refs[0].commission_rules) > 0) throw new Error("CATEGORY_IN_USE");
       await tx`delete from public.categories where id = ${body.id}::uuid`;
       await tx`
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'catalog.category_deleted', 'category', ${body.id}::uuid,
-          jsonb_build_object('name', ${rows[0].name}))
+          jsonb_build_object('before', ${JSON.stringify(rows[0])}::jsonb))
       `;
     });
     return NextResponse.json({ success: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "CATEGORY_NOT_FOUND") return NextResponse.json({ error: "Kategori tidak ditemukan." }, { status: 404 });
-    if (message === "CATEGORY_IN_USE") return NextResponse.json({ error: "Kategori masih memiliki produk atau subkategori. Nonaktifkan kategori jika tidak digunakan lagi." }, { status: 409 });
+    if (message === "CATEGORY_IN_USE") return NextResponse.json({ error: "Kategori masih digunakan oleh produk, subkategori, atau aturan komisi. Nonaktifkan kategori jika tidak digunakan lagi." }, { status: 409 });
+    if (message === "MAIN_CATEGORY_FIXED") return NextResponse.json({ error: "Enam kategori utama tidak dapat dihapus." }, { status: 409 });
     return NextResponse.json({ error: "Kategori gagal dihapus." }, { status: 500 });
   }
 }
