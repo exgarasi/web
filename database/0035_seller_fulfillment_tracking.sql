@@ -57,6 +57,10 @@ begin
     raise exception 'FORBIDDEN';
   end if;
 
+  if order_row.order_status not in ('paid', 'processing', 'partially_shipped') then
+    raise exception 'ORDER_NOT_FULFILLABLE';
+  end if;
+
   if not exists (
     select 1 from public.payments p
     where p.order_id = order_row.order_id and p.status = 'paid'
@@ -69,7 +73,6 @@ begin
     (current_status = 'awaiting_fulfillment' and requested_status = 'processing')
     or (current_status = 'processing' and requested_status = 'ready_to_ship')
     or (current_status = 'ready_to_ship' and requested_status = 'shipped')
-    or (current_status = 'shipped' and requested_status = 'shipped')
   ) then
     raise exception 'INVALID_FULFILLMENT_TRANSITION';
   end if;
@@ -141,7 +144,7 @@ begin
     actor_user_id, action, resource_type, resource_id, metadata
   ) values (
     v_current_user_id,
-    case when current_status = requested_status then 'shipment.tracking_added' else 'seller.fulfillment_updated' end,
+    'seller.fulfillment_updated',
     'sub_order',
     target_sub_order_id,
     jsonb_build_object(
