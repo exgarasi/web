@@ -126,21 +126,23 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       <label className={label}>Stok
         <input required type="number" min="0" max="100000" step="1" value={stock} onChange={e => setStock(e.target.value)} className={field}/>
       </label>
-      <label className={label}>Skala
-        <input value={scale} onChange={e => setScale(e.target.value)} placeholder="1:64" className={field}/>
-      </label>
-      <label className={label}>Seri
-        <input value={series} onChange={e => setSeries(e.target.value)} placeholder="Boulevard / Premium" className={field}/>
-      </label>
-      <label className={label}>Tahun model
-        <input type="number" min="1900" max="2100" value={modelYear} onChange={e => setModelYear(e.target.value)} placeholder="2024" className={field}/>
-      </label>
-      <label className={label}>Warna
-        <input value={color} onChange={e => setColor(e.target.value)} placeholder="Gloss black" className={field}/>
-      </label>
-      <label className={label}>Kode pabrikan
-        <input value={manufacturerCode} onChange={e => setManufacturerCode(e.target.value)} placeholder="HKGxx" className={field}/>
-      </label>
+      {productType === "diecast" ? <>
+        <label className={label}>Skala
+          <input value={scale} onChange={e => setScale(e.target.value)} placeholder="1:64" className={field}/>
+        </label>
+        <label className={label}>Seri
+          <input value={series} onChange={e => setSeries(e.target.value)} placeholder="Boulevard / Premium" className={field}/>
+        </label>
+        <label className={label}>Tahun model
+          <input type="number" min="1900" max="2100" value={modelYear} onChange={e => setModelYear(e.target.value)} placeholder="2024" className={field}/>
+        </label>
+        <label className={label}>Warna
+          <input value={color} onChange={e => setColor(e.target.value)} placeholder="Gloss black" className={field}/>
+        </label>
+        <label className={label}>Kode pabrikan
+          <input value={manufacturerCode} onChange={e => setManufacturerCode(e.target.value)} placeholder="HKGxx" className={field}/>
+        </label>
+      </> : null}
       <label className={label}>Foto produk (1–5 foto, JPG/PNG/WebP, maks. 8 MB/foto)
         <input id="official-product-images" required type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setImages(e.target.files)} className={field}/>
       </label>
