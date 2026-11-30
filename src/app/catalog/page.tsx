@@ -151,7 +151,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
           <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk ditemukan" en="listings found" /></>}</p><CurrencySwitcher/></div>
         </div>
-        <CategoryBrowser categories={categories} selected={category} />
+        <CategoryBrowser categories={categories} selected={category} search={search} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><span className="hidden items-center gap-1.5 text-[10px] font-bold text-[#687384] sm:inline-flex"><LocaleText id="Partner Seller melalui undangan" en="Invite-only Partner Seller program" /></span></div>
         {catalogUnavailable ? (
           <div role="alert" className="mt-6 rounded-[26px] border border-amber-200 bg-amber-50 px-6 py-12 text-center">
