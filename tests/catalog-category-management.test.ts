@@ -11,6 +11,7 @@ test("Buyer category groups include legacy Diecast and future Admin-created cata
   assert.match(catalogPage, /additionalRootSlugs/);
   assert.match(catalogPage, /item\.slug\.startsWith\("catalog-"\)/);
   assert.match(catalogPage, /selected_root\.slug like 'catalog-%'/);
+  assert.match(catalogPage, /when 'vehicles' then array\['mobil','motor','sepeda','skuter'\]::text\[\]/);
 });
 
 test("Admin can manage catalog roots while legacy vehicle roots remain protected", () => {
