@@ -107,13 +107,33 @@ export async function POST(request: Request) {
       try {
         imageKeys = await uploadImages(bucket, storeId, data);
         uploadedKeys.push(...imageKeys);
+
+        // The SQL upsert replaces listing_images. For an edit with no new
+        // image URLs, pass the existing same-store gallery through unchanged.
+        let effectiveImageKeys = imageKeys;
+        if (listingId && imageKeys.length === 0) {
+          const existingKeys = await withAuthenticatedDb(async (tx) => tx`
+            select li.object_key
+            from public.listing_images li
+            join public.listings l on l.id = li.listing_id
+            where li.listing_id = ${listingId}::uuid and l.store_id = ${storeId}::uuid
+            order by li.sort_order, li.created_at
+          `);
+          const keys = existingKeys.map((item) => String(item.object_key));
+          const safeKey = new RegExp(`^seller-media/${storeId}/[a-f0-9-]+\\.(jpg|jpeg|png|webp)$`);
+          if (keys.some((key) => !safeKey.test(key))) {
+            throw new Error("IMAGE_PRESERVATION_UNSUPPORTED");
+          }
+          effectiveImageKeys = keys;
+        }
+
         const id = await withAuthenticatedDb(async (tx) => {
           const result = await tx`
             select public.seller_bulk_upsert_listing(
               ${storeId}::uuid,
               ${listingId}::uuid,
               ${JSON.stringify(data)}::jsonb,
-              ${imageKeys}::text[]
+              ${effectiveImageKeys}::text[]
             ) as listing_id
           `;
           return String(result[0].listing_id);
@@ -138,6 +158,7 @@ export async function POST(request: Request) {
           IMAGE_FETCH_FAILED: "Foto tidak dapat diunduh.",
           UNSUPPORTED_IMAGE_TYPE: "Format foto harus JPG, PNG, atau WebP.",
           IMAGE_TOO_LARGE: "Ukuran setiap foto maksimal 5 MB.",
+          IMAGE_PRESERVATION_UNSUPPORTED: "Foto lama tidak dapat dipertahankan otomatis. Tambahkan ulang foto pada CSV atau minta bantuan Admin.",
         };
         results.push({ rowNumber: row.rowNumber, error: messages[code] ?? "Baris gagal disimpan." });
       }
