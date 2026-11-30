@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
+import { parseInventoryAdjustmentInput } from "@/lib/inventory-adjustment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,22 +22,11 @@ export async function POST(request: Request) {
     note?: unknown;
   } | null;
 
-  const listingId = typeof body?.listingId === "string" ? body.listingId.trim() : "";
-  const quantityDelta = body?.quantityDelta;
-  const note = typeof body?.note === "string" ? body.note.trim() : "";
-
-  if (!UUID.test(listingId)
-    || typeof quantityDelta !== "number"
-    || !Number.isSafeInteger(quantityDelta)
-    || quantityDelta === 0
-    || Math.abs(quantityDelta) > MAX_ADJUSTMENT
-    || note.length < 3
-    || note.length > 500) {
-    return NextResponse.json(
-      { error: "Listing, jumlah penyesuaian, atau catatan stok tidak valid." },
-      { status: 400 },
-    );
+  const parsed = parseInventoryAdjustmentInput(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
+  const { listingId, quantityDelta, note } = parsed.value;
 
   try {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {

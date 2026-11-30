@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 type InventoryRow = {
   listingId: string;
@@ -55,7 +56,7 @@ export function SellerInventoryAdjustments({ rows }: { rows: InventoryRow[] }) {
         [listingId]: `Stok diperbarui. Fisik: ${inventory.physicalStock}, dipesan: ${inventory.reservedStock}, tersedia: ${inventory.availableStock}.`,
       }));
       setDrafts((current) => ({ ...current, [listingId]: { delta: "", note: "" } }));
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       setErrors((current) => ({
         ...current,

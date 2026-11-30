@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 type OrderItem = { title: string; sku: string; quantity: number };
 type SellerOrder = {
@@ -78,7 +79,7 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Pembaruan pesanan gagal.");
       setFeedback((current) => ({ ...current, [order.subOrderId]: "Status pesanan berhasil diperbarui." }));
-      window.location.reload();
+      router.refresh();
     } catch (error) {
       setErrors((current) => ({ ...current, [order.subOrderId]: error instanceof Error ? error.message : "Pembaruan pesanan gagal." }));
     } finally {
