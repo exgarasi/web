@@ -62,7 +62,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
                 where selected_root.id = coalesce(c.parent_id, c.id)
                   and selected_root.slug = any(
                     case ${category}
-                      when 'vehicles' then array['mobil','motor']::text[]
+                      when 'vehicles' then array['mobil','motor','sepeda','skuter']::text[]
                       when 'merchandise-apparel' then array['catalog-apparel-lifestyle','lifestyle-otomotif']::text[]
                       when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','diecast','hobi-collectible']::text[]
                       when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','suku-cadang','aksesori-otomotif','handphone-gadget']::text[]
