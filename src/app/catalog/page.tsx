@@ -60,9 +60,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
                   and selected_root.slug = any(
                     case ${category}
                       when 'vehicles' then array['mobil','motor']::text[]
-                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle','lifestyle-otomotif']::text[]
                       when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','hobi-collectible']::text[]
-                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','handphone-gadget']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','suku-cadang','aksesori-otomotif','handphone-gadget']::text[]
                       else array[]::text[]
                     end
                   )
@@ -103,9 +103,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     }));
     const rootGroups = [
       { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"] },
-      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle"] },
+      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle", "lifestyle-otomotif"] },
       { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "hobi-collectible"] },
-      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "handphone-gadget"] },
+      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "suku-cadang", "aksesori-otomotif", "handphone-gadget"] },
     ];
     categories = rootGroups.map((group) => {
       const roots = categoryItems.filter((item) => group.rootSlugs.includes(item.slug));
