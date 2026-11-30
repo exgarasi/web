@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
   try {
     const verified = await withAuthenticatedDb(async (tx) => {
-      const users = await tx`select id,phone from public.users where id=public.app_current_user_id() limit 1`;
+      const users = await tx`select id,phone from public.users where id=public.app_current_user_id() limit 1 for update`;
       const user = users[0];
       if (!user?.phone) throw new Error("PHONE_REQUIRED");
       const phone = normalizePhone(String(user.phone));
