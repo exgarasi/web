@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Pembaruan pesanan gagal.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "FORBIDDEN" ? 403
-      : message === "ORDER_NOT_PAID" || message === "INVALID_FULFILLMENT_TRANSITION" ? 409
+      : message === "ORDER_NOT_PAID" || message === "ORDER_NOT_FULFILLABLE" || message === "INVALID_FULFILLMENT_TRANSITION" ? 409
       : message === "SUB_ORDER_NOT_FOUND" ? 404
       : message === "INVALID_SHIPMENT_DETAILS" ? 400
       : 500;
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
         UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
         FORBIDDEN: "Akun ini tidak memiliki izin memproses pesanan toko.",
         ORDER_NOT_PAID: "Pesanan belum terverifikasi lunas.",
+        ORDER_NOT_FULFILLABLE: "Status pesanan tidak lagi mengizinkan pemrosesan atau pengiriman.",
         INVALID_FULFILLMENT_TRANSITION: "Perubahan status pesanan tidak sesuai urutan.",
         SUB_ORDER_NOT_FOUND: "Pesanan tidak ditemukan.",
         INVALID_SHIPMENT_DETAILS: "Informasi kurir atau resi tidak valid.",
