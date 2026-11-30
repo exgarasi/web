@@ -17,3 +17,11 @@ test("CSV commit returns clear mapping and image preservation errors", () => {
   assert.match(commit, /CATEGORY_AMBIGUOUS/);
   assert.match(commit, /IMAGE_PRESERVATION_UNSUPPORTED/);
 });
+
+test("CSV commit authorizes an active store before fetching external images", () => {
+  const authorization = commit.indexOf("await withAuthenticatedDb(async (tx, appUserId)");
+  const imageFetch = commit.indexOf("imageKeys = await uploadImages");
+  assert.ok(authorization >= 0 && imageFetch > authorization);
+  assert.match(commit, /store\.status !== "active"/);
+  assert.match(commit, /\["owner", "manager", "catalog"\]/);
+});
