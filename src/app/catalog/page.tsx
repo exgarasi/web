@@ -52,6 +52,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             ${category} = ''
             or c.slug = ${category}
             or c.parent_id = (select id from public.categories where slug = ${category} limit 1)
+            or exists (
+              select 1
+              from public.category_legacy_mappings mapping
+              join public.categories selected_root on selected_root.id = mapping.target_main_category_id
+              where mapping.legacy_category_id = c.id and selected_root.slug = ${category}
+            )
             or (
               ${category} = 'vehicles' and c.slug = any(array['sepeda','skuter']::text[])
             )
@@ -132,10 +138,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       parentId: row.parent_id ? String(row.parent_id) : null,
       name: String(row.name),
       slug: String(row.slug),
+      targetMainCategoryId: row.target_main_category_id ? String(row.target_main_category_id) : null,
     }));
     const rootGroups = [
       { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"], extraSlugs: ["sepeda", "skuter"] },
-      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle", "lifestyle-otomotif"] },
+      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle"] },
       { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby"] },
       { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya"] },
     ];
