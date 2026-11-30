@@ -41,5 +41,6 @@ test("enforces the one-way seller fulfillment state machine", () => {
   assert.equal(isAllowedSellerFulfillmentTransition("ready_to_ship", "shipped"), true);
   assert.equal(isAllowedSellerFulfillmentTransition("awaiting_fulfillment", "shipped"), false);
   assert.equal(isAllowedSellerFulfillmentTransition("shipped", "processing"), false);
+  assert.equal(isAllowedSellerFulfillmentTransition("shipped", "shipped"), false);
   assert.equal(isAllowedSellerFulfillmentTransition("cancelled", "processing"), false);
 });
