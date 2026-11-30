@@ -23,6 +23,7 @@ DECLARE
   v_root_category_id uuid;
   v_root_slug text;
   v_mapping_kind text;
+  v_category_match_count integer;
   v_product_type text;
   v_existing_product_type text;
   v_brand_id uuid;
@@ -65,6 +66,16 @@ BEGIN
     RAISE EXCEPTION 'INVALID_PRODUCT_DATA' USING ERRCODE = '22023';
   END IF;
 
+  SELECT count(*)::integer INTO v_category_match_count
+  FROM public.categories c
+  WHERE c.is_active AND lower(c.name) = lower(trim(p_payload->>'category'));
+
+  IF v_category_match_count = 0 THEN
+    RAISE EXCEPTION 'CATEGORY_NOT_FOUND' USING ERRCODE = '22023';
+  ELSIF v_category_match_count > 1 THEN
+    RAISE EXCEPTION 'CATEGORY_AMBIGUOUS' USING ERRCODE = '22023';
+  END IF;
+
   SELECT c.id,
          CASE
            WHEN m.legacy_category_id IS NOT NULL THEN m.target_main_category_id
@@ -76,12 +87,7 @@ BEGIN
   LEFT JOIN public.category_legacy_mappings m
     ON m.legacy_category_id = c.id
   WHERE c.is_active AND lower(c.name) = lower(trim(p_payload->>'category'))
-  ORDER BY c.parent_id NULLS FIRST, c.sort_order, c.id
   LIMIT 1;
-
-  IF v_category_id IS NULL THEN
-    RAISE EXCEPTION 'CATEGORY_NOT_FOUND' USING ERRCODE = '22023';
-  END IF;
   IF v_mapping_kind = 'legacy_vehicle' OR v_root_category_id IS NULL THEN
     RAISE EXCEPTION 'VEHICLE_CATEGORY_NOT_SUPPORTED' USING ERRCODE = '22023';
   END IF;
