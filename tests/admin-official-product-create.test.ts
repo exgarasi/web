@@ -6,6 +6,7 @@ const migration = readFileSync(new URL("../database/0041_official_store_and_admi
 const route = readFileSync(new URL("../src/app/api/admin/catalog/route.ts", import.meta.url), "utf8");
 const form = readFileSync(new URL("../src/app/admin/catalog/admin-product-form.tsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/app/admin/catalog/page.tsx", import.meta.url), "utf8");
+const imageRoute = readFileSync(new URL("../src/app/api/seller/listings/[listingId]/images/route.ts", import.meta.url), "utf8");
 
 test("official EXGARASI store is seeded idempotently and owned by an active admin", () => {
   assert.match(migration, /'exgarasi-official','EXGARASI Official','official','active'/i);
@@ -48,4 +49,11 @@ test("Diecast-only attributes are shown and persisted only for Diecast products"
   assert.match(page, /slug like 'catalog-%'/);
   assert.match(route, /root\.slug like 'catalog-%'/);
   assert.match(route, /productType === "diecast"[\s\S]*\? \{ scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode \}[\s\S]*: \{\}/);
+});
+
+test("active Admin can upload images to EXGARASI Official draft listings", () => {
+  assert.match(imageRoute, /s\.slug = 'exgarasi-official'/);
+  assert.match(imageRoute, /s\.store_type = 'official'/);
+  assert.match(imageRoute, /r\.role in \('admin', 'super_admin'\)/);
+  assert.match(imageRoute, /l\.status = 'draft'/);
 });
