@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; parent_id: string | null; root_slug: string };
 
 export function AdminProductForm({ categories }: { categories: Category[] }) {
   const router = useRouter();
@@ -16,7 +16,6 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const [title, setTitle] = useState("");
   const [brand, setBrand] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
-  const [productType, setProductType] = useState("diecast");
   const [condition, setCondition] = useState("new");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("1");
@@ -27,6 +26,17 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const [color, setColor] = useState("");
   const [manufacturerCode, setManufacturerCode] = useState("");
   const [images, setImages] = useState<FileList | null>(null);
+  const selectedCategory = categories.find((category) => category.id === categoryId);
+  const productTypeByRoot: Record<string, string> = {
+    "catalog-diecast": "diecast",
+    "catalog-spare-parts": "parts",
+    "catalog-aksesori-otomotif": "accessory",
+    "catalog-apparel-lifestyle": "lifestyle",
+  };
+  const productType = selectedCategory ? productTypeByRoot[selectedCategory.root_slug] ?? "other" : "other";
+  const productTypeLabels: Record<string, string> = {
+    diecast: "Diecast", parts: "Spare part", accessory: "Aksesori", lifestyle: "Lifestyle", other: "Lainnya",
+  };
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,9 +120,9 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
           {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
       </label>
-      <label className={label}>Jenis produk
-        <select value={productType} onChange={e => setProductType(e.target.value)} className={field}>
-          <option value="diecast">Diecast</option><option value="parts">Spare part</option><option value="accessory">Aksesori</option><option value="lifestyle">Lifestyle</option><option value="other">Lainnya</option>
+      <label className={label}>Jenis produk (otomatis sesuai kategori)
+        <select value={productType} disabled className={field + " disabled:bg-gray-100 disabled:text-gray-600"}>
+          <option value={productType}>{productTypeLabels[productType]}</option>
         </select>
       </label>
       <label className={label}>Kondisi
