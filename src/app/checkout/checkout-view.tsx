@@ -19,7 +19,7 @@ type Address = {
 };
 type CheckoutData = {
   addresses: Address[];
-  cart: { item_count: number; subtotal: string; currency: string | null; currency_count: number; available: boolean };
+  cart: { item_count: number; vehicle_item_count?: number; subtotal: string; currency: string | null; currency_count: number; available: boolean };
 };
 type AddressForm = {
   recipientName: string; phone: string; addressLine: string; village: string;
@@ -97,7 +97,8 @@ export function CheckoutView() {
 
   if (!data) return <div className="rounded-3xl border bg-white p-12 text-center text-sm text-[#667085]">{id ? "Memuat checkout..." : "Loading checkout..."}</div>;
   const currency = data.cart.currency || "IDR";
-  const cartReady = data.cart.item_count > 0 && data.cart.currency_count === 1 && data.cart.available;
+  const hasVehicleItems = (data.cart.vehicle_item_count ?? 0) > 0;
+  const cartReady = data.cart.item_count > 0 && !hasVehicleItems && data.cart.currency_count === 1 && data.cart.available;
 
   return <main className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
     <div className="col-span-full flex justify-end"><LanguageSwitcher /></div>
@@ -133,7 +134,7 @@ export function CheckoutView() {
       <div className="my-5 border-t" />
       <div className="flex justify-between"><strong>{id ? "Total sementara" : "Estimated total"}</strong><strong>{money(Number(data.cart.subtotal),currency)}</strong></div>
       <button disabled={!cartReady || !addressId || busy || showForm} onClick={()=>void placeOrder()} className="mt-6 w-full rounded-full bg-[#168cf0] px-5 py-3.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? id ? "Memproses..." : "Processing..." : id ? "Buat pesanan" : "Place order"}</button>
-      {!cartReady && <p className="mt-3 text-xs leading-5 text-amber-700">{id ? "Keranjang kosong, mata uang tercampur, atau ada produk yang tidak tersedia." : "Your cart is empty, mixes currencies, or contains unavailable listings."}</p>}
+      {!cartReady && <p className="mt-3 text-xs leading-5 text-amber-700">{hasVehicleItems ? (id ? `Keranjang berisi ${data.cart.vehicle_item_count} listing kendaraan. Kendaraan tidak dapat di-checkout. Kembali ke keranjang dan hapus listing kendaraan untuk melanjutkan.` : `Your cart contains ${data.cart.vehicle_item_count} vehicle listing(s). Vehicles cannot be checked out. Return to cart and remove them to continue.`) : (id ? "Keranjang kosong, mata uang tercampur, atau ada produk yang tidak tersedia." : "Your cart is empty, mixes currencies, or contains unavailable listings.")}</p>}
       <Link href="/cart" className="mt-4 block text-center text-xs font-semibold text-[#667085]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
     </aside>
   </main>;

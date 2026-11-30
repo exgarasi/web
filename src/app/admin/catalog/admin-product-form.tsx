@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { getCatalogProductType } from "@/lib/catalog-product-type";
 
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; parent_id: string | null; root_slug: string };
 
 export function AdminProductForm({ categories }: { categories: Category[] }) {
   const router = useRouter();
@@ -16,7 +17,6 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const [title, setTitle] = useState("");
   const [brand, setBrand] = useState("");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
-  const [productType, setProductType] = useState("diecast");
   const [condition, setCondition] = useState("new");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("1");
@@ -27,6 +27,11 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const [color, setColor] = useState("");
   const [manufacturerCode, setManufacturerCode] = useState("");
   const [images, setImages] = useState<FileList | null>(null);
+  const selectedCategory = categories.find((category) => category.id === categoryId);
+  const productType = selectedCategory ? getCatalogProductType(selectedCategory.root_slug) : "other";
+  const productTypeLabels: Record<string, string> = {
+    diecast: "Diecast", parts: "Spare part", accessory: "Aksesori", lifestyle: "Lifestyle", other: "Lainnya",
+  };
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,9 +115,9 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
           {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </select>
       </label>
-      <label className={label}>Jenis produk
-        <select value={productType} onChange={e => setProductType(e.target.value)} className={field}>
-          <option value="diecast">Diecast</option><option value="parts">Spare part</option><option value="accessory">Aksesori</option><option value="lifestyle">Lifestyle</option><option value="other">Lainnya</option>
+      <label className={label}>Jenis produk (otomatis sesuai kategori)
+        <select value={productType} disabled className={field + " disabled:bg-gray-100 disabled:text-gray-600"}>
+          <option value={productType}>{productTypeLabels[productType]}</option>
         </select>
       </label>
       <label className={label}>Kondisi
@@ -126,21 +131,23 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       <label className={label}>Stok
         <input required type="number" min="0" max="100000" step="1" value={stock} onChange={e => setStock(e.target.value)} className={field}/>
       </label>
-      <label className={label}>Skala
-        <input value={scale} onChange={e => setScale(e.target.value)} placeholder="1:64" className={field}/>
-      </label>
-      <label className={label}>Seri
-        <input value={series} onChange={e => setSeries(e.target.value)} placeholder="Boulevard / Premium" className={field}/>
-      </label>
-      <label className={label}>Tahun model
-        <input type="number" min="1900" max="2100" value={modelYear} onChange={e => setModelYear(e.target.value)} placeholder="2024" className={field}/>
-      </label>
-      <label className={label}>Warna
-        <input value={color} onChange={e => setColor(e.target.value)} placeholder="Gloss black" className={field}/>
-      </label>
-      <label className={label}>Kode pabrikan
-        <input value={manufacturerCode} onChange={e => setManufacturerCode(e.target.value)} placeholder="HKGxx" className={field}/>
-      </label>
+      {productType === "diecast" ? <>
+        <label className={label}>Skala
+          <input value={scale} onChange={e => setScale(e.target.value)} placeholder="1:64" className={field}/>
+        </label>
+        <label className={label}>Seri
+          <input value={series} onChange={e => setSeries(e.target.value)} placeholder="Boulevard / Premium" className={field}/>
+        </label>
+        <label className={label}>Tahun model
+          <input type="number" min="1900" max="2100" value={modelYear} onChange={e => setModelYear(e.target.value)} placeholder="2024" className={field}/>
+        </label>
+        <label className={label}>Warna
+          <input value={color} onChange={e => setColor(e.target.value)} placeholder="Gloss black" className={field}/>
+        </label>
+        <label className={label}>Kode pabrikan
+          <input value={manufacturerCode} onChange={e => setManufacturerCode(e.target.value)} placeholder="HKGxx" className={field}/>
+        </label>
+      </> : null}
       <label className={label}>Foto produk (1–5 foto, JPG/PNG/WebP, maks. 8 MB/foto)
         <input id="official-product-images" required type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setImages(e.target.files)} className={field}/>
       </label>

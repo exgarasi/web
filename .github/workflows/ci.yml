@@ -29,8 +29,40 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Report npm audit findings
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const fs=require("node:fs"); const a=JSON.parse(fs.readFileSync("/tmp/npm-audit.json","utf8")); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities, packages:Object.entries(a.vulnerabilities??{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable}))},null,2))'
+      - run: npm audit --audit-level=moderate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-lock-${{ github.run_id }}
+          path: package-lock.json
+          if-no-files-found: error
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm run cf:build
+
+  refresh-lockfile:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/category-management-v1'
+    needs: validate
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only
+      - name: Commit regenerated package lock on feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh package lock for OpenNext 1.20.19"
+            git push
+          fi

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
       const listings = await tx`
-        select l.id, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
+        select l.id, p.product_type, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
         from public.listings l
         join public.products p on p.id=l.product_id
         join public.stores s on s.id=l.store_id
@@ -27,6 +27,9 @@ export async function POST(request: Request) {
         for update of l
       `;
       if (!listings.length) throw new Error("PRODUCT_UNAVAILABLE");
+      if (["cars", "motorcycles", "bicycles", "scooters"].includes(String(listings[0].product_type))) {
+        throw new Error("VEHICLE_NOT_PURCHASABLE");
+      }
       const stock = Number(listings[0].stock ?? 0);
       if (stock < 1) throw new Error("OUT_OF_STOCK");
 
@@ -60,10 +63,11 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Gagal menambahkan produk ke keranjang.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "PRODUCT_UNAVAILABLE" ? 404
-      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK"].includes(message) ? 409 : 500;
+      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK", "VEHICLE_NOT_PURCHASABLE"].includes(message) ? 409 : 500;
     return NextResponse.json({ error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
       UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
       PRODUCT_UNAVAILABLE: "Produk tidak tersedia.",
+      VEHICLE_NOT_PURCHASABLE: "Listing kendaraan tidak menggunakan keranjang atau checkout. Hubungi Seller melalui detail kendaraan.",
       OUT_OF_STOCK: "Stok produk habis.",
       INSUFFICIENT_STOCK: "Jumlah melebihi stok yang tersedia.",
     }) }, { status });
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     const items = await withAuthenticatedDb(async (tx, appUserId) => tx`
-      select ci.id as item_id, ci.quantity, l.id as listing_id,
+      select ci.id as item_id, ci.quantity, l.id as listing_id, p.product_type,
         coalesce(l.title_override,p.title) as title, l.seller_sku as sku,
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
         coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
@@ -89,7 +93,7 @@ export async function GET() {
       where c.user_id=${appUserId}::uuid and c.status='active'
       order by ci.created_at desc
     `);
-    return NextResponse.json({ items: items.map((item) => ({ ...item, image_url: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null) })) });
+    return NextResponse.json({ items: items.map((item) => ({ ...item, is_vehicle: ["cars", "motorcycles", "bicycles", "scooters"].includes(String(item.product_type)), image_url: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null) })) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal memuat keranjang.";
     return NextResponse.json({ error: publicErrorMessage(error, "Gagal memuat keranjang.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
