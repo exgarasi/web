@@ -53,6 +53,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             or c.slug = ${category}
             or c.parent_id = (select id from public.categories where slug = ${category} limit 1)
             or (
+              ${category} = 'vehicles' and c.slug = any(array['sepeda','skuter']::text[])
+            )
+            or (
               ${category} in ('vehicles','merchandise-apparel','hobby-collectibles','accessories-parts')
               and exists (
                 select 1 from public.categories selected_root
@@ -102,7 +105,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       slug: String(row.slug),
     }));
     const rootGroups = [
-      { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"] },
+      { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"], extraSlugs: ["sepeda", "skuter"] },
       { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle", "lifestyle-otomotif"] },
       { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "hobi-collectible"] },
       { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "suku-cadang", "aksesori-otomotif", "handphone-gadget"] },
@@ -111,7 +114,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       const roots = categoryItems.filter((item) => group.rootSlugs.includes(item.slug));
       const rootIds = new Set(roots.map((root) => root.id));
       const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
-      const children = categoryItems.filter((item) => item.parentId !== null && rootIds.has(item.parentId));
+      const children = categoryItems.filter((item) => (item.parentId !== null && rootIds.has(item.parentId) && !group.extraSlugs?.includes(item.slug)) || group.extraSlugs?.includes(item.slug));
       return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...children] };
     });
   } catch (error) {
