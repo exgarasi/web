@@ -2,11 +2,10 @@
 
 import { useEffect } from "react";
 
-export default function AppError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    // The digest is safe for correlation; do not log request data or credentials.
-    console.error("[app] route rendering failed", { digest: (arguments as unknown as { digest?: string }).digest });
-  }, []);
+    console.error("[app] route rendering failed", { digest: error.digest });
+  }, [error]);
 
   return (
     <main className="flex min-h-[70vh] items-center justify-center bg-[#f7f9fc] px-5 py-16 text-[#111318]">
