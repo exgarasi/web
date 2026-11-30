@@ -21,7 +21,7 @@ export function AdminCategoryManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const parents = useMemo(() => categories.filter((item) => !item.parent_id), [categories]);
+  const parents = useMemo(() => categories.filter((item) => !item.parent_id && item.slug.startsWith("catalog-")), [categories]);
 
   async function load() {
     setLoading(true);
