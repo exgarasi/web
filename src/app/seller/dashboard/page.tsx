@@ -67,6 +67,9 @@ export default async function SellerDashboard() {
         {stores.length > 0 ? <a href="/api/seller/listings/export" className="inline-flex items-center rounded-full border border-gray-300 bg-white px-5 py-3 text-xs font-bold text-gray-700 hover:border-[#168cf0] hover:text-[#168cf0]"><LocaleText id="Ekspor listing CSV" en="Export listings CSV" /></a> : null}
       </div>
 
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/seller/orders" className="inline-flex items-center rounded-full border border-gray-300 bg-white px-5 py-3 text-xs font-bold text-gray-700 hover:border-[#168cf0] hover:text-[#168cf0]">Kelola pesanan & pengiriman</Link>
+      </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {stores.map((store) => <section key={store.id} className="rounded-2xl border bg-white p-6">
           <div className="flex items-start justify-between gap-3">
