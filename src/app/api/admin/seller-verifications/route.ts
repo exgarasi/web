@@ -5,7 +5,7 @@ import { createAdminRoute } from "@/lib/admin-route";
 
 export const runtime = "nodejs";
 
-export const GET = createAdminRoute("sellers.admin", getAdminAccess, async (_request, _access) => {
+export const GET = createAdminRoute("sellers.admin", getAdminAccess, async () => {
   try {
     const rows = await withAuthenticatedDb(async (tx) => {
       const roles = await tx`select role from public.user_roles where user_id=public.app_current_user_id() and role in ('admin','super_admin')`;
@@ -24,6 +24,9 @@ export const GET = createAdminRoute("sellers.admin", getAdminAccess, async (_req
     return NextResponse.json({ verifications: rows });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load seller verifications.";
-    return NextResponse.json({ error: message }, { status: message === "FORBIDDEN" ? 403 : message === "UNAUTHENTICATED" ? 401 : 500 });
+    const publicMessage = message === "FORBIDDEN" ? "Forbidden."
+      : message === "UNAUTHENTICATED" ? "Silakan masuk kembali."
+      : "Gagal memuat pengajuan verifikasi seller.";
+    return NextResponse.json({ error: publicMessage }, { status: message === "FORBIDDEN" ? 403 : message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 });

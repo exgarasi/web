@@ -3,6 +3,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { getDatabase } from "@/db";
 import { authSchemaTables } from "@/db/auth-schema";
+import { isResendQuotaOrRateLimit } from "@/lib/email-errors";
 
 type EmailMessage = {
   to: string;
@@ -13,20 +14,22 @@ type EmailMessage = {
 
 class ResendDeliveryError extends Error {
   readonly code: string | null;
+  readonly fallbackEligible: boolean;
 
   constructor(
     readonly status: number,
-    readonly response: string,
+    response: string,
   ) {
-    super(`Resend rejected the email (HTTP ${status}): ${response.slice(0, 500)}`);
+    super(`Resend rejected the email (HTTP ${status}).`);
     this.name = "ResendDeliveryError";
 
+    let code: string | null = null;
     try {
       const payload = JSON.parse(response) as { name?: unknown };
-      this.code = typeof payload.name === "string" ? payload.name : null;
-    } catch {
-      this.code = null;
-    }
+      code = typeof payload.name === "string" ? payload.name : null;
+    } catch { /* Provider bodies may not be JSON. */ }
+    this.code = code;
+    this.fallbackEligible = isResendQuotaOrRateLimit(status, code, response);
   }
 }
 
@@ -63,11 +66,12 @@ async function sendWithResend(message: EmailMessage, from: string) {
 
   if (!response.ok) {
     const errorBody = await response.text();
+    const error = new ResendDeliveryError(response.status, errorBody);
     console.error("[email] Resend delivery failed.", {
       status: response.status,
-      response: errorBody.slice(0, 2000),
+      code: error.code ?? "unknown",
     });
-    throw new ResendDeliveryError(response.status, errorBody);
+    throw error;
   }
 
   const result = (await response.json()) as { id?: string };
@@ -98,14 +102,10 @@ async function sendWithBrevo(message: EmailMessage, from: string) {
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
     console.error("[email] Brevo fallback delivery failed.", {
       status: response.status,
-      response: errorBody.slice(0, 2000),
     });
-    throw new Error(
-      `Brevo rejected the fallback email (HTTP ${response.status}): ${errorBody.slice(0, 500)}`,
-    );
+    throw new Error(`Brevo rejected the fallback email (HTTP ${response.status}).`);
   }
 
   const result = (await response.json()) as { messageId?: string };
@@ -116,23 +116,7 @@ async function sendWithBrevo(message: EmailMessage, from: string) {
 
 function shouldUseBrevoFallback(error: unknown) {
   if (!(error instanceof ResendDeliveryError)) return false;
-
-  // Resend uses HTTP 429 for request-rate limits and exhausted daily/monthly
-  // email quotas. Prefer its structured error name, with a message fallback
-  // for responses that do not include a machine-readable name.
-  const fallbackCodes = new Set([
-    "rate_limit_exceeded",
-    "daily_quota_exceeded",
-    "monthly_quota_exceeded",
-  ]);
-
-  return (
-    error.status === 429 ||
-    (error.code !== null && fallbackCodes.has(error.code)) ||
-    /quota|daily.{0,30}limit|monthly.{0,30}limit|sending limit|limit exceeded/i.test(
-      error.response,
-    )
-  );
+  return error.fallbackEligible;
 }
 
 async function sendEmail(message: EmailMessage) {

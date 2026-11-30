@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { createAdminRoute } from "@/lib/admin-route";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 
@@ -40,7 +41,16 @@ export const PATCH = createAdminRoute("sellers.admin", getAdminAccess, async (re
       : message === "STORE_NOT_FOUND" ? 404
       : ["INVALID_DECISION", "INVALID_REVIEW_NOTE", "REJECTION_NOTE_REQUIRED", "VERIFICATION_DOCUMENT_REQUIRED"].includes(message) ? 400
       : 500;
-    const userMessage=message==="VERIFICATION_DOCUMENT_REQUIRED"?"Seller belum mengunggah dokumen verifikasi.":message==="REJECTION_NOTE_REQUIRED"?"Catatan penolakan wajib diisi.":message;
+    const userMessage = publicErrorMessage(error, "Gagal memproses verifikasi seller.", {
+      FORBIDDEN: "Forbidden.",
+      UNAUTHENTICATED: "Silakan masuk kembali.",
+      VERIFICATION_NOT_PENDING: "Pengajuan verifikasi sudah diproses.",
+      STORE_NOT_FOUND: "Toko tidak ditemukan.",
+      INVALID_DECISION: "Keputusan tidak valid.",
+      INVALID_REVIEW_NOTE: "Catatan tinjauan tidak valid.",
+      REJECTION_NOTE_REQUIRED: "Catatan penolakan wajib diisi.",
+      VERIFICATION_DOCUMENT_REQUIRED: "Seller belum mengunggah dokumen verifikasi.",
+    });
     return NextResponse.json({ error: userMessage }, { status });
   }
 });

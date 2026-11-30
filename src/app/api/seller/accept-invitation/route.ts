@@ -19,6 +19,11 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not accept invitation.";
     const status = message === "UNAUTHENTICATED" ? 401 : message.includes("unique") ? 409 : 400;
-    return NextResponse.json({ error: message }, { status });
+    const publicMessage = message === "UNAUTHENTICATED"
+      ? "Silakan masuk terlebih dahulu."
+      : status === 409
+        ? "Nama toko tersebut sudah digunakan."
+        : "Undangan tidak valid, sudah kedaluwarsa, atau sudah digunakan.";
+    return NextResponse.json({ error: publicMessage }, { status });
   }
 }

@@ -16,7 +16,6 @@ import { roleHasPermission } from "@/lib/admin-role-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
 import { AccountHeader } from "@/components/account-header";
-import { WorkspaceFooter } from "@/components/workspace-footer";
 import { LocaleText } from "@/components/locale-text";
 
 export const runtime = "nodejs";

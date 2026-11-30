@@ -58,7 +58,7 @@ export function CheckoutView() {
     } catch (err) {
       setError(err instanceof Error ? err.message : id ? "Terjadi kesalahan." : "Something went wrong.");
     }
-  }, [router]);
+  }, [router, id]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
