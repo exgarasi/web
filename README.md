@@ -29,11 +29,10 @@ EXGARASI is a hybrid automotive marketplace for EXGARASI Official inventory and 
 This is a modular monolith. Keep domain logic in the existing application structure until a real maintenance need justifies introducing additional module boundaries. Do not create duplicate apps or parallel implementations.
 
 ## Environments and deployment safety
-- Development database: Supabase EXGARASI-dev
-- Preview Worker: `exgarasi-preview`, configured with the Preview R2 bucket
-- Production Worker and production resources must remain isolated from Preview changes.
-- Preview deployment is scoped to the `feat/seller-csv-import-persistence` branch and Wrangler `--env preview`.
-- Never merge to the production branch, deploy the root Wrangler environment, or apply development migrations to Production without explicit approval.
+- Current database target: Supabase EXGARASI-dev. This is the database used by the currently deployed Production application; it is not an isolated development-only database. Treat every schema migration against it as Production-impacting.
+- This branch adds a Preview Worker configuration and Preview R2 bucket binding. They are not approved for deployment or use under the current Production-only project instruction.
+- Do not deploy the Preview Worker, change R2 configuration, merge to the production branch, or apply any migration without explicit owner approval.
+- The applied migration source files must remain immutable; reconcile Supabase managed history and `public.schema_migrations` before planning further migrations.
 
 ## Database change policy
 SQL files in `database/` are ordered migration history. Keep applied migration files immutable, even if a later migration corrects or supersedes earlier behavior. Add a new numbered migration for subsequent schema changes. Do not delete or rename applied migrations to make the directory look cleaner.
