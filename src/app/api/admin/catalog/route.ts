@@ -23,7 +23,6 @@ export async function POST(request: Request) {
   const description = typeof body.description === "string" ? body.description.trim() : "";
   const categoryId = typeof body.categoryId === "string" ? body.categoryId : "";
   const brand = typeof body.brand === "string" ? body.brand.trim().slice(0, 80) : "";
-  const productType = typeof body.productType === "string" ? body.productType : "diecast";
   const condition = typeof body.condition === "string" ? body.condition : "new";
   const currency = typeof body.currency === "string" ? body.currency : "IDR";
   const price = Number(body.price);
@@ -38,8 +37,7 @@ export async function POST(request: Request) {
   if (title.length < 3 || title.length > 160 || description.length > 5000 || !UUID.test(categoryId)) {
     return NextResponse.json({ error: "Judul, kategori, atau deskripsi produk tidak valid." }, { status: 400 });
   }
-  if (!["diecast", "parts", "accessory", "lifestyle", "other"].includes(productType)
-    || !["new", "used", "refurbished"].includes(condition)
+  if (!["new", "used", "refurbished"].includes(condition)
     || !["IDR", "USD"].includes(currency)
     || !Number.isSafeInteger(price) || price <= 0
     || !Number.isInteger(stock) || stock < 0 || stock > 100000
@@ -47,18 +45,42 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Periksa tipe, kondisi, harga, stok, dan tahun produk." }, { status: 400 });
   }
 
-  const attributes = productType === "diecast"
-    ? { scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode }
-    : {};
   try {
-    const rows = await withAuthenticatedDb((tx) => tx`
-      select * from public.app_admin_create_official_listing(
-        ${sku}, ${title}, ${description}, ${categoryId}::uuid,
-        ${brand}, ${productType}, ${condition}, ${price}::bigint,
-        ${currency}, ${stock}, ${JSON.stringify(attributes)}::jsonb
-      )
-    `);
-    return NextResponse.json({ listing: rows[0], status: "draft" }, { status: 201 });
+    const listing = await withAuthenticatedDb(async (tx) => {
+      const categoryRows = await tx`
+        select case when c.parent_id is null then c.slug else root.slug end as root_slug
+        from public.categories c
+        left join public.categories root on root.id = c.parent_id
+        where c.id = ${categoryId}::uuid and c.is_active = true
+          and (
+            (c.parent_id is null and c.slug like 'catalog-%')
+            or (c.parent_id is not null and root.parent_id is null
+              and root.is_active = true and root.slug like 'catalog-%')
+          )
+        limit 1
+      `;
+      if (!categoryRows.length) throw new Error("CATEGORY_NOT_FOUND");
+      const rootSlug = String(categoryRows[0].root_slug);
+      const productTypeByRoot: Record<string, string> = {
+        "catalog-diecast": "diecast",
+        "catalog-spare-parts": "parts",
+        "catalog-aksesori-otomotif": "accessory",
+        "catalog-apparel-lifestyle": "lifestyle",
+      };
+      const productType = productTypeByRoot[rootSlug] ?? "other";
+      const attributes = productType === "diecast"
+        ? { scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode }
+        : {};
+      const rows = await tx`
+        select * from public.app_admin_create_official_listing(
+          ${sku}, ${title}, ${description}, ${categoryId}::uuid,
+          ${brand}, ${productType}, ${condition}, ${price}::bigint,
+          ${currency}, ${stock}, ${JSON.stringify(attributes)}::jsonb
+        )
+      `;
+      return rows[0];
+    });
+    return NextResponse.json({ listing, status: "draft" }, { status: 201 });
   } catch (error) {
     const messages: Record<string, string> = {
       UNAUTHENTICATED: "Sesi akun berakhir. Silakan masuk kembali.",
