@@ -150,6 +150,7 @@ export async function POST(request: Request) {
           FORBIDDEN: "Tidak memiliki akses ke toko atau listing ini.",
           DUPLICATE_SKU: "SKU sudah digunakan di toko ini.",
           CATEGORY_NOT_FOUND: "Kategori tidak ditemukan.",
+          CATEGORY_AMBIGUOUS: "Nama kategori tidak unik. Hubungi Admin untuk memperbaiki nama kategori.",
           VEHICLE_CATEGORY_NOT_SUPPORTED: "Kategori kendaraan harus dibuat melalui alur listing kendaraan, bukan impor CSV produk umum.",
           VEHICLE_LISTING_NOT_SUPPORTED: "Listing kendaraan tidak dapat diubah melalui impor CSV produk umum.",
           CATEGORY_MAPPING_INVALID: "Pemetaan kategori belum siap. Hubungi Admin.",
