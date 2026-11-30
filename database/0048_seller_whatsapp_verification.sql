@@ -20,6 +20,27 @@ alter table public.seller_whatsapp_otps enable row level security;
 revoke all on public.seller_whatsapp_otps from public, anon, authenticated;
 grant select, insert, update, delete on public.seller_whatsapp_otps to exgarasi_app;
 
+
+-- The runtime role does not bypass RLS. OTP records must be private to the
+-- authenticated owner even though the application server performs the queries.
+drop policy if exists seller_whatsapp_otps_owner_select on public.seller_whatsapp_otps;
+create policy seller_whatsapp_otps_owner_select
+  on public.seller_whatsapp_otps for select to exgarasi_app
+  using (user_id = public.app_current_user_id());
+drop policy if exists seller_whatsapp_otps_owner_insert on public.seller_whatsapp_otps;
+create policy seller_whatsapp_otps_owner_insert
+  on public.seller_whatsapp_otps for insert to exgarasi_app
+  with check (user_id = public.app_current_user_id());
+drop policy if exists seller_whatsapp_otps_owner_update on public.seller_whatsapp_otps;
+create policy seller_whatsapp_otps_owner_update
+  on public.seller_whatsapp_otps for update to exgarasi_app
+  using (user_id = public.app_current_user_id())
+  with check (user_id = public.app_current_user_id());
+drop policy if exists seller_whatsapp_otps_owner_delete on public.seller_whatsapp_otps;
+create policy seller_whatsapp_otps_owner_delete
+  on public.seller_whatsapp_otps for delete to exgarasi_app
+  using (user_id = public.app_current_user_id());
+
 create or replace function public.enforce_seller_whatsapp_before_approval()
 returns trigger
 language plpgsql
