@@ -40,18 +40,24 @@ export async function POST(request: Request) {
   }
   try {
     const brand = await withAuthenticatedDb(async (tx, userId) => {
-      const rows = await tx`insert into public.brands(name, slug, country_code) values (${name}, ${slug}, ${country}) returning id, name, slug, country_code`;
-      const id = rows[0].id;
-      await tx`insert into public.brand_catalog_scopes(brand_id, scope) values (${id}::uuid, 'vehicle')`;
+      const existing = await tx`select id, name, slug, country_code from public.brands where slug = ${slug} for update`;
+      let brandRow = existing[0];
+      if (brandRow && String(brandRow.name).toLowerCase() !== name.toLowerCase()) throw new Error("SLUG_TAKEN");
+      if (!brandRow) {
+        const inserted = await tx`insert into public.brands(name, slug, country_code) values (${name}, ${slug}, ${country}) returning id, name, slug, country_code`;
+        brandRow = inserted[0];
+      }
+      const id = brandRow.id;
+      await tx`insert into public.brand_catalog_scopes(brand_id, scope) values (${id}::uuid, 'vehicle') on conflict do nothing`;
       for (const type of types) await tx`insert into public.brand_vehicle_types(brand_id, vehicle_type) values (${id}::uuid, ${type})`;
       await tx`insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'vehicle.brand_created', 'brand', ${id}::uuid, jsonb_build_object('vehicle_types', ${types}))`;
-      return { ...rows[0], vehicle_types: types };
+      return { ...brandRow, vehicle_types: types };
     });
     return NextResponse.json({ brand }, { status: 201 });
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-    return NextResponse.json({ error: code === "23505" ? "Slug brand sudah digunakan." : "Brand gagal disimpan. Pastikan migration 0046 telah diterapkan." }, { status: code === "23505" ? 409 : 503 });
+    return NextResponse.json({ error: error instanceof Error && error.message === "SLUG_TAKEN" || code === "23505" ? "Slug brand sudah digunakan oleh nama brand lain." : "Brand gagal disimpan. Pastikan migration 0046 telah diterapkan." }, { status: error instanceof Error && error.message === "SLUG_TAKEN" || code === "23505" ? 409 : 503 });
   }
 }
 
