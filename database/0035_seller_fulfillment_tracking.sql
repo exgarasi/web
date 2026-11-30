@@ -17,13 +17,13 @@ set search_path = pg_catalog, public
 set row_security = off
 as $function$
 declare
-  current_user uuid := public.app_current_user_id();
+  v_current_user_id uuid := public.app_current_user_id();
   order_row record;
   shipment_id uuid;
   current_status text;
   next_order_status public.order_status;
 begin
-  if current_user is null then
+  if v_current_user_id is null then
     raise exception 'UNAUTHENTICATED';
   end if;
 
@@ -47,11 +47,11 @@ begin
   end if;
 
   if not public.app_is_admin()
-     and order_row.owner_user_id <> current_user
+     and order_row.owner_user_id <> v_current_user_id
      and not exists (
        select 1 from public.store_members sm
        where sm.store_id = order_row.store_id
-         and sm.user_id = current_user
+         and sm.user_id = v_current_user_id
          and sm.member_role in ('owner', 'manager', 'fulfillment')
      ) then
     raise exception 'FORBIDDEN';
@@ -139,7 +139,7 @@ begin
   insert into public.audit_logs(
     actor_user_id, action, resource_type, resource_id, metadata
   ) values (
-    current_user,
+    v_current_user_id,
     case when current_status = requested_status then 'shipment.tracking_added' else 'seller.fulfillment_updated' end,
     'sub_order',
     target_sub_order_id,
