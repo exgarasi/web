@@ -6,8 +6,6 @@ import { parseInventoryAdjustmentInput } from "@/lib/inventory-adjustment";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_ADJUSTMENT = 100_000;
 const ALLOWED_MEMBER_ROLES = new Set(["owner", "manager", "catalog", "fulfillment"]);
 
 export async function POST(request: Request) {

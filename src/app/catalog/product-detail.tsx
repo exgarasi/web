@@ -9,7 +9,7 @@ type Product = {
   id: string; sku: string; title: string; description: string | null;
   priceAmount: number; currency: string; condition: string; productType: string;
   categoryName: string | null; brandName: string | null; storeName: string;
-  storeDescription: string | null; stock: number;
+  storeDescription: string | null; sellerPhone?: string | null; stock: number;
   images: { key: string; alt: string | null }[];
   attributes: Record<string, unknown>;
 };
@@ -48,6 +48,10 @@ export function ProductDetail({ product }: { product: Product }) {
   }
 
   const price = formatAmount(product.priceAmount, product.currency);
+  const phoneDigits = (product.sellerPhone ?? "").replace(/\D/g, "");
+  const whatsappNumber = phoneDigits.startsWith("0") ? `62${phoneDigits.slice(1)}` : phoneDigits.startsWith("8") ? `62${phoneDigits}` : phoneDigits;
+  const contactMessage = encodeURIComponent(`${id ? "Halo, saya tertarik dengan listing kendaraan" : "Hello, I am interested in this vehicle listing"}: ${product.title} · SKU ${product.sku}`);
+  const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${contactMessage}` : null;
 
   return (
     <section className="mx-auto grid max-w-7xl gap-8 px-5 py-8 md:grid-cols-2 md:py-14">
@@ -72,7 +76,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <p className="mt-2 text-sm text-gray-500">{id ? "Harga mengikuti pilihan mata uang tampilan." : "Price follows your selected display currency."}</p>
         <div className="mt-7 rounded-2xl border border-gray-200 bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Ketersediaan" : "Availability"}</p>
-          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
+          <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (isVehicle ? (id ? "Tersedia · hubungi Seller" : "Available · contact seller") : (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`)) : (id ? "Tidak tersedia" : "Unavailable")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
           <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
@@ -107,9 +111,18 @@ export function ProductDetail({ product }: { product: Product }) {
         <h2 className="mt-8 text-sm font-bold">{id ? "Deskripsi produk" : "Product description"}</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600">{product.description || (id ? "Belum ada deskripsi produk." : "No product description yet.")}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? (id ? "Menambahkan..." : "Adding...") : product.stock < 1 ? (id ? "Stok habis" : "Out of stock") : (id ? "Tambah ke keranjang" : "Add to cart")}</button>
+          {isVehicle ? (
+            whatsappHref && product.stock > 0 ? (
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7]">{id ? "Hubungi Seller / Negosiasi" : "Contact Seller / Negotiate"}</a>
+            ) : (
+              <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{product.stock < 1 ? (id ? "Listing kendaraan tidak tersedia saat ini." : "This vehicle listing is currently unavailable.") : (id ? "Kontak Seller belum tersedia. Hubungi tim EXGARASI." : "Seller contact is unavailable. Contact EXGARASI support.")}</p>
+            )
+          ) : (
+            <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? (id ? "Menambahkan..." : "Adding...") : product.stock < 1 ? (id ? "Stok habis" : "Out of stock") : (id ? "Tambah ke keranjang" : "Add to cart")}</button>
+          )}
           <Link href="/catalog" className="inline-flex min-h-12 w-fit items-center rounded-full border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 hover:border-sky-500 hover:text-sky-600">{id ? "Jelajahi produk lainnya" : "Browse more listings"}</Link>
         </div>
+        {isVehicle ? <p className="mt-3 text-xs leading-5 text-gray-500">{id ? "Transaksi kendaraan dilakukan langsung antara pembeli dan Seller. Listing kendaraan tidak menggunakan cart, checkout, pembayaran marketplace, atau komisi marketplace." : "Vehicle transactions are handled directly between buyer and seller. Vehicle listings do not use marketplace cart, checkout, marketplace payments, or marketplace commission."}</p> : null}
         {cartMessage ? <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-600">{cartMessage}</p> : null}
       </div>
     </section>

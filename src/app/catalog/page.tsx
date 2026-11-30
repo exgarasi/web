@@ -48,14 +48,73 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             or coalesce(b.name, '') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'make','') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'model','') ilike ${'%' + search + '%'})
-          and (${category} = '' or c.slug = ${category} or c.parent_id = (select id from public.categories where slug = ${category} limit 1))
+          and (
+            ${category} = ''
+            or c.slug = ${category}
+            or c.parent_id = (select id from public.categories where slug = ${category} limit 1)
+            or exists (
+              select 1
+              from public.category_legacy_mappings mapping
+              join public.categories selected_root on selected_root.id = mapping.target_main_category_id
+              where mapping.legacy_category_id = c.id and selected_root.slug = ${category}
+            )
+            or (
+              ${category} = 'vehicles' and c.slug = any(array['sepeda','skuter']::text[])
+            )
+            or (
+              ${category} in ('vehicles','merchandise-apparel','hobby-collectibles','accessories-parts')
+              and exists (
+                select 1 from public.categories selected_root
+                where selected_root.id = coalesce(c.parent_id, c.id)
+                  and selected_root.slug = any(
+                    case ${category}
+                      when 'vehicles' then array['mobil','motor','sepeda','skuter']::text[]
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya']::text[]
+                      else array[]::text[]
+                    end
+                  )
+              )
+            )
+            or (
+              ${category} in ('merchandise-apparel','hobby-collectibles','accessories-parts')
+              and exists (
+                select 1
+                from public.category_legacy_mappings mapping
+                join public.categories selected_root on selected_root.id = mapping.target_main_category_id
+                where mapping.legacy_category_id = c.id
+                  and selected_root.slug = any(
+                    case ${category}
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya']::text[]
+                      else array[]::text[]
+                    end
+                  )
+              )
+            )
+            or (
+              ${category} = 'accessories-parts'
+              and exists (
+                select 1 from public.categories selected_root
+                where selected_root.id = coalesce(c.parent_id, c.id)
+                  and selected_root.slug like 'catalog-%'
+                  and selected_root.slug <> all(array[
+                    'catalog-apparel-lifestyle','catalog-diecast','catalog-rc-hobby'
+                  ]::text[])
+              )
+            )
+          )
         order by l.created_at desc
         limit 48
       `,
       db.sql`
-        select id, parent_id, name, slug from public.categories
-        where is_active = true and vertical = 'automotive'
-        order by sort_order, name
+        select c.id, c.parent_id, c.name, c.slug, mapping.target_main_category_id
+        from public.categories c
+        left join public.category_legacy_mappings mapping on mapping.legacy_category_id = c.id
+        where c.is_active = true
+        order by c.sort_order, c.name
       `,
     ]);
     products = rows.map((row) => ({
@@ -79,11 +138,42 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       parentId: row.parent_id ? String(row.parent_id) : null,
       name: String(row.name),
       slug: String(row.slug),
+      targetMainCategoryId: row.target_main_category_id ? String(row.target_main_category_id) : null,
     }));
-    categories = categoryItems.filter((item) => !item.parentId).map((parent) => ({
-      ...parent,
-      children: categoryItems.filter((child) => child.parentId === parent.id),
-    }));
+    const rootGroups = [
+      { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"], extraSlugs: ["sepeda", "skuter"] },
+      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle"] },
+      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby"] },
+      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya"] },
+    ];
+    const assignedRootSlugs = new Set(rootGroups.flatMap((group) => group.rootSlugs));
+    const additionalRootSlugs = categoryItems
+      .filter((item) => item.parentId === null && item.slug.startsWith("catalog-") && !assignedRootSlugs.has(item.slug))
+      .map((item) => item.slug);
+    categories = rootGroups.map((group) => {
+      const groupMainSlugs = group.id === "accessories-parts"
+        ? [...group.rootSlugs, ...additionalRootSlugs]
+        : group.rootSlugs;
+      const roots = categoryItems.filter((item) => groupMainSlugs.includes(item.slug));
+      const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
+      const groupRootIds = new Set(roots.map((root) => root.id));
+      const children = categoryItems.filter((item) => {
+        const isDirectChild = item.parentId !== null && groupRootIds.has(item.parentId);
+        const isMappedLegacy = item.targetMainCategoryId !== null && groupRootIds.has(item.targetMainCategoryId);
+        const duplicateRootLabel = roots.some((root) =>
+          root.id === item.targetMainCategoryId && root.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+        );
+        return (isDirectChild || isMappedLegacy)
+          && !groupMainSlugs.includes(item.slug)
+          && !duplicateRootLabel;
+      });
+      const legacyGroups = categoryItems
+        .filter((item) => group.extraSlugs?.includes(item.slug))
+        .map((item) => ({ id: item.id, name: item.name, slug: item.slug }));
+      const visibleChildren = [...legacyGroups, ...children]
+        .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index);
+      return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...visibleChildren] };
+    });
   } catch (error) {
     catalogUnavailable = true;
     console.error("EXGARASI catalog query failed", {
@@ -110,7 +200,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         <div className="mx-auto max-w-[1440px] px-5 pb-9 pt-8 sm:px-8 sm:pb-12 lg:px-12">
           <Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#8993a1] transition hover:text-[#0099ff]"><ArrowLeft size={13}/> <LocaleText id="Beranda" en="Home" /></Link>
           <div className="mt-7 flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
-            <div><p className="text-[10px] font-bold tracking-[.25em] text-[#0099ff]">EXGARASI / MARKETPLACE</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.05em] sm:text-5xl"><LocaleText id="Temukan pilihanmu" en="Explore the marketplace" /><span className="text-[#0099ff]">.</span></h1><p className="mt-3 max-w-xl text-[13px] leading-6 text-[#7c8796]"><LocaleText id="Jelajahi mobil, motor, gadget, koleksi hobi, suku cadang, dan aksesori dari EXGARASI Official serta partner pilihan." en="Explore cars, motorcycles, phones, gadgets, hobby collectibles, parts, and accessories from EXGARASI Official and selected partners." /></p></div>
+            <div><p className="text-[10px] font-bold tracking-[.25em] text-[#0099ff]">EXGARASI / MARKETPLACE</p><h1 className="mt-3 text-4xl font-semibold tracking-[-.05em] sm:text-5xl"><LocaleText id="Temukan pilihanmu" en="Explore the marketplace" /><span className="text-[#0099ff]">.</span></h1><p className="mt-3 max-w-xl text-[13px] leading-6 text-[#7c8796]"><LocaleText id="Jelajahi Diecast, Spare Parts, Aksesori Otomotif, RC & Hobby, Apparel & Lifestyle, dan kategori lainnya dari EXGARASI Official serta partner pilihan." en="Explore Diecast, Spare Parts, Automotive Accessories, RC & Hobby, Apparel & Lifestyle, and more from EXGARASI Official and selected partners." /></p></div>
             <form action="/catalog" className="flex w-full max-w-[460px] items-center rounded-xl border border-[#dfe5eb] bg-[#f8fafc] p-1.5 focus-within:border-[#0099ff] focus-within:bg-white">
               <Search className="ml-3 shrink-0 text-[#9aa4b2]" size={17}/><MarketplaceSearchInput name="q" defaultValue={search} />{category?<input type="hidden" name="category" value={category}/>:null}<button className="rounded-lg bg-[#111318] px-4 py-3 text-[11px] font-bold text-white transition hover:bg-[#0099ff]"><LocaleText id="Cari" en="Search" /></button>
             </form>
@@ -122,7 +212,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
           <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk ditemukan" en="listings found" /></>}</p><CurrencySwitcher/></div>
         </div>
-        <CategoryBrowser categories={categories} selected={category} />
+        <CategoryBrowser categories={categories} selected={category} search={search} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><span className="hidden items-center gap-1.5 text-[10px] font-bold text-[#687384] sm:inline-flex"><LocaleText id="Partner Seller melalui undangan" en="Invite-only Partner Seller program" /></span></div>
         {catalogUnavailable ? (
           <div role="alert" className="mt-6 rounded-[26px] border border-amber-200 bg-amber-50 px-6 py-12 text-center">
