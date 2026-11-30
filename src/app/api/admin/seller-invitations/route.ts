@@ -40,9 +40,6 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
 
     try {
       await sendSellerInvitationEmail(email, acceptUrl.toString(), result.expiresAt);
-      await withAuthenticatedDb(async (tx) => {
-        await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending' and id <> ${result.invitationId}::uuid`;
-      });
     } catch (emailError) {
       await withAuthenticatedDb(async (tx) => {
         await tx`update public.seller_invitations set status='revoked' where id=${result.invitationId}::uuid and status='pending'`;
@@ -52,6 +49,16 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
       console.error("[seller-invitation] Invitation email delivery failed.", emailError);
       return NextResponse.json({ error: "Undangan belum terkirim. Undangan dibatalkan; periksa konfigurasi Resend/Brevo dan coba lagi." }, { status: 502 });
     }
+
+    // Only retire previous pending invitations after the new invitation email
+    // has been accepted by a provider. A delivery failure must not invalidate
+    // a previously working link.
+    await withAuthenticatedDb(async (tx) => {
+      await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending' and id <> ${result.invitationId}::uuid`;
+    }).catch((error) => {
+      // The new link has been sent; retain it and report the revocation failure.
+      console.error("[seller-invitation] Previous invitation cleanup failed.", error);
+    });
 
     return NextResponse.json({ invitationId: result.invitationId, email, expiresAt: result.expiresAt, acceptUrl: acceptUrl.toString(), delivery: "accepted" }, { status: 201 });
   } catch (error) {
