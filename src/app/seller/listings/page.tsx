@@ -18,6 +18,16 @@ export default async function SellerListingsPage() {
   if (!user || user.status !== "active") redirect("/sign-in");
   if (!Array.isArray(user.roles) || !user.roles.includes("seller")) redirect("/account/dashboard");
 
+  const activeStores = await withAuthenticatedDb(tx => tx`
+    select s.id from public.stores s
+    left join public.store_members sm on sm.store_id=s.id and sm.user_id=${user.id}::uuid
+    where s.status='active' and (
+      s.owner_user_id=${user.id}::uuid
+      or sm.member_role in ('owner','manager','catalog')
+    )
+    limit 1
+  `);
+
   const rows = await withAuthenticatedDb(tx => tx`
     select l.id, l.seller_sku, coalesce(l.title_override,p.title) as title,
       l.price_amount::text as price_amount, l.currency, l.status::text as status,
@@ -42,7 +52,7 @@ export default async function SellerListingsPage() {
       <Link href="/seller/dashboard" className="text-xs font-semibold text-sky-700 hover:underline">← Seller Center</Link>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold tracking-[.2em] text-sky-600">SELLER / INVENTORY</p><h1 className="mt-2 text-3xl font-black">Produk & stok</h1><p className="mt-2 text-sm text-gray-500">Kelola listing, pantau moderasi, dan lihat stok tersedia.</p></div>
-        <Link href="/seller/listings/new" className="rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white">+ Tambah listing</Link>
+        {activeStores.length ? <Link href="/seller/listings/new" className="rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white">+ Tambah listing</Link> : null}
       </div>
       {rows.length===0 ? <div className="mt-8 rounded-2xl border bg-white p-10 text-center text-sm text-gray-500">Belum ada listing untuk toko Anda.</div> : <div className="mt-8 space-y-3">
         {rows.map(row=><article key={String(row.id)} className="rounded-2xl border bg-white p-5">
