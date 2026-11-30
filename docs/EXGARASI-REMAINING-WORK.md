@@ -2,35 +2,39 @@
 
 **Updated:** 2026-11-30  
 **Canonical integration:** PR #27 — `release/main-consolidated-2026-11-30`  
-**Current head:** `ed5c127f7b3c7312d51e54d8095fd172410686ef`
+**Current source head:** `867bcd9db297f6978381b330f99f7ef892d3ad33`
 
-This register distinguishes source/build completion from live Production certification. The canonical branch is source-only until the owner-authorized release procedure is completed.
+This register distinguishes source/build completion from live runtime certification. The canonical branch is source-only until an owner-authorized release procedure is completed.
 
 ## Completed on the canonical branch
 
 - Marketplace release candidate and reviewed security fixes consolidated into PR #27.
 - Buyer profile and address book included; seller self-service application excluded to preserve the invite-only Partner Seller model.
-- API public-error handling, email-provider response redaction, seller-document and payment-proof storage error handling.
-- Seller CSV validation/preview and store-scoped CSV export; spreadsheet formula injection protection.
+- API public-error handling and redaction of upstream storage/email response bodies.
+- Seller-document and payment-proof storage error handling hardened.
+- Seller CSV validation/preview and store-scoped CSV export; spreadsheet formula-injection protection.
 - Admin RBAC and selected access-policy regression tests.
-- CI run #855 passed: dependency install, lint, typecheck, 23 unit tests, Next.js build, and Cloudflare OpenNext build.
+- Seller image upload endpoint now caps each image at 8 MB, the batch at 20 MB, validates image signatures, and cleans up uploaded R2 objects if database insertion fails.
+- Custom migration runner now fails closed when Supabase managed migration history exists or the app migration ledger references source files missing from the checkout.
+- CI run #855 passed on the earlier code head: dependency install, lint, typecheck, 23 unit tests, Next.js build, and Cloudflare OpenNext build. The latest commits still require a fresh CI run.
 
 ## Incomplete — implementation required
 
 | Workstream | Current state | Completion criteria |
 |---|---|---|
-| Persistent seller CSV import | Preview/export only. PR #9 contains a proposed write path but is not safe to integrate as-is. | Resolve media-fetch SSRF, DNS rebinding, bounded streaming/aggregate upload limits, R2 binding preservation, category/product-type handling, transaction/partial-failure behavior, seller permissions, SKU uniqueness, moderation, and DB function availability. Add tests before enabling the write button. |
-| Seller inventory and order operations | Core listing/checkout/order source exists; full seller-side inventory and fulfillment workflow is not certified. | Implement scoped stock updates and seller order lifecycle with audit trail, authorization tests, and concurrency/idempotency tests. |
-| Live Auction | No complete application bidding flow is present. | Implement server-authoritative atomic bids, minimum increment, auction time windows, repeated 3-minute anti-sniping, single winner, 24-hour payment deadline, audit trail, and explicit deposit/refund/default/cancellation policies. Keep LIVE bidding disabled until all policy and schema gates pass. |
-| Buyer/Seller/Admin end-to-end tests | CI unit tests pass, but no full browser/API role matrix exists. | Test unauthenticated, buyer, seller-owner, store member, other seller, admin, and super-admin across profile, catalog, checkout, proof, verification, review, inventory, and order routes. Include IDOR and negative authorization cases. |
-| Database migration reconciliation | Live migration histories and checked-in source are known to diverge. | Reconcile managed migration history, `public.schema_migrations`, live functions/policies/grants, and source migrations. Produce a reviewed forward-only reconciliation plan; never blindly replay migrations. |
-| Production runtime certification | Build success does not prove external services, live DB behavior, or deployed Worker health. | Verify the existing Production Worker, its existing Hyperdrive/R2 bindings, auth/email/payment flows, and read-only health checks; use non-customer test fixtures and avoid real payments/emails. |
+| Persistent seller CSV import | Preview/export only. PR #9 has a proposed commit route, but it fetches seller-supplied URLs before proving store authorization and has insufficient aggregate/body-size and DNS/IP controls. | Replace external URL fetching with a controlled media-upload/reference flow; authorize store before any media operation; enforce request, row, image-count, per-image and aggregate limits; validate actual image bytes; preserve the existing R2 binding; remove hardcoded `diecast` product type; make row writes and media cleanup consistent; verify SKU uniqueness, moderation and role checks. Add security and failure-path tests before enabling commit. |
+| Seller inventory and order operations | Core listing/checkout/order source exists; full seller-side fulfillment workflow is not certified. | Implement store-scoped stock adjustments with immutable stock movements and safe handling of reserved stock; implement seller sub-order status transitions and shipment/tracking updates with audit trail, authorization, concurrency and idempotency tests. |
+| Live Auction | Database tables exist, but a complete application bidding flow and policy are not ready. | Implement server-authoritative atomic bids, minimum increment, scheduled/live/ended transitions, 3-minute anti-sniping, single winner, 24-hour winner payment deadline and audit trail. Before LIVE, define deposit amount, losing-bidder release timing/method, winner deposit treatment, forfeiture/non-payment, seller cancellation and admin cancellation rules. |
+| Buyer/Seller/Admin end-to-end tests | CI unit tests pass, but no full browser/API role matrix exists. | Test unauthenticated, buyer, seller-owner, store member, other seller, admin and super-admin across profile, catalog, checkout, proof, verification, review, inventory and order routes. Include IDOR and negative authorization cases. |
+| Database migration reconciliation | Supabase managed history contains 35 entries while `public.schema_migrations` contains 27. Several migration names/files and live function definitions differ from the checked-in source. | Reconcile managed history, app ledger, checked-in migrations, live functions/policies/grants and category state. Produce a reviewed forward-only reconciliation plan. Never replay migrations or edit already-applied migration history blindly. |
+| Production runtime certification | The connected Supabase account exposes only project `EXGARASI-dev`; Cloudflare's production Worker/Hyperdrive connection previously pointed to this project. This naming/target mismatch prevents an unqualified Production certification. | Confirm the intended live database target and owner authorization; then verify the existing Worker, existing Hyperdrive/R2 bindings, auth/email/payment paths and read-only health checks. Use non-customer test fixtures; do not trigger real payments or outbound emails. |
 
 ## Explicit safety gates
 
-- Keep the existing Production infrastructure as the only target; do not create Preview/Dev projects or new services.
-- Do not run schema migrations while migration history and live schema/function drift remain unresolved.
-- Do not enable seller CSV writes until the R2 and database safeguards above are implemented and tested.
-- Do not enable LIVE auctions until deposit/refund/forfeiture/cancellation policy is fully specified.
+- Keep existing infrastructure only; do not create Preview/Dev projects, Supabase branches, new services or paid resources.
+- Do not run migrations while migration history and live schema/function drift remain unresolved.
+- Do not enable CSV writes until media ingestion, database write permissions, moderation and rollback safeguards are implemented and tested.
+- Do not enable LIVE auctions until all deposit/refund/forfeiture/cancellation rules are approved and implemented.
 - Do not claim end-to-end or Production readiness based on CI alone.
-- No extra paid service or infrastructure may be introduced without owner approval.
+- No merge, deployment, production data change, real payment, or customer email without explicit owner authorization.
+- No additional paid service or infrastructure without owner approval.
