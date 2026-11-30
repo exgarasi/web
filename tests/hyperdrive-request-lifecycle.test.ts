@@ -9,7 +9,7 @@ const authRoute = readFileSync(new URL("../src/app/api/auth/[...all]/route.ts", 
 test("Hyperdrive client is created per request instead of cached in Worker isolate scope", () => {
   assert.match(database, /return createDatabase\(connectionString\)/);
   assert.doesNotMatch(database, /createDatabaseRuntimeCache/);
-  assert.match(database, /request-scoped/);
+  assert.match(database, /scoped to this request/);
 });
 
 test("authenticated database context closes its request-scoped client after transaction", () => {
