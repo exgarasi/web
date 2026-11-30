@@ -6,7 +6,8 @@ const preview = readFileSync(new URL("../src/app/api/seller/products/bulk/previe
 const commit = readFileSync(new URL("../src/app/api/seller/products/bulk/commit/route.ts", import.meta.url), "utf8");
 
 test("CSV preview rejects vehicle-only categories and ambiguous category names", () => {
-  assert.match(preview, /select name, slug from public\.categories/);
+  assert.match(preview, /select c\.name, c\.slug, c\.parent_id, root\.slug as root_slug/);
+  assert.match(preview, /catalogMatches/);
   assert.match(preview, /vehicleCategorySlugs/);
   assert.match(preview, /matches\.length > 1/);
   assert.match(preview, /Kategori kendaraan harus dibuat melalui alur listing kendaraan/);
