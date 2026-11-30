@@ -22,7 +22,6 @@ DECLARE
   v_category_id uuid;
   v_root_category_id uuid;
   v_root_slug text;
-  v_mapping_kind text;
   v_category_match_count integer;
   v_product_type text;
   v_existing_product_type text;
@@ -66,30 +65,51 @@ BEGIN
     RAISE EXCEPTION 'INVALID_PRODUCT_DATA' USING ERRCODE = '22023';
   END IF;
 
+  IF to_regclass('public.category_legacy_mappings') IS NULL THEN
+    RAISE EXCEPTION 'CATEGORY_MAPPING_TABLE_MISSING' USING ERRCODE = '55000';
+  END IF;
+
   SELECT count(*)::integer INTO v_category_match_count
   FROM public.categories c
-  WHERE c.is_active AND lower(c.name) = lower(trim(p_payload->>'category'));
+  LEFT JOIN public.categories root ON root.id = c.parent_id
+  WHERE c.is_active AND lower(c.name) = lower(trim(p_payload->>'category'))
+    AND (
+      (c.parent_id IS NULL AND c.slug LIKE 'catalog-%')
+      OR (c.parent_id IS NOT NULL AND root.parent_id IS NULL
+        AND root.is_active = true AND root.slug LIKE 'catalog-%')
+    );
 
   IF v_category_match_count = 0 THEN
+    IF EXISTS (
+      SELECT 1
+      FROM public.categories legacy
+      JOIN public.category_legacy_mappings mapping
+        ON mapping.legacy_category_id = legacy.id
+      WHERE legacy.is_active
+        AND lower(legacy.name) = lower(trim(p_payload->>'category'))
+        AND mapping.mapping_kind = 'legacy_vehicle'
+    ) THEN
+      RAISE EXCEPTION 'VEHICLE_CATEGORY_NOT_SUPPORTED' USING ERRCODE = '22023';
+    END IF;
     RAISE EXCEPTION 'CATEGORY_NOT_FOUND' USING ERRCODE = '22023';
   ELSIF v_category_match_count > 1 THEN
     RAISE EXCEPTION 'CATEGORY_AMBIGUOUS' USING ERRCODE = '22023';
   END IF;
 
-  SELECT c.id,
-         CASE
-           WHEN m.legacy_category_id IS NOT NULL THEN m.target_main_category_id
-           ELSE coalesce(c.parent_id, c.id)
-         END,
-         m.mapping_kind
-    INTO v_category_id, v_root_category_id, v_mapping_kind
+  SELECT c.id, coalesce(c.parent_id, c.id)
+    INTO v_category_id, v_root_category_id
   FROM public.categories c
-  LEFT JOIN public.category_legacy_mappings m
-    ON m.legacy_category_id = c.id
+  LEFT JOIN public.categories root ON root.id = c.parent_id
   WHERE c.is_active AND lower(c.name) = lower(trim(p_payload->>'category'))
+    AND (
+      (c.parent_id IS NULL AND c.slug LIKE 'catalog-%')
+      OR (c.parent_id IS NOT NULL AND root.parent_id IS NULL
+        AND root.is_active = true AND root.slug LIKE 'catalog-%')
+    )
   LIMIT 1;
-  IF v_mapping_kind = 'legacy_vehicle' OR v_root_category_id IS NULL THEN
-    RAISE EXCEPTION 'VEHICLE_CATEGORY_NOT_SUPPORTED' USING ERRCODE = '22023';
+
+  IF v_category_id IS NULL OR v_root_category_id IS NULL THEN
+    RAISE EXCEPTION 'CATEGORY_MAPPING_INVALID' USING ERRCODE = '22023';
   END IF;
 
   SELECT c.slug INTO v_root_slug
