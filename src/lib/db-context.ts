@@ -17,7 +17,7 @@ async function getRequestAuthContext() {
     // The database runtime is a shared isolate pool; close() is intentionally
     // a no-op for a healthy shared pool. Keep the hook for failed runtimes and
     // future adapters that own request-scoped resources.
-    await authRuntime.close();
+    await authRuntime.close().catch(() => undefined);
     throw error;
   }
 }
