@@ -123,7 +123,12 @@ export async function POST(request: Request) {
       if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role)))
         throw new Error("FORBIDDEN");
 
-      const categories = await tx`select name, slug from public.categories where is_active=true`;
+      const categories = await tx`
+        select c.name, c.slug, c.parent_id, root.slug as root_slug, root.is_active as root_is_active
+        from public.categories c
+        left join public.categories root on root.id = c.parent_id
+        where c.is_active = true
+      `;
       const vehicleCategorySlugs = new Set([
         "mobil", "motor", "mobil-sedan", "mobil-suv", "mobil-mpv", "mobil-hatchback",
         "mobil-coupe", "mobil-wagon", "mobil-pickup", "motor-matic", "motor-bebek",
@@ -140,12 +145,18 @@ export async function POST(request: Request) {
           const matches = categories.filter((category) =>
             String(category.name).trim().toLowerCase() === d.category.toLowerCase()
           );
-          if (matches.length === 0) {
-            row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
-          } else if (matches.length > 1) {
+          const catalogMatches = matches.filter((category) => {
+            if (category.parent_id == null) return String(category.slug).startsWith("catalog-");
+            return String(category.root_slug ?? "").startsWith("catalog-") && category.root_is_active === true;
+          });
+          if (catalogMatches.length === 0) {
+            if (matches.some((category) => vehicleCategorySlugs.has(String(category.slug)))) {
+              row.issues.push({ field: "category", message: "Kategori kendaraan harus dibuat melalui alur listing kendaraan, bukan impor CSV produk umum." });
+            } else {
+              row.issues.push({ field: "category", message: "Pilih kategori aktif dari katalog produk EXGARASI." });
+            }
+          } else if (catalogMatches.length > 1) {
             row.issues.push({ field: "category", message: "Nama kategori tidak unik. Hubungi Admin untuk memperbaikinya." });
-          } else if (vehicleCategorySlugs.has(String(matches[0].slug))) {
-            row.issues.push({ field: "category", message: "Kategori kendaraan harus dibuat melalui alur listing kendaraan, bukan impor CSV produk umum." });
           }
         }
         if (d.brand && !brandNames.has(d.brand.toLowerCase()))
