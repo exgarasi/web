@@ -21,7 +21,7 @@ export default async function AdminCatalogPage() {
 
   const categories = await withAuthenticatedDb(async (tx) => tx`
     select id, name from public.categories
-    where is_active = true and vertical = 'automotive'
+    where is_active = true
     order by sort_order, name
   `);
 
