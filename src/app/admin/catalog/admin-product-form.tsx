@@ -57,20 +57,13 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
 
       const form = new FormData();
       form.append("listingId", listingId);
+      Array.from(images).forEach(file => form.append("images", file));
       const uploaded = await fetch("/api/seller/listings/" + listingId + "/images", {
         method: "POST",
         body: form,
       });
       const uploadPayload = await uploaded.json().catch(() => null);
       if (!uploaded.ok) throw new Error(uploadPayload?.error || "Foto gagal diunggah. Draft tersimpan; coba unggah kembali.");
-
-      Array.from(images).forEach(file => form.append("images", file));
-      const uploaded = await fetch(`/api/seller/listings/${payload.listing.listing_id}/images`, {
-        method: "POST",
-        body: form,
-      });
-      const uploadPayload = await uploaded.json().catch(() => null);
-      if (!uploaded.ok) throw new Error(uploadPayload?.error || "Foto gagal diunggah. Produk tersimpan sebagai draft.");
 
       const reviewed = await fetch("/api/admin/catalog/" + listingId + "/moderation", {
         method: "PATCH",
