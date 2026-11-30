@@ -18,7 +18,8 @@ AS $$
   );
 $$;
 
-GRANT EXECUTE ON FUNCTION public.app_is_order_buyer(uuid) TO public;
+REVOKE ALL ON FUNCTION public.app_is_order_buyer(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.app_is_order_buyer(uuid) TO exgarasi_app;
 
 DROP POLICY IF EXISTS sub_orders_store_buyer_admin ON public.sub_orders;
 
