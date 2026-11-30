@@ -40,6 +40,7 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
   const isCurrent = (key: string) => {
     if (key === "marketplace") return pathname === "/catalog" || pathname.startsWith("/catalog/");
     if (key === "cart") return pathname === "/cart" || pathname.startsWith("/cart/");
+    if (key === "orders") return pathname === "/orders" || pathname.startsWith("/orders/");
     if (key === "account") return pathname === "/account" || pathname.startsWith("/account/");
     if (key === "seller") return pathname === "/seller" || pathname.startsWith("/seller/");
     if (key === "admin") return pathname === "/admin" || pathname.startsWith("/admin/");
