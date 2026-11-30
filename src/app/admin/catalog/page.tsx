@@ -21,23 +21,17 @@ export default async function AdminCatalogPage() {
   const { user, roles } = access;
 
   const categories = await withAuthenticatedDb(async (tx) => tx`
-    select c.id, c.name from public.categories c
+    select c.id, c.name, c.slug, c.parent_id,
+      case when c.parent_id is null then c.slug else root.slug end as root_slug
+    from public.categories c
+    left join public.categories root on root.id = c.parent_id
     where c.is_active = true
       and (
-        c.slug = any(array[
-          'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
-          'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
-        ]::text[])
-        or c.parent_id in (
-          select id from public.categories
-          where parent_id is null and is_active = true
-            and slug = any(array[
-              'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
-              'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
-            ]::text[])
-        )
+        (c.parent_id is null and c.slug like 'catalog-%')
+        or (c.parent_id is not null and root.parent_id is null
+          and root.is_active = true and root.slug like 'catalog-%')
       )
-    order by c.sort_order, c.name
+    order by coalesce(root.sort_order, c.sort_order), c.parent_id nulls first, c.sort_order, c.name
   `);
 
   const products = await withAuthenticatedDb(async (tx) => tx`
@@ -60,7 +54,10 @@ export default async function AdminCatalogPage() {
         </div>
         {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminCategoryManagement /> : null}
         {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminVehicleBrandManagement /> : null}
-        {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminProductForm categories={categories.map((item) => ({ id: String(item.id), name: String(item.name) }))} /> : null}
+        {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminProductForm categories={categories.map((item) => ({
+          id: String(item.id), name: String(item.name), parent_id: item.parent_id ? String(item.parent_id) : null,
+          root_slug: String(item.root_slug),
+        }))} /> : null}
         <div className="mt-7 overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><p className="text-sm font-semibold"><LocaleText id="Daftar listing" en="Listing list" /></p><span className="text-xs text-gray-400">{products.length} <LocaleText id="listing terbaru · maks. 100" en="latest listings · max 100" /></span></div>
           {products.length === 0 ? <div className="px-6 py-16 text-center text-sm text-gray-500"><LocaleText id="Belum ada listing produk." en="No product listings yet." /></div> : (
