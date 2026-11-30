@@ -112,10 +112,22 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     ];
     categories = rootGroups.map((group) => {
       const roots = categoryItems.filter((item) => group.rootSlugs.includes(item.slug));
-      const rootIds = new Set(roots.map((root) => root.id));
       const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
-      const children = categoryItems.filter((item) => (item.parentId !== null && rootIds.has(item.parentId) && !group.extraSlugs?.includes(item.slug)) || group.extraSlugs?.includes(item.slug));
-      return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...children] };
+      const groupRootSlugs = new Set([...group.rootSlugs, ...(group.extraSlugs ?? [])]);
+      const groupRootIds = new Set(categoryItems
+        .filter((item) => groupRootSlugs.has(item.slug))
+        .map((item) => item.id));
+      const children = categoryItems.filter((item) =>
+        item.parentId !== null && groupRootIds.has(item.parentId)
+        && !group.rootSlugs.includes(item.slug)
+      );
+      const legacyGroups = categoryItems
+        .filter((item) => group.extraSlugs?.includes(item.slug))
+        .map((item) => ({ id: item.id, name: item.name, slug: item.slug }));
+      const childIds = new Set(children.map((item) => item.id));
+      const visibleChildren = [...legacyGroups, ...children.filter((item) => !legacyGroups.some((legacy) => legacy.id === item.id))]
+        .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index);
+      return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...visibleChildren] };
     });
   } catch (error) {
     catalogUnavailable = true;
