@@ -9,6 +9,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingListingId, setPendingListingId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [sku, setSku] = useState("");
@@ -36,21 +37,33 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       if (!images || images.length < 1 || images.length > 5) {
         throw new Error("Pilih 1–5 foto produk sebelum menyimpan.");
       }
-      const created = await fetch("/api/admin/catalog", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku, title, brand, categoryId, productType, condition,
-          price, stock, description, scale, series, modelYear, color, manufacturerCode,
-        }),
-      });
-      const payload = await created.json().catch(() => null);
-      if (!created.ok || !payload?.listing?.listing_id) {
-        throw new Error(payload?.error || "Produk gagal dibuat.");
+      let listingId = pendingListingId;
+      if (!listingId) {
+        const created = await fetch("/api/admin/catalog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sku, title, brand, categoryId, productType, condition,
+            price, stock, description, scale, series, modelYear, color, manufacturerCode,
+          }),
+        });
+        const payload = await created.json().catch(() => null);
+        if (!created.ok || !payload?.listing?.listing_id) {
+          throw new Error(payload?.error || "Produk gagal dibuat.");
+        }
+        listingId = payload.listing.listing_id as string;
+        setPendingListingId(listingId);
       }
 
       const form = new FormData();
-      form.append("listingId", payload.listing.listing_id);
+      form.append("listingId", listingId);
+      const uploaded = await fetch("/api/seller/listings/" + listingId + "/images", {
+        method: "POST",
+        body: form,
+      });
+      const uploadPayload = await uploaded.json().catch(() => null);
+      if (!uploaded.ok) throw new Error(uploadPayload?.error || "Foto gagal diunggah. Draft tersimpan; coba unggah kembali.");
+
       Array.from(images).forEach(file => form.append("images", file));
       const uploaded = await fetch(`/api/seller/listings/${payload.listing.listing_id}/images`, {
         method: "POST",
@@ -59,7 +72,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       const uploadPayload = await uploaded.json().catch(() => null);
       if (!uploaded.ok) throw new Error(uploadPayload?.error || "Foto gagal diunggah. Produk tersimpan sebagai draft.");
 
-      const reviewed = await fetch(`/api/admin/catalog/${payload.listing.listing_id}/moderation`, {
+      const reviewed = await fetch("/api/admin/catalog/" + listingId + "/moderation", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ decision: "approved", note: "" }),
@@ -68,6 +81,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       if (!reviewed.ok) throw new Error(reviewPayload?.error || "Produk tersimpan, tetapi belum berhasil diterbitkan.");
 
       setSuccess("Produk berhasil disimpan dan diterbitkan di katalog EXGARASI.");
+      setPendingListingId("");
       setSku(""); setTitle(""); setBrand(""); setPrice(""); setStock("1"); setDescription("");
       setSeries(""); setModelYear(""); setColor(""); setManufacturerCode(""); setImages(null);
       const fileInput = document.getElementById("official-product-images") as HTMLInputElement | null;
