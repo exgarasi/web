@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { deletePaymentProofObject, uploadPaymentProof } from "@/lib/payment-proof-storage";
+import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
 
 export const runtime = "nodejs";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_REQUEST_OVERHEAD = 128 * 1024;
 
 function detectImage(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
@@ -69,10 +71,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const form = await request.formData().catch(() => null);
-  const orderId = String(form?.get("orderId") ?? "");
-  const paymentId = String(form?.get("paymentId") ?? "");
-  const file = form?.get("file");
+  let form: FormData;
+  try {
+    form = await readMultipartFormDataWithinLimit(request, MAX_FILE_SIZE + MAX_REQUEST_OVERHEAD);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "REQUEST_BODY_TOO_LARGE";
+    return NextResponse.json(
+      { error: tooLarge ? "Ukuran bukti maksimal 5 MB." : "Format unggahan tidak valid." },
+      { status: tooLarge ? 413 : 400 },
+    );
+  }
+
+  const orderId = String(form.get("orderId") ?? "");
+  const paymentId = String(form.get("paymentId") ?? "");
+  const file = form.get("file");
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(orderId) || !uuid.test(paymentId) || !(file instanceof File)) {
     return NextResponse.json({ error: "Data bukti pembayaran tidak valid." }, { status: 400 });
