@@ -9,6 +9,10 @@ Cloudflare Workers Builds was inspected read-only: the live Worker `exgarasi` tr
 
 The previous PR #38 branch was 115 commits ahead and 2 behind `main`. PR #9 was based on closed, unmerged PR #8, whose base was 293 commits ahead and 15 behind `main`. This branch is newly based on the current Production `main` commit so it avoids inheriting those unrelated histories.
 
+## Dependency baseline
+
+The integration branch pins `@opennextjs/cloudflare` at `1.20.19`; its committed npm lockfile resolves `glob` 14.0.7 and the `glob`-nested `minimatch` 11.0.10. The combined-branch CI `npm audit --audit-level=moderate` gate passed before the lockfile commit; rerun CI against the committed lockfile before review.
+
 ## Observed state
 
 - Supabase managed migration history contains **43 entries**.
