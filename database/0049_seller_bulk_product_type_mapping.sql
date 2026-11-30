@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.seller_bulk_upsert_listing(
 ) RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = ''
 AS $$
 DECLARE
   v_user_id uuid := public.app_current_user_id();
