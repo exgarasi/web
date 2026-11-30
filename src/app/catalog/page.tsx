@@ -48,29 +48,35 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
             or coalesce(b.name, '') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'make','') ilike ${'%' + search + '%'}
             or coalesce(p.attributes->>'model','') ilike ${'%' + search + '%'})
-          and (${category} = '' or c.slug = ${category} or c.parent_id = (select id from public.categories where slug = ${category} limit 1))
+          and (
+            ${category} = ''
+            or c.slug = ${category}
+            or c.parent_id = (select id from public.categories where slug = ${category} limit 1)
+            or (
+              ${category} in ('vehicles','merchandise-apparel','hobby-collectibles','accessories-parts')
+              and exists (
+                select 1 from public.categories selected_root
+                where selected_root.id = coalesce(c.parent_id, c.id)
+                  and selected_root.slug = any(
+                    case ${category}
+                      when 'vehicles' then array['mobil','motor']::text[]
+                      when 'merchandise-apparel' then array['catalog-apparel-lifestyle']::text[]
+                      when 'hobby-collectibles' then array['catalog-diecast','catalog-rc-hobby','hobi-collectible']::text[]
+                      when 'accessories-parts' then array['catalog-spare-parts','catalog-aksesori-otomotif','catalog-lainnya','part-aksesori','handphone-gadget']::text[]
+                      else array[]::text[]
+                    end
+                  )
+              )
+            )
+          )
         order by l.created_at desc
         limit 48
       `,
       db.sql`
-        select id, parent_id, name, slug from public.categories
+        select id, parent_id, name, slug
+        from public.categories
         where is_active = true
-          and (
-            slug = any(array[
-              'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
-              'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
-            ]::text[])
-            or parent_id in (
-              select id from public.categories
-              where parent_id is null and is_active = true
-                and slug = any(array[
-                  'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
-                  'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
-                ]::text[])
-            )
-          )
-        order by sort_order, name
-      `,
+        order by sort_order, name,
     ]);
     products = rows.map((row) => ({
       id: String(row.id),
@@ -94,10 +100,19 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       name: String(row.name),
       slug: String(row.slug),
     }));
-    categories = categoryItems.filter((item) => !item.parentId).map((parent) => ({
-      ...parent,
-      children: categoryItems.filter((child) => child.parentId === parent.id),
-    }));
+    const rootGroups = [
+      { id: "vehicles", parentId: null, name: "Kendaraan", slug: "vehicles", rootSlugs: ["mobil", "motor"] },
+      { id: "merchandise-apparel", parentId: null, name: "Merchandise & Apparel", slug: "merchandise-apparel", rootSlugs: ["catalog-apparel-lifestyle"] },
+      { id: "hobby-collectibles", parentId: null, name: "Hobby & Koleksi", slug: "hobby-collectibles", rootSlugs: ["catalog-diecast", "catalog-rc-hobby", "hobi-collectible"] },
+      { id: "accessories-parts", parentId: null, name: "Aksesori & Part", slug: "accessories-parts", rootSlugs: ["catalog-spare-parts", "catalog-aksesori-otomotif", "catalog-lainnya", "part-aksesori", "handphone-gadget"] },
+    ];
+    categories = rootGroups.map((group) => {
+      const roots = categoryItems.filter((item) => group.rootSlugs.includes(item.slug));
+      const rootIds = new Set(roots.map((root) => root.id));
+      const rootItems = roots.map((root) => ({ id: root.id, name: root.name, slug: root.slug }));
+      const children = categoryItems.filter((item) => item.parentId !== null && rootIds.has(item.parentId));
+      return { id: group.id, parentId: null, name: group.name, slug: group.slug, children: [...rootItems, ...children] };
+    });
   } catch (error) {
     catalogUnavailable = true;
     console.error("EXGARASI catalog query failed", {
