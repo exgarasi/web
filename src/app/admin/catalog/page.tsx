@@ -19,16 +19,7 @@ export default async function AdminCatalogPage() {
 
   const products = await withAuthenticatedDb(async (tx) => {
     return tx`
-      select l.id, l.seller_sku, coalesce(l.title_override,p.title) as title,
-        l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
-        l.status::text as status, p.moderation_status, s.name as store_name,
-        coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
-        (select li.object_key from public.listing_images li where li.listing_id=l.id order by li.sort_order,li.created_at limit 1) as image_key
-      from public.listings l
-      join public.products p on p.id=l.product_id
-      join public.stores s on s.id=l.store_id
-      left join public.inventories i on i.listing_id=l.id
-      order by case when p.moderation_status in ('pending','pending_review') then 0 else 1 end, l.created_at desc limit 100
+      select * from public.app_admin_catalog_queue()
     `;
   });
 
@@ -51,11 +42,11 @@ export default async function AdminCatalogPage() {
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><p className="text-sm font-semibold"><LocaleText id="Daftar listing" en="Listing list" /></p><span className="text-xs text-gray-400">{products.length} <LocaleText id="listing terbaru · maks. 100" en="latest listings · max 100" /></span></div>
           {products.length === 0 ? <div className="px-6 py-16 text-center text-sm text-gray-500"><LocaleText id="Belum ada listing produk." en="No product listings yet." /></div> : (
             <AdminListingModeration listings={products.map((item) => ({
-              id: String(item.id),
+              id: String(item.listing_id),
               title: String(item.title),
               sku: String(item.seller_sku),
               storeName: String(item.store_name),
-              status: String(item.status),
+              status: String(item.listing_status),
               moderationStatus: String(item.moderation_status),
               stock: Number(item.stock ?? 0),
               price: String(item.price_amount),
