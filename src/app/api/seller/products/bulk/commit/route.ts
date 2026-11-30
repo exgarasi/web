@@ -94,6 +94,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Hanya baris yang lolos preview yang dapat disimpan." }, { status: 400 });
     }
 
+    // Authenticate and authorize the seller's active store before any external
+    // image fetch or R2 write. The SQL RPC repeats ownership checks at commit.
+    await withAuthenticatedDb(async (tx, appUserId) => {
+      const memberships = await tx`
+        select s.id, s.status, sm.member_role
+        from public.stores s
+        left join public.store_members sm
+          on sm.store_id = s.id and sm.user_id = ${appUserId}::uuid
+        where s.id = ${storeId}::uuid
+          and (s.owner_user_id = ${appUserId}::uuid or sm.user_id is not null)
+        limit 1
+      `;
+      const store = memberships[0];
+      if (!store) throw new Error("FORBIDDEN");
+      if (store.status !== "active") throw new Error("STORE_NOT_ACTIVE");
+      if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role))) {
+        throw new Error("FORBIDDEN");
+      }
+    });
+
     const results: Array<{ rowNumber: number; listingId?: string; error?: string }> = [];
     for (const row of rows) {
       const data = row.data;
@@ -180,7 +200,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (bucket && uploadedKeys.length) await bucket.delete(uploadedKeys).catch(() => undefined);
     const message = error instanceof Error ? error.message : "Impor produk gagal.";
-    const status = message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : 500;
+    const status = message === "UNAUTHENTICATED" ? 401
+      : message === "FORBIDDEN" ? 403
+      : message === "STORE_NOT_ACTIVE" ? 409 : 500;
     return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat menyimpan impor." : message }, { status });
   }
 }
