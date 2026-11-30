@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { getCatalogProductType } from "@/lib/catalog-product-type";
 
 type Category = { id: string; name: string; parent_id: string | null; root_slug: string };
 
@@ -27,13 +28,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   const [manufacturerCode, setManufacturerCode] = useState("");
   const [images, setImages] = useState<FileList | null>(null);
   const selectedCategory = categories.find((category) => category.id === categoryId);
-  const productTypeByRoot: Record<string, string> = {
-    "catalog-diecast": "diecast",
-    "catalog-spare-parts": "parts",
-    "catalog-aksesori-otomotif": "accessory",
-    "catalog-apparel-lifestyle": "lifestyle",
-  };
-  const productType = selectedCategory ? productTypeByRoot[selectedCategory.root_slug] ?? "other" : "other";
+  const productType = selectedCategory ? getCatalogProductType(selectedCategory.root_slug) : "other";
   const productTypeLabels: Record<string, string> = {
     diecast: "Diecast", parts: "Spare part", accessory: "Aksesori", lifestyle: "Lifestyle", other: "Lainnya",
   };
