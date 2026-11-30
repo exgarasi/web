@@ -32,19 +32,23 @@ export async function uploadPaymentProof(objectKey: string, bytes: Uint8Array, m
     body: uploadBody,
   });
   if (!response.ok) {
-    const detail = await response.text();
-    console.error("[payment-proof] Storage upload failed", response.status, detail.slice(0, 500));
+    // Provider response bodies may contain object keys or internal storage details.
+    console.error("[payment-proof] Storage upload failed", { status: response.status });
     throw new Error("PAYMENT_PROOF_UPLOAD_FAILED");
   }
 }
 
 export async function deletePaymentProofObject(objectKey: string) {
   const { url, key } = getStorageConfig();
-  await fetch(`${url}/storage/v1/object/payment-proofs`, {
+  const response = await fetch(`${url}/storage/v1/object/payment-proofs`, {
     method: "DELETE",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ prefixes: [objectKey] }),
   });
+  if (!response.ok) {
+    console.error("[payment-proof] Storage delete failed", { status: response.status });
+    throw new Error("PAYMENT_PROOF_DELETE_FAILED");
+  }
 }
 
 export async function createPaymentProofSignedUrl(objectKey: string, expiresIn = 300) {
@@ -56,8 +60,7 @@ export async function createPaymentProofSignedUrl(objectKey: string, expiresIn =
     cache: "no-store",
   });
   if (!response.ok) {
-    const detail = await response.text();
-    console.error("[payment-proof] Signed URL creation failed", response.status, detail.slice(0, 500));
+    console.error("[payment-proof] Signed URL creation failed", { status: response.status });
     throw new Error("PAYMENT_PROOF_ACCESS_FAILED");
   }
   const payload = await response.json() as { signedURL?: string };
