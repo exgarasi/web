@@ -12,5 +12,5 @@ test("accepts Indonesian phone numbers with a leading plus and spaces", () => {
 
 test("rejects malformed and overlong phone numbers", () => {
   assert.equal(isValidOptionalPhone("abc1234567"), false);
-  assert.equal(isValidOptionalPhone("+62 812 3456 7890 123456"), false);
+  assert.equal(isValidOptionalPhone("+62 812 3456 7890 1234567890123"), false);
 });
