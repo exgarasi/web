@@ -48,9 +48,9 @@ export function ProductDetail({ product }: { product: Product }) {
   }
 
   const price = formatAmount(product.priceAmount, product.currency);
-  const phoneDigits = (product.sellerPhone ?? "").replace(/\\D/g, "");
+  const phoneDigits = (product.sellerPhone ?? "").replace(/\D/g, "");
   const whatsappNumber = phoneDigits.startsWith("0") ? `62${phoneDigits.slice(1)}` : phoneDigits.startsWith("8") ? `62${phoneDigits}` : phoneDigits;
-  const contactMessage = encodeURIComponent(`${id ? "Halo, saya tertarik dengan listing kendaraan" : "Hello, I am interested in this vehicle listing"}: ${product.title} (${typeof window === "undefined" ? "" : window.location.href})`);
+  const contactMessage = encodeURIComponent(`${id ? "Halo, saya tertarik dengan listing kendaraan" : "Hello, I am interested in this vehicle listing"}: ${product.title} · SKU ${product.sku}`);
   const whatsappHref = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${contactMessage}` : null;
 
   return (
