@@ -12,6 +12,7 @@
 - Latest observed active version: **168**, version ID `8d6faa91-4743-4021-9817-acfa96937055`.
 - Observed latest deployment ID: `3dd9090d-fbfb-4ea2-95e6-844752091e03`.
 - Worker observability and persisted invocation logs are enabled with a 100% head sampling rate.
+- Cloudflare Observability showed **0 active issues** for Worker `exgarasi` at audit time. Usage over the last 7 days showed 15,800 events for `exgarasi`; 20 historical events were attributed to service label `exgarasi-preview` on 2026-11-28. The current Worker script inventory contained only `exgarasi` (no active script named `exgarasi-preview`). This is historical telemetry, not proof of a currently running Preview environment; no logs or cache were deleted.
 - Existing bindings include R2 bucket `exgarasi-media`, public media base `https://media.exgarasi.id`, Hyperdrive `HYPERDRIVE`, email provider secrets (Resend and Brevo), Google OAuth secrets, Auth secret, and a Supabase service-role secret. Secret values were not read.
 - `SUPABASE_SERVICE_ROLE_KEY` is not referenced by the checked-in application source from the prior audit; do not remove it without a separate dependency review.
 
