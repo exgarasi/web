@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Search, SlidersHorizontal } from "lucide-react";
 import { CurrencySwitcher, LanguageSwitcher } from "@/components/locale-provider";
 import { LocaleText } from "@/components/locale-text";
 import { MarketplaceSearchInput } from "@/components/marketplace-search-input";
