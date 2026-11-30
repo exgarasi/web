@@ -15,14 +15,26 @@ set row_security = off
 as $function$
 declare
   listing_row record;
+  actor_id uuid := public.app_current_user_id();
 begin
-  if public.app_current_user_id() is null then
+  if actor_id is null then
     raise exception 'UNAUTHENTICATED';
   end if;
-  if not public.app_is_admin() then
+
+  -- Match the application RBAC permission catalog.moderate. The generic
+  -- app_is_admin() helper intentionally excludes moderators for other RLS
+  -- protected resources, so do not broaden that global helper.
+  if not exists (
+    select 1
+    from public.user_roles ur
+    where ur.user_id = actor_id
+      and ur.role in ('admin', 'super_admin', 'moderator')
+  ) then
     raise exception 'FORBIDDEN';
   end if;
-  if requested_decision not in ('approved', 'rejected')
+
+  if requested_decision is null
+     or requested_decision not in ('approved', 'rejected')
      or coalesce(length(btrim(requested_review_note)), 0) > 1000 then
     raise exception 'INVALID_MODERATION_DECISION';
   end if;
@@ -72,7 +84,7 @@ begin
   insert into public.audit_logs(
     actor_user_id, action, resource_type, resource_id, metadata
   ) values (
-    public.app_current_user_id(),
+    actor_id,
     case when requested_decision = 'approved'
       then 'catalog.listing_approved' else 'catalog.listing_rejected' end,
     'listing',
