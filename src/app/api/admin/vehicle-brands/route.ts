@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       }
       const id = brandRow.id;
       await tx`insert into public.brand_catalog_scopes(brand_id, scope) values (${id}::uuid, 'vehicle') on conflict do nothing`;
-      for (const type of types) await tx`insert into public.brand_vehicle_types(brand_id, vehicle_type) values (${id}::uuid, ${type})`;
+      for (const type of types) await tx`insert into public.brand_vehicle_types(brand_id, vehicle_type) values (${id}::uuid, ${type}) on conflict (brand_id, vehicle_type) do nothing`;
       await tx`insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'vehicle.brand_created', 'brand', ${id}::uuid, jsonb_build_object('vehicle_types', ${types}))`;
       return { ...brandRow, vehicle_types: types };
