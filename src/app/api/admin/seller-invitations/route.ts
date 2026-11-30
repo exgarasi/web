@@ -25,7 +25,7 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
     const result = await withAuthenticatedDb(async (tx) => {
       const roles = await tx`select role from public.user_roles where user_id = public.app_current_user_id() and role in ('admin','super_admin')`;
       if (!roles.length) throw new Error("FORBIDDEN");
-      await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending'`;
+      await tx`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
       const rawToken = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(rawToken).digest("hex");
       const rows = await tx`
@@ -49,6 +49,16 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
       console.error("[seller-invitation] Invitation email delivery failed.", emailError);
       return NextResponse.json({ error: "Undangan belum terkirim. Undangan dibatalkan; periksa konfigurasi Resend/Brevo dan coba lagi." }, { status: 502 });
     }
+
+    // Only retire previous pending invitations after the new invitation email
+    // has been accepted by a provider. A delivery failure must not invalidate
+    // a previously working link.
+    await withAuthenticatedDb(async (tx) => {
+      await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending' and id <> ${result.invitationId}::uuid`;
+    }).catch((error) => {
+      // The new link has been sent; retain it and report the revocation failure.
+      console.error("[seller-invitation] Previous invitation cleanup failed.", error);
+    });
 
     return NextResponse.json({ invitationId: result.invitationId, email, expiresAt: result.expiresAt, acceptUrl: acceptUrl.toString(), delivery: "accepted" }, { status: 201 });
   } catch (error) {
