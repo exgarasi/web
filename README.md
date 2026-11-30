@@ -56,7 +56,7 @@ The read-only audit found 43 Supabase-managed migration entries and 27 rows in `
 GitHub Actions runs validation. Cloudflare Workers Builds auto-builds Production from `main`; Preview builds are disabled.
 
 ## Current implementation scope
-The repository includes the storefront foundation, buyer authentication, seller invitation/verification flows, admin interfaces, cart foundation, and seller bulk CSV listing workflows. Checkout/payment, shipping, refunds, finance settlement, full catalog operations and production hardening remain release work.
+The repository includes the storefront, buyer authentication, seller invitation/verification flows, Admin catalog tools, cart/checkout foundations, category and vehicle listing management, and Seller bulk CSV workflows. Production readiness remains gated by migration-ledger reconciliation, release sequencing, end-to-end verification, and completion of payment, shipping, refund and finance workflows.
 
 See:
 - [Architecture](docs/architecture.md)
