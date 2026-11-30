@@ -18,18 +18,28 @@ export type CatalogProduct = {
   storeName: string;
   stock: number;
   imageUrl?: string | null;
+  attributes?: Record<string, unknown>;
 };
 
 export function CatalogGrid({ products }: { products: CatalogProduct[] }) {
-  const { formatPrice, locale, currency } = useLocale();
+  const { formatAmount, locale } = useLocale();
   const id = locale === "id";
+  const categoryLabel = (name: string | null, type: string) => {
+    const value = (name ?? type).toLowerCase();
+    const labels: Record<string, [string,string]> = {
+      mobil:["Mobil","Cars"], motor:["Motor","Motorcycles"], sepeda:["Sepeda","Bicycles"], skuter:["Skuter","Scooters"],
+      diecast:["Diecast","Diecast"], "suku cadang":["Suku Cadang","Parts"], "aksesori otomotif":["Aksesori Otomotif","Accessories"],
+      "lifestyle otomotif":["Lifestyle Otomotif","Automotive lifestyle"], cars:["Mobil","Cars"], motorcycles:["Motor","Motorcycles"], bicycles:["Sepeda","Bicycles"], scooters:["Skuter","Scooters"],
+    };
+    const pair = labels[value]; return pair ? pair[id ? 0 : 1] : (name ?? type);
+  };
 
   if (products.length === 0) {
     return (
       <div className="mt-6 rounded-[26px] border border-dashed border-[#d9e1e9] bg-white px-6 py-20 text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eaf6ff] text-[#0099ff]"><PackageSearch size={24}/></div>
         <h2 className="mt-5 text-lg font-semibold tracking-tight">{id ? "Belum ada produk yang tersedia" : "No products available yet"}</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#8792a1]">{id ? "Produk yang telah disetujui dan aktif akan tampil di sini. Coba kembali nanti." : "Approved and active listings will appear here. Check back soon."}</p>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#8792a1]">{id ? "Produk yang telah disetujui dan aktif akan tampil di sini. Silakan kembali lagi nanti." : "Approved and active listings will appear here. Please check back later."}</p>
       </div>
     );
   }
@@ -44,11 +54,12 @@ export function CatalogGrid({ products }: { products: CatalogProduct[] }) {
             <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111318] opacity-0 shadow-lg transition group-hover:opacity-100"><ArrowUpRight size={15}/></span>
           </div>
           <div className="p-3.5 sm:p-4">
-            <p className="truncate text-[9px] font-bold uppercase tracking-[.14em] text-[#0099ff]">{product.categoryName ?? product.productType}</p>
+            <p className="truncate text-[9px] font-bold uppercase tracking-[.14em] text-[#0099ff]">{categoryLabel(product.categoryName, product.productType)}</p>
             <p className="mt-2 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#171b22]">{product.title}</p>
-            <p className="mt-1.5 truncate text-[10px] text-[#8a94a3]">{product.brandName ?? product.sku} <span className="px-1 text-[#c7ced6]">/</span> {product.storeName}</p>
+            <p className="mt-1.5 truncate text-[10px] text-[#8a94a3]">{product.productType === "cars" || product.productType === "motorcycles" || product.productType === "bicycles" || product.productType === "scooters" ? [product.attributes?.make, product.attributes?.model, product.attributes?.year].filter(Boolean).join(" · ") : (product.brandName ?? product.sku)} <span className="px-1 text-[#c7ced6]">/</span> {product.storeName}</p>
+            {(product.productType === "cars" || product.productType === "motorcycles" || product.productType === "bicycles" || product.productType === "scooters") && <p className="mt-1 truncate text-[10px] text-[#8a94a3]">{product.attributes?.mileage_km != null ? `${Number(product.attributes.mileage_km).toLocaleString(id ? "id-ID" : "en-US")} km` : ""}{product.attributes?.transmission ? ` · ${String(product.attributes.transmission)}` : ""}{product.attributes?.location_city ? ` · ${String(product.attributes.location_city)}` : ""}</p>}
             <div className="mt-4 flex items-end justify-between gap-2 border-t border-[#eff2f5] pt-3">
-              <p className="text-[13px] font-bold tracking-tight text-[#111318]">{product.currency === "IDR" ? formatPrice(product.priceAmount) : new Intl.NumberFormat(currency === "USD" ? "en-US" : "id-ID", { style: "currency", currency: product.currency, maximumFractionDigits: 0 }).format(product.priceAmount)}</p>
+              <p className="text-[13px] font-bold tracking-tight text-[#111318]">{formatAmount(product.priceAmount, product.currency)}</p>
               <p className="shrink-0 text-[9px] text-[#9aa3af]">{id ? `Stok ${product.stock}` : `Stock ${product.stock}`}</p>
             </div>
           </div>
