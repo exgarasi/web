@@ -49,7 +49,7 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
   function setField(id: string, key: "courier" | "service" | "tracking" | "description", value: string) {
     setForms((current) => ({
       ...current,
-      [id]: { courier: "", service: "", tracking: "", description: "", ...current[id], [key]: value },
+      [id]: { ...(current[id] ?? { courier: "", service: "", tracking: "", description: "" }), [key]: value },
     }));
   }
 
