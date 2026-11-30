@@ -105,8 +105,7 @@ declare
   missing_targets text;
 begin
   select count(*) into actual_count from public.category_legacy_mappings;
-  if actual_count < expected_count then
-    select string_agg(v.slug, ', ' order by v.slug) into missing_slugs
+  select string_agg(v.slug, ', ' order by v.slug) into missing_slugs
     from (values
       ('mobil'),('motor'),('mobil-sedan'),('mobil-suv'),('mobil-mpv'),
       ('mobil-hatchback'),('mobil-coupe'),('mobil-wagon'),('mobil-pickup'),
@@ -125,6 +124,7 @@ begin
       join public.category_legacy_mappings m on m.legacy_category_id = c.id
       where c.slug = v.slug
     );
+  if missing_slugs is not null or actual_count < expected_count then
     raise exception 'CATEGORY_LEGACY_MAPPING_INCOMPLETE: %', coalesce(missing_slugs, 'mapping count mismatch');
   end if;
 
