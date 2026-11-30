@@ -54,7 +54,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       `,
       db.sql`
         select id, parent_id, name, slug from public.categories
-        where is_active = true and vertical = 'automotive'
+        where is_active = true
         order by sort_order, name
       `,
     ]);
