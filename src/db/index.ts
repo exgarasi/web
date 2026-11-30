@@ -2,7 +2,6 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authSchemaTables } from "./auth-schema";
-import { createDatabaseRuntimeCache } from "@/lib/database-runtime-cache";
 
 type RuntimeEnv = {
   HYPERDRIVE?: { connectionString: string };
@@ -54,10 +53,6 @@ async function createDatabase(connectionString: string) {
   }
 }
 
-// One client pool per Worker isolate and Hyperdrive connection string. The
-// cache shares concurrent initialization and clears rejected initializations.
-const getCachedDatabase = createDatabaseRuntimeCache(createDatabase);
-
 export async function getDatabase() {
   const { env } = getCloudflareContext();
   const runtimeEnv = env as unknown as RuntimeEnv;
@@ -67,5 +62,8 @@ export async function getDatabase() {
     throw new Error("Cloudflare HYPERDRIVE binding is missing. Configure it in wrangler.jsonc.");
   }
 
-  return getCachedDatabase(connectionString);
+  // Hyperdrive owns the cross-request connection pool. Keep the Postgres.js
+  // client scoped to this request so Worker sockets are never shared across
+  // concurrent requests or reused after a request lifecycle ends.
+  return createDatabase(connectionString);
 }
