@@ -123,6 +123,7 @@ begin
   end if;
 
   select case
+    when bool_and(so.status = 'completed') then 'completed'::public.order_status
     when bool_and(so.status in ('shipped', 'completed')) then 'shipped'::public.order_status
     when bool_or(so.status in ('shipped', 'completed')) then 'partially_shipped'::public.order_status
     else 'processing'::public.order_status

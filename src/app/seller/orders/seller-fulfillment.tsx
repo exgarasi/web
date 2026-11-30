@@ -56,7 +56,7 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
   }
 
   async function update(order: SellerOrder, nextStatus: string) {
-    const form = forms[order.subOrderId] ?? { courier: "", service: "", tracking: "", description: "" };
+    const form = forms[order.subOrderId] ?? { courier: order.courierCode, service: order.serviceName, tracking: order.trackingNumber, description: "" };
     if (nextStatus === "shipped" && (!form.courier.trim() || !form.tracking.trim() || form.description.trim().length < 3)) {
       setErrors((current) => ({ ...current, [order.subOrderId]: "Lengkapi kurir, nomor resi, dan keterangan pengiriman." }));
       return;
@@ -93,7 +93,7 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
   return <section className="mt-8 space-y-4">
     {orders.map((order) => {
       const next = NEXT[order.status];
-      const form = forms[order.subOrderId] ?? { courier: "", service: "", tracking: "", description: "" };
+      const form = forms[order.subOrderId] ?? { courier: order.courierCode, service: order.serviceName, tracking: order.trackingNumber, description: "" };
       return <article key={order.subOrderId} className="rounded-2xl border border-gray-200 bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -115,23 +115,23 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
           <p className="font-mono text-xs">{order.trackingNumber}</p>
           <p className="mt-1 text-xs text-gray-500">Dikirim: {order.shippedAt ? new Date(order.shippedAt).toLocaleString("id-ID") : "—"}</p>
         </div> : null}
-        {next ? <div className="mt-5 border-t pt-4">
-          {next === "shipped" ? <div className="grid gap-3 sm:grid-cols-2">
+        {next || order.status === "shipped" ? <div className="mt-5 border-t pt-4">
+          {next === "shipped" || order.status === "shipped" ? <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold text-gray-600">Kode kurir
-              <input value={form.courier} onChange={(event) => setField(order.subOrderId, "courier", event.target.value)} maxLength={32} placeholder="jne, jnt, sicepat" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
+              <input value={form.courier} onChange={(event) => setField(order, "courier", event.target.value)} maxLength={32} placeholder="jne, jnt, sicepat" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
             </label>
             <label className="text-xs font-semibold text-gray-600">Layanan
-              <input value={form.service} onChange={(event) => setField(order.subOrderId, "service", event.target.value)} maxLength={80} placeholder="REG / YES / EZ" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
+              <input value={form.service} onChange={(event) => setField(order, "service", event.target.value)} maxLength={80} placeholder="REG / YES / EZ" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
             </label>
             <label className="text-xs font-semibold text-gray-600 sm:col-span-2">Nomor resi
-              <input value={form.tracking} onChange={(event) => setField(order.subOrderId, "tracking", event.target.value)} maxLength={64} placeholder="Masukkan nomor resi" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
+              <input value={form.tracking} onChange={(event) => setField(order, "tracking", event.target.value)} maxLength={64} placeholder="Masukkan nomor resi" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
             </label>
             <label className="text-xs font-semibold text-gray-600 sm:col-span-2">Keterangan tracking
-              <input value={form.description} onChange={(event) => setField(order.subOrderId, "description", event.target.value)} maxLength={500} placeholder="Paket diserahkan kepada kurir" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
+              <input value={form.description} onChange={(event) => setField(order, "description", event.target.value)} maxLength={500} placeholder="Paket diserahkan kepada kurir" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
             </label>
           </div> : <p className="text-xs text-gray-500">{next === "processing" ? "Konfirmasi bahwa pesanan mulai diproses." : "Konfirmasi barang sudah siap dikirim."}</p>}
-          <button type="button" onClick={() => update(order, next)} disabled={busy === order.subOrderId} className="mt-4 rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
-            {busy === order.subOrderId ? "Menyimpan…" : next === "processing" ? "Mulai proses" : next === "ready_to_ship" ? "Tandai siap dikirim" : "Konfirmasi dikirim"}
+          <button type="button" onClick={() => update(order, next ?? "shipped")} disabled={busy === order.subOrderId} className="mt-4 rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+            {busy === order.subOrderId ? "Menyimpan…" : order.status === "shipped" ? "Tambah pembaruan tracking" : next === "processing" ? "Mulai proses" : next === "ready_to_ship" ? "Tandai siap dikirim" : "Konfirmasi dikirim"}
           </button>
         </div> : null}
         {errors[order.subOrderId] ? <p role="alert" className="mt-3 text-xs text-red-700">{errors[order.subOrderId]}</p> : null}
