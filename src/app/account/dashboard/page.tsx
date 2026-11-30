@@ -41,11 +41,12 @@ export default async function BuyerDashboard() {
           </Link>
         </section>
         <section className="mt-6 overflow-hidden rounded-2xl border border-[#e1e7ee] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e8edf2] px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8edf2] px-6 py-5">
             <div>
               <h2 className="font-bold text-[#202733]">Riwayat pesanan</h2>
               <p className="mt-1 text-xs text-[#7b8794]">Pantau pesanan yang Anda buat di EXGARASI.</p>
             </div>
+            <Link href="/orders" className="text-xs font-bold text-[#008fe8] hover:underline">Lihat semua pesanan →</Link>
           </div>
           {orders.length === 0 ? (
             <div className="px-6 py-12 text-center">
