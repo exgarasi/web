@@ -160,19 +160,15 @@ BEGIN
     END IF;
   END IF;
 
-  -- An edit with no new image URLs must preserve the existing gallery.
-  -- Replace the gallery only when the seller explicitly supplied new images.
-  IF coalesce(cardinality(p_image_keys), 0) > 0 THEN
-    DELETE FROM public.listing_images WHERE listing_id = p_listing_id;
-    FOREACH v_key IN ARRAY p_image_keys LOOP
-      IF v_index >= 5 OR v_key !~ ('^seller-media/' || p_store_id::text || '/[a-f0-9-]+\\.(jpg|jpeg|png|webp)$') THEN
-        RAISE EXCEPTION 'INVALID_IMAGE_KEY' USING ERRCODE = '22023';
-      END IF;
-      INSERT INTO public.listing_images (listing_id, object_key, sort_order)
-      VALUES (p_listing_id, v_key, v_index);
-      v_index := v_index + 1;
-    END LOOP;
-  END IF;
+  DELETE FROM public.listing_images WHERE listing_id = p_listing_id;
+  FOREACH v_key IN ARRAY coalesce(p_image_keys, ARRAY[]::text[]) LOOP
+    IF v_index >= 5 OR v_key !~ ('^seller-media/' || p_store_id::text || '/[a-f0-9-]+\.(jpg|jpeg|png|webp)$') THEN
+      RAISE EXCEPTION 'INVALID_IMAGE_KEY' USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.listing_images (listing_id, object_key, sort_order)
+    VALUES (p_listing_id, v_key, v_index);
+    v_index := v_index + 1;
+  END LOOP;
 
   RETURN p_listing_id;
 END;
