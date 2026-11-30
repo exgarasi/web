@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       if (!parentId) throw new Error("MAIN_CATEGORY_FIXED");
       const parents = await tx`
         select id from public.categories
-        where id = ${parentId}::uuid and parent_id is null
+        where id = ${parentId}::uuid and parent_id is null and is_active = true
           and slug = any(array[
             'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
             'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
