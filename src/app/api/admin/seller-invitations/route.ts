@@ -25,7 +25,7 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
     const result = await withAuthenticatedDb(async (tx) => {
       const roles = await tx`select role from public.user_roles where user_id = public.app_current_user_id() and role in ('admin','super_admin')`;
       if (!roles.length) throw new Error("FORBIDDEN");
-      await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending'`;
+      await tx`select pg_advisory_xact_lock(hashtextextended(${email}, 0))`;
       const rawToken = randomBytes(32).toString("base64url");
       const tokenHash = createHash("sha256").update(rawToken).digest("hex");
       const rows = await tx`
@@ -40,6 +40,9 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
 
     try {
       await sendSellerInvitationEmail(email, acceptUrl.toString(), result.expiresAt);
+      await withAuthenticatedDb(async (tx) => {
+        await tx`update public.seller_invitations set status='revoked' where lower(email)=${email} and status='pending' and id <> ${result.invitationId}::uuid`;
+      });
     } catch (emailError) {
       await withAuthenticatedDb(async (tx) => {
         await tx`update public.seller_invitations set status='revoked' where id=${result.invitationId}::uuid and status='pending'`;
