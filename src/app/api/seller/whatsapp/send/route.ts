@@ -1,18 +1,10 @@
 import { createHmac, randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
-import { maskWhatsAppPhone } from "@/lib/seller-whatsapp-otp";
+import { maskWhatsAppPhone, normalizeWhatsAppPhone } from "@/lib/seller-whatsapp-otp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function normalizePhone(value: string) {
-  const digits = value.replace(/[^0-9]/g, "");
-  if (/^08[0-9]{8,11}$/.test(digits)) return `+62${digits.slice(1)}`;
-  if (/^628[0-9]{8,11}$/.test(digits)) return `+${digits}`;
-  if (/^8[0-9]{8,11}$/.test(digits)) return `+62${digits}`;
-  return null;
-}
 
 function digest(userId: string, phone: string, code: string, secret: string) {
   return createHmac("sha256", secret).update(`${userId}:${phone}:${code}`).digest("hex");
@@ -33,7 +25,7 @@ export async function POST() {
       const rows = await tx`select id, phone from public.users where id=public.app_current_user_id() limit 1 for update`;
       const user = rows[0];
       if (!user?.phone) throw new Error("PHONE_REQUIRED");
-      const phone = normalizePhone(String(user.phone));
+      const phone = normalizeWhatsAppPhone(String(user.phone));
       if (!phone) throw new Error("INVALID_PHONE");
       const existing = await tx`select phone_e164, sent_at, hourly_window_started_at, hourly_send_count from public.seller_whatsapp_otps where user_id=${user.id}::uuid for update`;
       const previous = existing[0];
