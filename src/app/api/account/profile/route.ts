@@ -35,21 +35,9 @@ export async function PATCH(request: Request) {
 
   try {
     const updated = await withAuthenticatedDb(async (tx) => {
-      const current = await tx`
-        select u.phone, exists(
-          select 1 from public.user_roles ur where ur.user_id=u.id and ur.role='seller'
-        ) as is_seller
-        from public.users u where u.id=public.app_current_user_id() for update
-      `;
-      if (current[0]?.is_seller && String(current[0]?.phone ?? "") !== phone) {
-        throw new Error("SELLER_PHONE_CHANGE_REQUIRES_REVERIFICATION");
-      }
       const rows = await tx`
         update public.users
-        set full_name = ${fullName}, phone = nullif(${phone}, ''),
-            whatsapp_verified_at = case when phone is distinct from nullif(${phone}, '') then null else whatsapp_verified_at end,
-            whatsapp_verified_phone = case when phone is distinct from nullif(${phone}, '') then null else whatsapp_verified_phone end,
-            updated_at = now()
+        set full_name = ${fullName}, phone = nullif(${phone}, ''), updated_at = now()
         where id = public.app_current_user_id()
         returning full_name, email, phone
       `;
@@ -58,9 +46,7 @@ export async function PATCH(request: Request) {
     if (!updated) return NextResponse.json({ error: "Profil tidak ditemukan." }, { status: 404 });
     return NextResponse.json({ profile: updated });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "";
-    const unauthenticated = code === "UNAUTHENTICATED";
-    const sellerPhoneChange = code === "SELLER_PHONE_CHANGE_REQUIRES_REVERIFICATION";
-    return NextResponse.json({ error: unauthenticated ? "Silakan masuk kembali." : sellerPhoneChange ? "Perubahan nomor WhatsApp Seller memerlukan proses verifikasi ulang melalui Admin." : "Gagal menyimpan profil." }, { status: unauthenticated ? 401 : sellerPhoneChange ? 409 : 500 });
+    const unauthenticated = error instanceof Error && error.message === "UNAUTHENTICATED";
+    return NextResponse.json({ error: unauthenticated ? "Silakan masuk kembali." : "Gagal menyimpan profil." }, { status: unauthenticated ? 401 : 500 });
   }
 }
