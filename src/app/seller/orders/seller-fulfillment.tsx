@@ -63,6 +63,33 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
     }));
   }
 
+  async function updateTracking(order: SellerOrder) {
+    const form = forms[order.subOrderId] ?? { courier: order.courierCode, service: order.serviceName, tracking: order.trackingNumber, description: "" };
+    if (form.description.trim().length < 3) {
+      setErrors(current => ({ ...current, [order.subOrderId]: "Keterangan tracking minimal 3 karakter." }));
+      return;
+    }
+    setBusy(order.subOrderId);
+    setErrors(current => ({ ...current, [order.subOrderId]: "" }));
+    setFeedback(current => ({ ...current, [order.subOrderId]: "" }));
+    try {
+      const response = await fetch("/api/seller/orders/tracking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subOrderId: order.subOrderId, description: form.description }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Pembaruan tracking gagal.");
+      setFeedback(current => ({ ...current, [order.subOrderId]: "Pembaruan tracking berhasil ditambahkan." }));
+      setForms(current => ({ ...current, [order.subOrderId]: { ...form, description: "" } }));
+      router.refresh();
+    } catch (error) {
+      setErrors(current => ({ ...current, [order.subOrderId]: error instanceof Error ? error.message : "Pembaruan tracking gagal." }));
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function update(order: SellerOrder, nextStatus: string) {
     const form = forms[order.subOrderId] ?? { courier: order.courierCode, service: order.serviceName, tracking: order.trackingNumber, description: "" };
     if (nextStatus === "shipped" && (!form.courier.trim() || !form.tracking.trim() || form.description.trim().length < 3)) {
@@ -138,9 +165,15 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
               <input value={form.description} onChange={(event) => setField(order, "description", event.target.value)} maxLength={500} placeholder="Paket diserahkan kepada kurir" className="mt-1 h-10 w-full rounded-lg border px-3 text-sm" />
             </label>
           </div> : <p className="text-xs text-gray-500">{next === "processing" ? "Konfirmasi bahwa pesanan mulai diproses." : "Konfirmasi barang sudah siap dikirim."}</p>}
-          <button type="button" onClick={() => update(order, next ?? "shipped")} disabled={busy === order.subOrderId} className="mt-4 rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
-            {busy === order.subOrderId ? "Menyimpan…" : order.status === "shipped" ? "Tambah pembaruan tracking" : next === "processing" ? "Mulai proses" : next === "ready_to_ship" ? "Tandai siap dikirim" : "Konfirmasi dikirim"}
-          </button>
+          {order.status === "shipped" ? (
+            <button type="button" onClick={() => void updateTracking(order)} disabled={busy === order.subOrderId} className="mt-4 rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+              {busy === order.subOrderId ? "Menyimpan…" : "Tambah pembaruan tracking"}
+            </button>
+          ) : (
+            <button type="button" onClick={() => void update(order, next!)} disabled={busy === order.subOrderId} className="mt-4 rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+              {busy === order.subOrderId ? "Menyimpan…" : next === "processing" ? "Mulai proses" : next === "ready_to_ship" ? "Tandai siap dikirim" : "Konfirmasi dikirim"}
+            </button>
+          )}
         </div> : null}
         {errors[order.subOrderId] ? <p role="alert" className="mt-3 text-xs text-red-700">{errors[order.subOrderId]}</p> : null}
         {feedback[order.subOrderId] ? <p role="status" className="mt-3 text-xs text-emerald-700">{feedback[order.subOrderId]}</p> : null}
