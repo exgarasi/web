@@ -79,6 +79,18 @@ export async function POST(request: Request) {
               and sm.user_id = public.app_current_user_id()
               and sm.member_role in ('owner', 'manager', 'catalog')
           )
+          or (
+            s.slug = 'exgarasi-official'
+            and s.store_type = 'official'
+            and exists (
+              select 1
+              from public.users u
+              join public.user_roles r on r.user_id = u.id
+              where u.id = public.app_current_user_id()
+                and u.status = 'active'
+                and r.role in ('admin', 'super_admin')
+            )
+          )
         )
       limit 1
     `);
