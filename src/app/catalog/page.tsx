@@ -55,6 +55,20 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       db.sql`
         select id, parent_id, name, slug from public.categories
         where is_active = true
+          and (
+            slug = any(array[
+              'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+              'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+            ]::text[])
+            or parent_id in (
+              select id from public.categories
+              where parent_id is null and is_active = true
+                and slug = any(array[
+                  'catalog-diecast','catalog-spare-parts','catalog-aksesori-otomotif',
+                  'catalog-rc-hobby','catalog-apparel-lifestyle','catalog-lainnya'
+                ]::text[])
+            )
+          )
         order by sort_order, name
       `,
     ]);
