@@ -68,11 +68,10 @@ const copy = {
 };
 
 const categories = [
-  { no: "01", name: "Cars", nameId: "Mobil", slug: "mobil", desc: "Sedans, SUVs, MPVs and more", descId: "Sedan, SUV, MPV, dan jenis mobil lainnya", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "02", name: "Motorcycles", nameId: "Motor", slug: "motor", desc: "Automatic, sport, trail and more", descId: "Matic, sport, trail, dan jenis motor lainnya", image: "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "03", name: "Phones & Gadgets", nameId: "Handphone & Gadget", slug: "handphone-gadget", desc: "Smartphones, tablets, laptops, and cameras", descId: "Smartphone, tablet, laptop, dan kamera", image: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "04", name: "Hobby & Collectibles", nameId: "Hobi & Collectible", slug: "hobi-collectible", desc: "Diecast, RC, bicycles, and hobby collectibles", descId: "Diecast, RC, sepeda, dan barang koleksi", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
-  { no: "05", name: "Parts & Accessories", nameId: "Part & Aksesori", slug: "part-aksesori", desc: "Replacement parts, upgrades, and accessories", descId: "Suku cadang, peningkatan, dan aksesori kendaraan", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "01", name: "Vehicles", nameId: "Kendaraan", slug: "vehicles", desc: "Cars, motorcycles, bicycles and more", descId: "Mobil, motor, sepeda, dan kendaraan lainnya", image: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "02", name: "Merchandise & Apparel", nameId: "Merchandise & Apparel", slug: "merchandise-apparel", desc: "Apparel, riding gear and lifestyle essentials", descId: "Pakaian, perlengkapan berkendara, dan kebutuhan lifestyle", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "03", name: "Hobby & Collectibles", nameId: "Hobby & Koleksi", slug: "hobby-collectibles", desc: "Diecast, RC, models and hobby collections", descId: "Diecast, RC, model kit, dan koleksi hobi", image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1000&q=85", position: "center" },
+  { no: "04", name: "Accessories & Parts", nameId: "Aksesori & Part", slug: "accessories-parts", desc: "Replacement parts, upgrades and accessories", descId: "Suku cadang, peningkatan, dan aksesori", image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1000&q=85", position: "center" },
 ];
 
 export default function HomePage() {
@@ -149,7 +148,7 @@ export default function HomePage() {
         </div>
         <div className="border-t border-white/10 bg-black/15">
           <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-5 px-5 py-6 sm:px-8 md:grid-cols-5 lg:px-12">
-            {[["01",locale === "id" ? "MOBIL" : "CARS"],["02",locale === "id" ? "MOTOR" : "MOTORCYCLES"],["03",locale === "id" ? "GADGET" : "GADGETS"],["04",locale === "id" ? "HOBI & KOLEKSI" : "HOBBY & COLLECTIBLES"],["05",locale === "id" ? "PART & AKSESORI" : "PARTS & ACCESSORIES"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
+            {[["01",locale === "id" ? "KENDARAAN" : "VEHICLES"],["02",locale === "id" ? "MERCHANDISE" : "MERCHANDISE"],["03",locale === "id" ? "HOBI & KOLEKSI" : "HOBBY & COLLECTIBLES"],["04",locale === "id" ? "AKSESORI & PART" : "ACCESSORIES & PARTS"]].map(([n,label])=><div key={n} className="flex items-center gap-3"><span className="text-[10px] font-bold text-[#4eb7ff]">{n}</span><span className="text-[10px] font-bold tracking-[.2em] text-white/75">{label}</span></div>)}
           </div>
         </div>
       </section>
@@ -159,7 +158,7 @@ export default function HomePage() {
           <div><p className="text-[10px] font-bold tracking-[.25em] text-[#0099ff]">01 / EXPLORE</p><h2 className="mt-4 max-w-[620px] text-4xl font-semibold leading-[1.08] tracking-[-.045em] sm:text-5xl">{t.categories}<span className="text-[#0099ff]">.</span></h2><p className="mt-4 max-w-[500px] text-sm leading-7 text-[#778293]">{t.categorySub}</p></div>
           <Link href="/catalog" className="inline-flex items-center gap-2 self-start rounded-full border border-[#dce2e9] px-5 py-3 text-[11px] font-bold transition hover:border-[#0099ff] hover:text-[#0099ff] md:self-auto">{t.all}<ArrowUpRight size={14}/></Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((item)=><Link key={item.no} href={`/catalog?category=${item.slug}`} className="group relative isolate min-h-[340px] overflow-hidden rounded-[22px] bg-[#131b25] text-white">
             <div aria-hidden="true" className="absolute inset-0 z-0 bg-cover bg-center transition duration-700 group-hover:scale-105" style={{backgroundImage:`url('${item.image}')`,backgroundPosition:item.position}}/>
             <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-[#080d13] via-[#080d13]/55 to-[#080d13]/10"/>
