@@ -7,7 +7,7 @@ const getRequestAuthContext = cache(async () => {
   const authRuntime = await getAuth();
   try {
     const { appUserId } = await resolveAuthenticatedContext({
-      getSession: () => authRuntime.auth.api.getSession({ headers: headers() }),
+      getSession: async () => authRuntime.auth.api.getSession({ headers: await headers() }),
       resolveAppUserId: async (session) => {
         const profiles = await authRuntime.database.sql`select public.app_profile_id_for_auth_user(${session.user.id}) as id`;
         return profiles[0]?.id as string | undefined;
