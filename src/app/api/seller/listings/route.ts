@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const year = Number(body.year);
   const mileage = Number(body.mileageKm);
   const engineCapacity = body.engineCapacityCc === "" || body.engineCapacityCc == null ? null : Number(body.engineCapacityCc);
-  const make = typeof body.make === "string" ? body.make.trim().slice(0, 80) : "";
+  const brandId = typeof body.brandId === "string" ? body.brandId.trim() : "";
   const model = typeof body.model === "string" ? body.model.trim().slice(0, 100) : "";
   const variant = typeof body.variant === "string" ? body.variant.trim().slice(0, 100) : "";
   const transmission = typeof body.transmission === "string" ? body.transmission : "";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   if (!uuid.test(storeId) || !(productType in vehicleTypes)) {
     return NextResponse.json({ error: "Toko atau kategori kendaraan tidak valid." }, { status: 400 });
   }
-  if (title.length < 5 || title.length > 160 || !make || !model) {
+  if (title.length < 5 || title.length > 160 || !brandId || !model) {
     return NextResponse.json({ error: "Judul, merek, dan model wajib diisi." }, { status: 400 });
   }
   if (!["new", "used", "refurbished"].includes(condition)
@@ -67,19 +67,27 @@ export async function POST(request: Request) {
   };
 
   try {
-    const rows = await withAuthenticatedDb((tx) => tx`
+    const rows = await withAuthenticatedDb(async (tx) => {
+      const brandRows = await tx\`select b.name from public.brands b
+        join public.brand_catalog_scopes s on s.brand_id = b.id and s.scope = 'vehicle'
+        join public.brand_vehicle_types t on t.brand_id = b.id and t.vehicle_type = \${productType}
+        where b.id = \${brandId}::uuid limit 1\`;
+      if (!brandRows.length) throw new Error("INVALID_VEHICLE_BRAND");
+      const vehicleMake = String(brandRows[0].name);
+      return tx\`
       select public.create_seller_vehicle_listing(
-        ${storeId}::uuid, ${productType}, ${vehicleTypes[productType as keyof typeof vehicleTypes]},
-        ${title}, ${description}, ${condition}, ${priceAmount}::bigint,
-        ${currency}, ${stock}, ${JSON.stringify(attributes)}::jsonb
+        \${storeId}::uuid, \${productType}, \${vehicleTypes[productType as keyof typeof vehicleTypes]},
+        \${title}, \${description}, \${condition}, \${priceAmount}::bigint,
+        \${currency}, \${stock}, \${JSON.stringify({...attributes, make: vehicleMake, brand_id: brandId})}::jsonb
       ) as listing_id
-    `);
+    \`;
+    });
     return NextResponse.json({ listingId: rows[0]?.listing_id, status: "draft", moderationStatus: "pending" }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal menyimpan listing.";
     const status = message === "UNAUTHENTICATED" ? 401
       : ["SELLER_ROLE_REQUIRED", "ACTIVE_STORE_ACCESS_REQUIRED"].includes(message) ? 403
-      : ["CATEGORY_NOT_FOUND", "INVALID_VEHICLE_TYPE", "INVALID_CONDITION", "INVALID_PRICE_OR_STOCK", "INVALID_TITLE", "INVALID_ATTRIBUTES"].includes(message) ? 400
+      : ["CATEGORY_NOT_FOUND", "INVALID_VEHICLE_TYPE", "INVALID_CONDITION", "INVALID_PRICE_OR_STOCK", "INVALID_TITLE", "INVALID_ATTRIBUTES", "INVALID_VEHICLE_BRAND"].includes(message) ? 400
       : 500;
     return NextResponse.json({ error: publicErrorMessage(error, "Gagal menyimpan listing.", {
       UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
@@ -91,6 +99,7 @@ export async function POST(request: Request) {
       INVALID_PRICE_OR_STOCK: "Harga atau stok tidak valid.",
       INVALID_TITLE: "Judul listing tidak valid.",
       INVALID_ATTRIBUTES: "Spesifikasi kendaraan tidak valid.",
+      INVALID_VEHICLE_BRAND: "Brand tidak terdaftar untuk jenis kendaraan yang dipilih.",
     }) }, { status });
   }
 }
