@@ -160,26 +160,27 @@ export async function DELETE(request: Request) {
   if (!body || typeof body.id !== "string" || !uuid.test(body.id)) {
     return NextResponse.json({ error: "ID kategori tidak valid." }, { status: 400 });
   }
+  const categoryId = body.id;
   try {
     await withAuthenticatedDb(async (tx, userId) => {
       const rows = await tx`
         select id, parent_id, name, slug, vertical, sort_order, is_active
-        from public.categories where id = ${body.id}::uuid for update
+        from public.categories where id = ${categoryId}::uuid for update
       `;
       if (!rows.length) throw new Error("CATEGORY_NOT_FOUND");
       if (rows[0].parent_id === null) throw new Error("MAIN_CATEGORY_FIXED");
       const refs = await tx`
         select
-          (select count(*)::int from public.products where category_id = ${body.id}::uuid) as products,
-          (select count(*)::int from public.categories where parent_id = ${body.id}::uuid) as children,
-          (select count(*)::int from public.commission_rules where category_id = ${body.id}::uuid) as commission_rules
+          (select count(*)::int from public.products where category_id = ${categoryId}::uuid) as products,
+          (select count(*)::int from public.categories where parent_id = ${categoryId}::uuid) as children,
+          (select count(*)::int from public.commission_rules where category_id = ${categoryId}::uuid) as commission_rules
       `;
       if (Number(refs[0].products) > 0 || Number(refs[0].children) > 0
         || Number(refs[0].commission_rules) > 0) throw new Error("CATEGORY_IN_USE");
-      await tx`delete from public.categories where id = ${body.id}::uuid`;
+      await tx`delete from public.categories where id = ${categoryId}::uuid`;
       await tx`
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
-        values (${userId}::uuid, 'catalog.category_deleted', 'category', ${body.id}::uuid,
+        values (${userId}::uuid, 'catalog.category_deleted', 'category', ${categoryId}::uuid,
           jsonb_build_object('before', ${JSON.stringify(rows[0])}::jsonb))
       `;
     });
