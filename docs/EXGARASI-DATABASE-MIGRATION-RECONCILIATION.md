@@ -10,8 +10,10 @@
 - Application ledger `public.schema_migrations`: **27** rows.
 - The application ledger records files `0001`–`0015` and `0022`–`0033`; it does not record `0000`, `0016`–`0021`, or `0034`.
 - Managed history includes `0000`, `0016`–`0021`, and `0034`. It also includes descriptive migration names for seller verification, seller documents, and the foreign-key index migration, while the application ledger/source uses numbered filenames for some corresponding work.
-- The canonical PR branch has source files for `0001`–`0015` and `0022`–`0035`; it does not contain source files for `0000` or `0016`–`0021`.
-- Live function `app_review_seller_verification` differs from checked-in migration `0015_secure_seller_verification_review.sql` (verified in the prior schema audit).
+- The canonical PR branch has active migration files for `0001`–`0015` and `0022`–`0035`. Historical source snapshots for `0016`–`0021` have now been recovered from `integration/preview-marketplace` into `database/archive/managed-history/` (archive only; not executable). The `0000_exgarasi_database_roles` source was not found on any checked Git branch.
+- Live function `app_review_seller_verification` differs from checked-in migration `0015_secure_seller_verification_review.sql`: the live definition also requires a document object key before approval and a minimum rejection note.
+- Live functions `app_submit_seller_application` and `seller_bulk_upsert_listing` exist and have `EXECUTE` granted to `exgarasi_app`. The former implements buyer-initiated seller application, which conflicts with the invite-only Partner Seller policy; no caller route exists in the canonical release branch. The latter hardcodes `product_type='diecast'` and directly updates physical stock; it must not be exposed by the unsafe CSV route.
+- Recovered 0016 and 0017 archive files have the same Git blob SHA and identical SQL content; the 0017 file header still labels itself migration 0016. This needs an explicit mapping, not a guess.
 - Migration `0034_category_hierarchy.sql` exists in managed history and source, but is absent from the application ledger. Replaying it is unsafe because it includes upserts that reactivate categories.
 - The custom migration runner has been changed to fail closed when managed history exists or the application ledger references source files missing from the checkout.
 
@@ -22,11 +24,11 @@
 | Database identity | Only `EXGARASI-dev` is exposed; Production Worker Hyperdrive targets it | Owner must confirm this is the intended live database. Do not create another project. |
 | Managed history | 35 version/name records | Export the exact version/name list and retain it as the managed control-plane source. |
 | Application ledger | 27 filename records | Do not insert/delete ledger rows until each managed version is mapped to the exact SQL and live effect. |
-| Missing base source | `0000` absent from branch | Recover original source from trusted repository history/backup and compare with live roles/grants. |
-| Missing intermediate source | `0016`–`0021` absent from branch | Recover exact source and compare with live functions, policies, grants, and constraints. |
+| Missing base source | `0000_exgarasi_database_roles` is absent from all checked Git branches | Recover original source from a trusted backup/export or prior operator archive and compare with live roles/grants. Do not fabricate an original migration. |
+| Intermediate source | `0016`–`0021` recovered from a legacy branch and stored under `database/archive/managed-history/` | Compare exact SQL/checksums with managed version records and live functions. Keep archive-only; do not replay. Resolve the identical 0016/0017 content and the 0018 invite-only conflict. |
 | Descriptive migration names | Managed names differ from numbered application filenames for seller verification/documents/indexes | Record explicit version-to-filename mapping and checksums; do not infer equivalence from names alone. |
 | Category hierarchy | Managed history contains `0034`; app ledger does not | Verify live category tree and migration effects. Never replay `0034` to repair the ledger. |
-| Seller review function | Live definition differs from checked-in `0015` | Decide whether live definition is the intended hardened version; capture and review a forward-only corrective migration if required. |
+| Seller review function | Live definition differs from checked-in `0015`; it has stronger document/rejection-note checks | Preserve the live definition as evidence, decide whether it is the intended hardened version, and capture a forward-only corrective migration only if required. |
 | New fulfillment work | Source migration `0035` authored, not applied | Apply only after all above reconciliation and owner approval. |
 
 ## Safe reconciliation procedure
@@ -35,7 +37,7 @@
 2. Take and verify a database backup/export before any write operation.
 3. Export managed migration version/name records and the application ledger. Preserve immutable copies.
 4. Recover missing SQL source files from trusted commits/backups; do not recreate them from migration names or guess their contents.
-5. Compare each migration’s exact SQL/checksum against live schema objects: tables, columns, constraints, indexes, enum values, functions, triggers, RLS policies, grants, and data transformations.
+5. Compare each migration’s exact SQL/checksum against live schema objects: tables, columns, constraints, indexes, enum values, functions, triggers, RLS policies, grants, and data transformations. Include the live `app_submit_seller_application` and `seller_bulk_upsert_listing` functions and their grants in the access review.
 6. Build a signed-off mapping table from managed version → original source file/checksum → observed live effect → application-ledger entry. Resolve every unmatched item before changing either ledger.
 7. Use a forward-only corrective migration for actual schema/function drift. Ledger-only corrections must be separately reviewed and must not execute old DDL.
 8. Validate the reconciliation using read-only catalog queries and repeatable tests. Only then review and apply migration `0035` through the approved Supabase migration workflow.
