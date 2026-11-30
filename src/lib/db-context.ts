@@ -14,9 +14,7 @@ async function getRequestAuthContext() {
     });
     return { database: authRuntime.database, appUserId };
   } catch (error) {
-    // The database runtime is a shared isolate pool; close() is intentionally
-    // a no-op for a healthy shared pool. Keep the hook for failed runtimes and
-    // future adapters that own request-scoped resources.
+    // Release the request-scoped client when session or profile lookup fails.
     await authRuntime.close().catch(() => undefined);
     throw error;
   }
@@ -33,6 +31,6 @@ export async function withAuthenticatedDb<T>(
     }) as T;
   } finally {
     // The client is request-scoped; Hyperdrive retains its own backend pool.
-    await database.close();
+    await database.close().catch(() => undefined);
   }
 }
