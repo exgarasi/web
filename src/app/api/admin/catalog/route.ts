@@ -47,7 +47,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Periksa tipe, kondisi, harga, stok, dan tahun produk." }, { status: 400 });
   }
 
-  const attributes = { scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode };
+  const attributes = productType === "diecast"
+    ? { scale, series, model_year: modelYear, color, manufacturer_code: manufacturerCode }
+    : {};
   try {
     const rows = await withAuthenticatedDb((tx) => tx`
       select * from public.app_admin_create_official_listing(
