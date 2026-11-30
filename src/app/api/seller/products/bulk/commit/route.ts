@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     bucket = (env as unknown as RuntimeEnv).EXGARASI_MEDIA;
     if (!bucket) {
       return NextResponse.json(
-        { error: "Bucket R2 Preview belum terhubung ke Worker. Impor belum diaktifkan." },
+        { error: "Bucket media belum terhubung ke Worker. Impor belum diaktifkan." },
         { status: 503 },
       );
     }
