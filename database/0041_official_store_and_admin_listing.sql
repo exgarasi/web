@@ -71,7 +71,7 @@ begin
     where u.id=actor_id and u.status='active' and r.role in ('admin','super_admin')
   ) then raise exception 'FORBIDDEN'; end if;
 
-  if requested_sku is null or requested_sku !~ '^EXGM-H[0-9][A-Z] 'INVALID_SKU'; end if;
+  if requested_sku is null or requested_sku !~ '^EXGM-H[0-9][A-Z]$' then raise exception 'INVALID_SKU'; end if;
   if requested_title is null or length(btrim(requested_title)) not between 3 and 160 then
     raise exception 'INVALID_TITLE';
   end if;
