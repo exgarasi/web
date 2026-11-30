@@ -13,10 +13,6 @@ type Category = {
   product_count: number;
 };
 
-const ROOT_SLUGS = new Set([
-  "catalog-diecast", "catalog-spare-parts", "catalog-aksesori-otomotif",
-  "catalog-rc-hobby", "catalog-apparel-lifestyle", "catalog-lainnya",
-]);
 const emptyForm = { id: "", name: "", slug: "", parentId: "", sortOrder: "0", isActive: true };
 
 export function AdminCategoryManagement() {
@@ -25,7 +21,7 @@ export function AdminCategoryManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const parents = useMemo(() => categories.filter((item) => !item.parent_id && ROOT_SLUGS.has(item.slug)), [categories]);
+  const parents = useMemo(() => categories.filter((item) => !item.parent_id), [categories]);
 
   async function load() {
     setLoading(true);
@@ -102,7 +98,7 @@ export function AdminCategoryManagement() {
       </div>
       <form onSubmit={save} className="mt-5 grid gap-3 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
         <label className="text-xs font-semibold text-gray-600">Nama kategori<input required minLength={2} maxLength={80} value={form.name} onChange={(e) => setForm((old) => ({ ...old, name: e.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm" /></label>
-        <label className="text-xs font-semibold text-gray-600">Slug<input required value={form.slug} onChange={(e) => setForm((old) => ({ ...old, slug: e.target.value }))} placeholder="contoh: diecast-mobil" className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm" /></label>
+        <label className="text-xs font-semibold text-gray-600">Slug<input required value={form.slug} disabled={Boolean(form.id && !form.parentId)} onChange={(e) => setForm((old) => ({ ...old, slug: e.target.value }))} placeholder={form.parentId ? "contoh: diecast-mobil" : "contoh: catalog-komunitas"} className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm disabled:bg-gray-100 disabled:text-gray-500" /><span className="mt-1 block text-[10px] font-normal text-gray-400">{form.id && !form.parentId ? "Slug utama dikunci untuk menjaga kompatibilitas data." : !form.parentId ? "Slug kategori utama wajib diawali catalog-." : "Slug subkategori."}</span></label>
         <label className="text-xs font-semibold text-gray-600">Kategori induk<select value={form.parentId} onChange={(e) => setForm((old) => ({ ...old, parentId: e.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm"><option value="">Kategori utama</option>{parents.filter((item) => item.id !== form.id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label className="text-xs font-semibold text-gray-600">Urutan<input type="number" min={0} max={10000} required value={form.sortOrder} onChange={(e) => setForm((old) => ({ ...old, sortOrder: e.target.value }))} className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm" /></label>
         {form.id ? <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 sm:col-span-2"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm((old) => ({ ...old, isActive: e.target.checked }))} />Kategori aktif</label> : null}
