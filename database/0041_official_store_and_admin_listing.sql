@@ -134,7 +134,9 @@ begin
   returning id into new_listing_id;
 
   insert into public.inventories(listing_id,physical_stock,reserved_stock)
-  values(new_listing_id,requested_stock,0);
+  values(new_listing_id,requested_stock,0)
+  on conflict (listing_id) do update
+    set physical_stock=excluded.physical_stock, reserved_stock=0, updated_at=now();
 
   insert into public.audit_logs(actor_user_id,action,resource_type,resource_id,metadata)
   values(actor_id,'catalog.official_listing_created','listing',new_listing_id,
