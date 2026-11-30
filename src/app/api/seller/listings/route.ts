@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   }
 
   const attributes = {
-    make, model, year, variant, mileage_km: mileage,
+    model, year, variant, mileage_km: mileage,
     transmission, fuel_type: fuelType, engine_capacity_cc: engineCapacity,
     body_type: bodyType, location_city: locationCity,
     document_status: documentStatus, negotiable,
