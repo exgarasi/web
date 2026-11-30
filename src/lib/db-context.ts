@@ -1,22 +1,23 @@
 import { cache } from "react";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
+import { resolveAuthenticatedContext } from "@/lib/auth-session";
 
 const getRequestAuthContext = cache(async () => {
   const authRuntime = await getAuth();
-  const session = await authRuntime.auth.api.getSession({ headers: await headers() });
-  if (!session) {
-    await authRuntime.close();
-    throw new Error("UNAUTHENTICATED");
-  }
-
-  const database = authRuntime.database;
   try {
-    const profiles = await database.sql`select public.app_profile_id_for_auth_user(${session.user.id}) as id`;
-    const appUserId = profiles[0]?.id as string | undefined;
-    if (!appUserId) throw new Error("APPLICATION_PROFILE_NOT_FOUND");
-    return { database, appUserId };
+    const { appUserId } = await resolveAuthenticatedContext({
+      getSession: async () => authRuntime.auth.api.getSession({ headers: await headers() }),
+      resolveAppUserId: async (session) => {
+        const profiles = await authRuntime.database.sql`select public.app_profile_id_for_auth_user(${session.user.id}) as id`;
+        return profiles[0]?.id as string | undefined;
+      },
+    });
+    return { database: authRuntime.database, appUserId };
   } catch (error) {
+    // The database runtime is a shared isolate pool; close() is intentionally
+    // a no-op for a healthy shared pool. Keep the hook for failed runtimes and
+    // future adapters that own request-scoped resources.
     await authRuntime.close();
     throw error;
   }

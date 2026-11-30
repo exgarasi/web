@@ -2,25 +2,12 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { authSchemaTables } from "./auth-schema";
+import { createDatabaseRuntimeCache } from "@/lib/database-runtime-cache";
 
 type RuntimeEnv = {
   HYPERDRIVE?: { connectionString: string };
   DATABASE_URL?: string;
 };
-
-type DatabaseRuntime = {
-  connectionString: string;
-  promise: Promise<{
-    sql: ReturnType<typeof postgres>;
-    db: ReturnType<typeof drizzle>;
-    close: () => Promise<void>;
-  }>;
-};
-
-// Reuse one Postgres.js client per Worker isolate. Hyperdrive pools origin
-// connections, but constructing a new local client for every request while
-// never ending it leaks local pools and defeats connection reuse.
-let databaseRuntime: DatabaseRuntime | undefined;
 
 async function createDatabase(connectionString: string) {
   const startedAt = Date.now();
@@ -44,6 +31,9 @@ async function createDatabase(connectionString: string) {
       elapsedMs: Date.now() - startedAt,
     });
 
+    // This is an isolate-scoped shared pool. Do not end it after an individual
+    // request: other concurrent requests may be using the same client. The
+    // pool is released when the Worker isolate is retired.
     return {
       sql: client,
       db: drizzle(client, { schema: authSchemaTables }),
@@ -64,6 +54,10 @@ async function createDatabase(connectionString: string) {
   }
 }
 
+// One client pool per Worker isolate and Hyperdrive connection string. The
+// cache shares concurrent initialization and clears rejected initializations.
+const getCachedDatabase = createDatabaseRuntimeCache(createDatabase);
+
 export async function getDatabase() {
   const { env } = getCloudflareContext();
   const runtimeEnv = env as unknown as RuntimeEnv;
@@ -73,13 +67,5 @@ export async function getDatabase() {
     throw new Error("Cloudflare HYPERDRIVE binding is missing. Configure it in wrangler.jsonc.");
   }
 
-  if (!databaseRuntime || databaseRuntime.connectionString !== connectionString) {
-    const promise = createDatabase(connectionString);
-    databaseRuntime = { connectionString, promise };
-    void promise.catch(() => {
-      if (databaseRuntime?.promise === promise) databaseRuntime = undefined;
-    });
-  }
-
-  return databaseRuntime.promise;
+  return getCachedDatabase(connectionString);
 }
