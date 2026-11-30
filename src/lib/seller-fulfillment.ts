@@ -69,6 +69,5 @@ export function isAllowedSellerFulfillmentTransition(
 ): boolean {
   return (current === "awaiting_fulfillment" && next === "processing")
     || (current === "processing" && next === "ready_to_ship")
-    || (current === "ready_to_ship" && next === "shipped")
-    || (current === "shipped" && next === "shipped");
+    || (current === "ready_to_ship" && next === "shipped");
 }
