@@ -1,8 +1,7 @@
 # EXGARASI.ID — Remaining Work Register
 
 **Updated:** 2026-11-30  
-**Canonical integration:** PR #27 — `release/main-consolidated-2026-11-30`  
-**Current source head:** `867bcd9db297f6978381b330f99f7ef892d3ad33`
+**Canonical integration:** PR #27 — `release/main-consolidated-2026-11-30`
 
 This register distinguishes source/build completion from live runtime certification. The canonical branch is source-only until an owner-authorized release procedure is completed.
 
@@ -14,16 +13,17 @@ This register distinguishes source/build completion from live runtime certificat
 - Seller-document and payment-proof storage error handling hardened.
 - Seller CSV validation/preview and store-scoped CSV export; spreadsheet formula-injection protection.
 - Admin RBAC and selected access-policy regression tests.
-- Seller image upload endpoint now caps each image at 8 MB, the batch at 20 MB, validates image signatures, and cleans up uploaded R2 objects if database insertion fails.
-- Custom migration runner now fails closed when Supabase managed migration history exists or the app migration ledger references source files missing from the checkout.
-- CI run #855 passed on the earlier code head: dependency install, lint, typecheck, 23 unit tests, Next.js build, and Cloudflare OpenNext build. The latest commits still require a fresh CI run.
+- Seller image upload endpoint caps each image at 8 MB and each batch at 20 MB, validates image signatures, and cleans up uploaded R2 objects if database insertion fails.
+- Seller inventory adjustment endpoint and dashboard controls added. Access is restricted to store owners, admins, and owner/manager/catalog/fulfillment members; every adjustment uses the existing database function that protects reserved stock and records a stock movement.
+- Custom migration runner fails closed when Supabase managed migration history exists or the application ledger references source files missing from the checkout.
+- CI run #855 passed on an earlier code head: dependency install, lint, typecheck, 23 unit tests, Next.js build, and Cloudflare OpenNext build. Commits made after that run still require a fresh CI result.
 
 ## Incomplete — implementation required
 
 | Workstream | Current state | Completion criteria |
 |---|---|---|
 | Persistent seller CSV import | Preview/export only. PR #9 has a proposed commit route, but it fetches seller-supplied URLs before proving store authorization and has insufficient aggregate/body-size and DNS/IP controls. | Replace external URL fetching with a controlled media-upload/reference flow; authorize store before any media operation; enforce request, row, image-count, per-image and aggregate limits; validate actual image bytes; preserve the existing R2 binding; remove hardcoded `diecast` product type; make row writes and media cleanup consistent; verify SKU uniqueness, moderation and role checks. Add security and failure-path tests before enabling commit. |
-| Seller inventory and order operations | Core listing/checkout/order source exists; full seller-side fulfillment workflow is not certified. | Implement store-scoped stock adjustments with immutable stock movements and safe handling of reserved stock; implement seller sub-order status transitions and shipment/tracking updates with audit trail, authorization, concurrency and idempotency tests. |
+| Seller fulfillment and shipping | Stock adjustments are now available. Seller order status transitions and shipment/tracking writes are not implemented or certified. | Add a forward-only, reviewed database function for valid seller sub-order transitions, role checks, payment-state checks, shipment/tracking creation and audit logging. Test concurrent and invalid transitions before enabling the UI. |
 | Live Auction | Database tables exist, but a complete application bidding flow and policy are not ready. | Implement server-authoritative atomic bids, minimum increment, scheduled/live/ended transitions, 3-minute anti-sniping, single winner, 24-hour winner payment deadline and audit trail. Before LIVE, define deposit amount, losing-bidder release timing/method, winner deposit treatment, forfeiture/non-payment, seller cancellation and admin cancellation rules. |
 | Buyer/Seller/Admin end-to-end tests | CI unit tests pass, but no full browser/API role matrix exists. | Test unauthenticated, buyer, seller-owner, store member, other seller, admin and super-admin across profile, catalog, checkout, proof, verification, review, inventory and order routes. Include IDOR and negative authorization cases. |
 | Database migration reconciliation | Supabase managed history contains 35 entries while `public.schema_migrations` contains 27. Several migration names/files and live function definitions differ from the checked-in source. | Reconcile managed history, app ledger, checked-in migrations, live functions/policies/grants and category state. Produce a reviewed forward-only reconciliation plan. Never replay migrations or edit already-applied migration history blindly. |
