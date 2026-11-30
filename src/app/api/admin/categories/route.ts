@@ -153,43 +153,13 @@ export async function PATCH(request: Request) {
   }
 }
 
-export async function DELETE(request: Request) {
+export async function DELETE() {
   const access = await getAdminAccess("catalog.write");
-  if (!access || !canManage(access.activeRole)) return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
-  const body = await request.json().catch(() => null) as { id?: unknown } | null;
-  if (!body || typeof body.id !== "string" || !uuid.test(body.id)) {
-    return NextResponse.json({ error: "ID kategori tidak valid." }, { status: 400 });
+  if (!access || !canManage(access.activeRole)) {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
-  const categoryId = body.id;
-  try {
-    await withAuthenticatedDb(async (tx, userId) => {
-      const rows = await tx`
-        select id, parent_id, name, slug, vertical, sort_order, is_active
-        from public.categories where id = ${categoryId}::uuid for update
-      `;
-      if (!rows.length) throw new Error("CATEGORY_NOT_FOUND");
-      if (rows[0].parent_id === null) throw new Error("MAIN_CATEGORY_FIXED");
-      const refs = await tx`
-        select
-          (select count(*)::int from public.products where category_id = ${categoryId}::uuid) as products,
-          (select count(*)::int from public.categories where parent_id = ${categoryId}::uuid) as children,
-          (select count(*)::int from public.commission_rules where category_id = ${categoryId}::uuid) as commission_rules
-      `;
-      if (Number(refs[0].products) > 0 || Number(refs[0].children) > 0
-        || Number(refs[0].commission_rules) > 0) throw new Error("CATEGORY_IN_USE");
-      await tx`delete from public.categories where id = ${categoryId}::uuid`;
-      await tx`
-        insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
-        values (${userId}::uuid, 'catalog.category_deleted', 'category', ${categoryId}::uuid,
-          jsonb_build_object('before', ${JSON.stringify(rows[0])}::jsonb))
-      `;
-    });
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message === "CATEGORY_NOT_FOUND") return NextResponse.json({ error: "Kategori tidak ditemukan." }, { status: 404 });
-    if (message === "CATEGORY_IN_USE") return NextResponse.json({ error: "Kategori masih digunakan oleh produk, subkategori, atau aturan komisi. Nonaktifkan kategori jika tidak digunakan lagi." }, { status: 409 });
-    if (message === "MAIN_CATEGORY_FIXED") return NextResponse.json({ error: "Enam kategori utama tidak dapat dihapus." }, { status: 409 });
-    return NextResponse.json({ error: "Kategori gagal dihapus." }, { status: 500 });
-  }
+  return NextResponse.json(
+    { error: "Kategori tidak dihapus permanen. Nonaktifkan kategori agar riwayat produk dan pemetaan lama tetap aman." },
+    { status: 409 },
+  );
 }
