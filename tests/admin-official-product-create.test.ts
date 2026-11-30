@@ -26,7 +26,7 @@ test("official listing validates SKU range, category, product type, condition, p
   assert.match(migration, /requested_price<=0/i);
   assert.match(migration, /requested_stock<0/i);
   assert.match(migration, /insert into public\.inventories/i);
-  assert.match(migration, /on conflict \\(listing_id\\) do update/i);
+  assert.ok(migration.includes("on conflict (listing_id) do update"));
 });
 
 test("admin product endpoint requires catalog.write and validates SKU", () => {
