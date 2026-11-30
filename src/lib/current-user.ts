@@ -1,4 +1,5 @@
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { isUnauthenticatedError } from "@/lib/auth-errors";
 
 export async function getCurrentUser() {
   try {
@@ -13,13 +14,13 @@ export async function getCurrentUser() {
       return rows[0] ?? null;
     });
   } catch (error) {
-    // Only a genuinely missing/expired Better Auth session should be treated
-    // as signed out. Database, profile, and runtime failures must stay visible
-    // as server errors instead of silently redirecting a valid user to login.
-    if (error instanceof Error && error.message === "UNAUTHENTICATED") {
-      return null;
-    }
-
+    if (isUnauthenticatedError(error)) return null;
+    console.error("[auth/current-user] profile resolution failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      code: error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code).slice(0, 64)
+        : undefined,
+    });
     throw error;
   }
 }
