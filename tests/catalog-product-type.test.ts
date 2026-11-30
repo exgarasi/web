@@ -20,6 +20,8 @@ test("maps hobby, other, and future Admin-created roots to other", () => {
 
 test("CSV migration derives product type from mapped catalog roots and rejects vehicle categories", () => {
   assert.match(migration, /public\.category_legacy_mappings/);
+  assert.match(migration, /CATEGORY_MAPPING_TABLE_MISSING/);
+  assert.match(migration, /root\.slug LIKE 'catalog-%'/);
   assert.match(migration, /legacy_vehicle/);
   assert.match(migration, /VEHICLE_CATEGORY_NOT_SUPPORTED/);
   assert.match(migration, /product_type = v_product_type/);
