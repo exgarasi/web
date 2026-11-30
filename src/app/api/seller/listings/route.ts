@@ -68,19 +68,19 @@ export async function POST(request: Request) {
 
   try {
     const rows = await withAuthenticatedDb(async (tx) => {
-      const brandRows = await tx\`select b.name from public.brands b
+      const brandRows = await tx`select b.name from public.brands b
         join public.brand_catalog_scopes s on s.brand_id = b.id and s.scope = 'vehicle'
-        join public.brand_vehicle_types t on t.brand_id = b.id and t.vehicle_type = \${productType}
-        where b.id = \${brandId}::uuid limit 1\`;
+        join public.brand_vehicle_types t on t.brand_id = b.id and t.vehicle_type = ${productType}
+        where b.id = ${brandId}::uuid limit 1`;
       if (!brandRows.length) throw new Error("INVALID_VEHICLE_BRAND");
       const vehicleMake = String(brandRows[0].name);
-      return tx\`
+      return tx`
       select public.create_seller_vehicle_listing(
-        \${storeId}::uuid, \${productType}, \${vehicleTypes[productType as keyof typeof vehicleTypes]},
-        \${title}, \${description}, \${condition}, \${priceAmount}::bigint,
-        \${currency}, \${stock}, \${JSON.stringify({...attributes, make: vehicleMake, brand_id: brandId})}::jsonb
+        ${storeId}::uuid, ${productType}, ${vehicleTypes[productType as keyof typeof vehicleTypes]},
+        ${title}, ${description}, ${condition}, ${priceAmount}::bigint,
+        ${currency}, ${stock}, ${JSON.stringify({...attributes, make: vehicleMake, brand_id: brandId})}::jsonb
       ) as listing_id
-    \`;
+    `;
     });
     return NextResponse.json({ listingId: rows[0]?.listing_id, status: "draft", moderationStatus: "pending" }, { status: 201 });
   } catch (error) {
