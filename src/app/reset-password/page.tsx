@@ -23,7 +23,6 @@ export default function ResetPasswordPage() {
     // URL query parameters are only available in the browser; initialize this page from the reset link.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(value ?? "");
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInvalid(!value || params.get("error") === "INVALID_TOKEN");
   }, []);
 

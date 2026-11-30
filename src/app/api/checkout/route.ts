@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { publicErrorMessage } from "@/lib/public-error";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,7 @@ export async function GET() {
     return NextResponse.json(data);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal memuat checkout.";
-    return NextResponse.json({ error: message }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal memuat checkout.", { UNAUTHENTICATED: "Silakan masuk terlebih dahulu." }) }, { status: message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 }
 

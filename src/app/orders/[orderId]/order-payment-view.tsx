@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
@@ -37,7 +38,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     const payment=payload.order.payment_method;
     const instructionsResponse=await fetch("/api/payments/instructions?method="+payment,{cache:"no-store"});
     if(instructionsResponse.ok)setInstructions(await instructionsResponse.json());
-  },[orderId,router]);
+  },[id,orderId,router]);
 
   useEffect(()=>{void Promise.resolve().then(load).catch(e=>setError(e.message));},[load]);
 
@@ -77,7 +78,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
       :!order.shipping_confirmed_at?<p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">{id?"Jangan melakukan pembayaran dahulu. Admin akan mengonfirmasi ongkos kirim dan total akhir. Tekan perbarui status setelah konfirmasi.":"Please do not pay yet. Admin will confirm shipping and the final total. Refresh the status after confirmation."}</p>
       :<div className="mt-4 space-y-4">
         {instructions?.configured&&instructions.instructions.method==="manual_bank_transfer"&&instructions.instructions.bank?<div className="rounded-xl bg-slate-50 p-4 text-sm"><p>Bank: <strong>{instructions.instructions.bank.name}</strong></p><p className="mt-2">{id?"Atas nama:":"Account name:"} <strong>{instructions.instructions.bank.accountName}</strong></p><p className="mt-2">{id?"Nomor rekening:":"Account number:"} <strong className="select-all">{instructions.instructions.bank.accountNumber}</strong></p></div>
-        :instructions?.configured&&instructions.instructions.method==="manual_qris"&&instructions.instructions.qrisImageUrl?<img src={instructions.instructions.qrisImageUrl} alt="QRIS EXGARASI" className="mx-auto max-h-72 rounded-xl object-contain"/>
+        :instructions?.configured&&instructions.instructions.method==="manual_qris"&&instructions.instructions.qrisImageUrl?<Image src={instructions.instructions.qrisImageUrl} alt="QRIS EXGARASI" width={640} height={640} unoptimized className="mx-auto max-h-72 rounded-xl object-contain"/>
         :<p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{id?"Instruksi pembayaran resmi belum dikonfigurasi. Jangan membayar sebelum instruksi tersedia.":"Official payment instructions are not configured yet. Do not pay until they are available."}</p>}
         {order.proof_status==="rejected"&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{id?"Bukti sebelumnya ditolak.":"Previous proof was rejected."} {order.review_note||(id?"Silakan unggah bukti yang benar.":"Please upload a valid proof.")}</p>}
         <p className="text-xs leading-5 text-[#667085]">{id?"Unggah bukti transfer atau pembayaran QRIS. Format JPG, PNG, WebP, maksimal 5 MB.":"Upload your bank transfer or QRIS receipt. JPG, PNG, or WebP, up to 5 MB."}</p>
