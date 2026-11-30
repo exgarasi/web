@@ -32,7 +32,7 @@ The previous PR #38 branch was 115 commits ahead and 2 behind `main`. PR #9 was 
   - `0042_official_listing_inventory_trigger_fix`
   - `0043_official_listing_inventory_conflict_target`
 - Source migration `0036_revoke_legacy_seller_write_rpcs.sql` exists in the repository but has no matching entry in the observed managed history. Treat it as unverified/unapplied until its effects are compared with live function ACLs and later migrations.
-- Migration `0016` is applied in the managed ledger and its live RPC exists. Its exact original source has been recovered onto this clean main-based integration branch from the CSV-import branch; it remains absent from current `main` until an approved merge. The applied migration must remain immutable.
+- Migrations `0016`, `0017`, and `0021` are represented in the managed ledger; their exact source files have been recovered onto this clean main-based integration branch from the CSV-import branch. They remain absent from current `main` until an approved merge. Their applied contents must remain immutable.
 - Proposed migrations `0044`–`0049` are source-only and are not present in the managed ledger snapshot.
 
 ## Safe reconciliation sequence
