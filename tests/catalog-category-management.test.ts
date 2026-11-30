@@ -7,7 +7,9 @@ const categoryApi = readFileSync(new URL("../src/app/api/admin/categories/route.
 const categoryUi = readFileSync(new URL("../src/app/admin/catalog/category-management.tsx", import.meta.url), "utf8");
 
 test("Buyer category groups include legacy Diecast and future Admin-created catalog roots", () => {
-  assert.match(catalogPage, /rootSlugs: \["catalog-diecast", "catalog-rc-hobby", "diecast", "hobi-collectible"\]/);
+  assert.match(catalogPage, /rootSlugs: \["catalog-diecast", "catalog-rc-hobby"\]/);
+  assert.match(catalogPage, /public\.category_legacy_mappings/);
+  assert.match(catalogPage, /targetMainCategoryId: row\.target_main_category_id/);
   assert.match(catalogPage, /additionalRootSlugs/);
   assert.match(catalogPage, /item\.slug\.startsWith\("catalog-"\)/);
   assert.match(catalogPage, /selected_root\.slug like 'catalog-%'/);
