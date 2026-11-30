@@ -68,6 +68,7 @@ export default async function SellerDashboard() {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/seller/listings" className="inline-flex items-center rounded-full border border-gray-300 bg-white px-5 py-3 text-xs font-bold text-gray-700 hover:border-[#168cf0] hover:text-[#168cf0]">Kelola produk & stok</Link>
         <Link href="/seller/orders" className="inline-flex items-center rounded-full border border-gray-300 bg-white px-5 py-3 text-xs font-bold text-gray-700 hover:border-[#168cf0] hover:text-[#168cf0]">Kelola pesanan & pengiriman</Link>
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
