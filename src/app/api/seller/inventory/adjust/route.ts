@@ -10,7 +10,12 @@ const MAX_ADJUSTMENT = 100_000;
 const ALLOWED_MEMBER_ROLES = new Set(["owner", "manager", "catalog", "fulfillment"]);
 
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);\n  if (Number.isFinite(contentLength) && contentLength > 16 * 1024) {\n    return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });\n  }\n\n  const body = await request.json().catch(() => null) as {
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > 16 * 1024) {
+    return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });
+  }
+
+  const body = await request.json().catch(() => null) as {
     listingId?: unknown;
     quantityDelta?: unknown;
     note?: unknown;
