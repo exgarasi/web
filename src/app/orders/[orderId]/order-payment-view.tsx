@@ -52,7 +52,13 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     if(instructionsResponse.ok)setInstructions(await instructionsResponse.json());
   },[id,orderId,router]);
 
-  useEffect(()=>{void Promise.resolve().then(load).catch(e=>setError(e.message));},[load]);
+  useEffect(()=>{
+    void Promise.resolve().then(load).catch(e=>setError(e.message));
+    const refresh = window.setInterval(() => {
+      void load().catch(e => setError(e instanceof Error ? e.message : "Gagal memperbarui status pesanan."));
+    }, 30_000);
+    return () => window.clearInterval(refresh);
+  },[load]);
 
   async function upload(){
     if(!order||!file)return;
