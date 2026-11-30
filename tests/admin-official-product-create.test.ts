@@ -38,5 +38,5 @@ test("admin catalog exposes product form only to Admin and Super Admin", () => {
   assert.match(page, /AdminProductForm/);
   assert.match(page, /access\.activeRole === "admin" \|\| access\.activeRole === "super_admin"/);
   assert.match(form, /Pilih 1–5 foto produk/);
-  assert.match(form, /applying/);
+  assert.match(form, /pendingListingId/);
 });
