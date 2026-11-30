@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -44,8 +44,20 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run cf:build
+
+  refresh-lockfile:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/category-management-v1'
+    needs: validate
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only
       - name: Commit regenerated package lock on feature branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/category-management-v1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
