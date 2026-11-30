@@ -13,6 +13,10 @@ type Category = {
   product_count: number;
 };
 
+const ROOT_SLUGS = new Set([
+  "catalog-diecast", "catalog-spare-parts", "catalog-aksesori-otomotif",
+  "catalog-rc-hobby", "catalog-apparel-lifestyle", "catalog-lainnya",
+]);
 const emptyForm = { id: "", name: "", slug: "", parentId: "", sortOrder: "0", isActive: true };
 
 export function AdminCategoryManagement() {
@@ -21,7 +25,7 @@ export function AdminCategoryManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const parents = useMemo(() => categories.filter((item) => !item.parent_id), [categories]);
+  const parents = useMemo(() => categories.filter((item) => !item.parent_id && ROOT_SLUGS.has(item.slug)), [categories]);
 
   async function load() {
     setLoading(true);
@@ -129,7 +133,7 @@ export function AdminCategoryManagement() {
             <div key={parent.id} className="rounded-xl border border-gray-200 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><p className="font-semibold">{parent.name} <span className="ml-1 text-xs font-normal text-gray-400">/{parent.slug}</span></p><p className="mt-1 text-xs text-gray-500">{parent.product_count} produk · {parent.is_active ? "Aktif" : "Nonaktif"}</p></div>
-                <div className="flex flex-wrap gap-2"><button type="button" onClick={() => edit(parent)} className="text-xs font-semibold text-sky-700">Edit</button><button type="button" onClick={() => void toggle(parent)} className="text-xs font-semibold text-gray-600">{parent.is_active ? "Nonaktifkan" : "Aktifkan"}</button><button type="button" onClick={() => void remove(parent)} className="text-xs font-semibold text-rose-600">Hapus</button></div>
+                <div className="flex flex-wrap gap-2"><span className="text-[11px] text-gray-400">Kategori utama tetap</span><button type="button" onClick={() => void toggle(parent)} className="text-xs font-semibold text-gray-600">{parent.is_active ? "Nonaktifkan" : "Aktifkan"}</button></div>
               </div>
               <div className="mt-3 space-y-2 border-l-2 border-gray-100 pl-4">
                 {categories.filter((item) => item.parent_id === parent.id).map((child) => (
