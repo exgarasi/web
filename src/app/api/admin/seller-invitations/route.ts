@@ -4,6 +4,7 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { createAdminRoute } from "@/lib/admin-route";
 import { sendSellerInvitationEmail } from "@/lib/auth";
+import { resolveSellerInvitationBaseUrl } from "@/lib/seller-invitation-url";
 
 export const runtime = "nodejs";
 
@@ -14,22 +15,10 @@ export const POST = createAdminRoute("sellers.invite", getAdminAccess, async (re
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return NextResponse.json({ error: "A valid seller email is required." }, { status: 400 });
 
-  const configuredBaseUrl = process.env.APP_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
-  let invitationBaseUrl: URL;
-  try {
-    // If no explicit base URL is configured, derive it only from a trusted EXGARASI host.
-    invitationBaseUrl = new URL(configuredBaseUrl || request.url);
-    const host = invitationBaseUrl.hostname.toLowerCase();
-    const trustedHost = host === "exgarasi.id" || host === "www.exgarasi.id"
-      || host.endsWith(".exgarasi-id.workers.dev") || host === "localhost";
-    const secureTransport = invitationBaseUrl.protocol === "https:" || (host === "localhost" && invitationBaseUrl.protocol === "http:");
-    if (!trustedHost || !secureTransport || invitationBaseUrl.username || invitationBaseUrl.password)
-      throw new Error("Invalid application URL");
-    invitationBaseUrl.pathname = "/";
-    invitationBaseUrl.search = "";
-    invitationBaseUrl.hash = "";
-  } catch {
-    return NextResponse.json({ error: "Application URL is not configured correctly." }, { status: 500 });
+  const invitationBaseUrl = resolveSellerInvitationBaseUrl(request.url);
+  if (!invitationBaseUrl) {
+    console.error("[seller-invitation] Request origin rejected by host allowlist.");
+    return NextResponse.json({ error: "Alamat aplikasi tidak valid untuk membuat undangan." }, { status: 400 });
   }
 
   try {
