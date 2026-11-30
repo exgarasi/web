@@ -88,6 +88,7 @@ export async function PATCH(request: Request) {
   if (!body || typeof body.id !== "string" || !uuid.test(body.id)) {
     return NextResponse.json({ error: "ID kategori tidak valid." }, { status: 400 });
   }
+  const categoryId = body.id;
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const slug = typeof body.slug === "string" ? slugify(body.slug) : "";
   const parentId = body.parentId === null || body.parentId === "" ? null : typeof body.parentId === "string" ? body.parentId : "invalid";
@@ -102,7 +103,7 @@ export async function PATCH(request: Request) {
     const result = await withAuthenticatedDb(async (tx, userId) => {
       const current = await tx`
         select id, parent_id, name, slug, vertical, sort_order, is_active
-        from public.categories where id = ${body.id}::uuid for update
+        from public.categories where id = ${categoryId}::uuid for update
       `;
       if (!current.length) throw new Error("CATEGORY_NOT_FOUND");
       const before = current[0];
@@ -129,12 +130,12 @@ export async function PATCH(request: Request) {
         update public.categories
         set parent_id = ${parentId}::uuid, name = ${name}, slug = ${slug},
             sort_order = ${sortOrder}, is_active = ${isActive}
-        where id = ${body.id}::uuid
+        where id = ${categoryId}::uuid
         returning id, parent_id, name, slug, vertical, sort_order, is_active
       `;
       await tx`
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
-        values (${userId}::uuid, 'catalog.category_updated', 'category', ${body.id}::uuid,
+        values (${userId}::uuid, 'catalog.category_updated', 'category', ${categoryId}::uuid,
           jsonb_build_object('before', ${JSON.stringify(before)}::jsonb,
             'after', ${JSON.stringify(rows[0])}::jsonb))
       `;
