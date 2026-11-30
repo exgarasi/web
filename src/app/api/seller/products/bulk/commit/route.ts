@@ -124,29 +124,158 @@ export async function POST(request: Request) {
       }
 
       let imageKeys: string[] = [];
+      let previousImageKeys: string[] = [];
       try {
+        if (listingId) {
+          const existingRows = await withAuthenticatedDb(async (tx) => tx`
+            select l.id, li.object_key
+            from public.listings l
+            left join public.listing_images li on li.listing_id = l.id
+            where l.id = ${listingId}::uuid and l.store_id = ${storeId}::uuid
+            order by li.sort_order, li.created_at
+          `);
+          if (!existingRows.length) throw new Error("LISTING_NOT_FOUND");
+          previousImageKeys = existingRows
+            .filter((item) => item.object_key != null)
+            .map((item) => String(item.object_key));
+          const safeKey = new RegExp(`^seller-media/${storeId}/[a-f0-9-]+\\.(jpg|jpeg|png|webp)import { NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { withAuthenticatedDb } from "@/lib/db-context";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type CsvData = Record<string, string>;
+type Row = { rowNumber: number; data: CsvData; issues?: unknown[] };
+type MediaBucket = {
+  put(key: string, value: ArrayBuffer, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
+  delete(keys: string[]): Promise<unknown>;
+};
+type RuntimeEnv = { EXGARASI_MEDIA?: MediaBucket };
+
+const IMAGE_FIELDS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MIME_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function isSafePublicHttpsUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || url.username || url.password || !host) return false;
+    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
+    if (host.startsWith("[") || /^(\d{1,3}\.){3}\d{1,3}$/.test(host)) return false;
+    if (/^(0x[0-9a-f]+|0[0-7]+)$/i.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData) {
+  const keys: string[] = [];
+  try {
+    for (const field of IMAGE_FIELDS) {
+      const source = (data[field] ?? "").trim();
+      if (!source) continue;
+      if (!isSafePublicHttpsUrl(source)) throw new Error("INVALID_IMAGE_URL");
+
+      // Do not follow redirects: a public URL must not redirect the Worker to a private host.
+      const response = await fetch(source, { redirect: "manual", signal: AbortSignal.timeout(12_000) });
+      if (response.status >= 300 && response.status < 400) throw new Error("IMAGE_REDIRECT_NOT_ALLOWED");
+      if (!response.ok) throw new Error("IMAGE_FETCH_FAILED");
+
+      const mime = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      const extension = MIME_EXT[mime];
+      if (!extension) throw new Error("UNSUPPORTED_IMAGE_TYPE");
+
+      const declaredLength = Number(response.headers.get("content-length") ?? 0);
+      if (declaredLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength < 1 || bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
+
+      const key = `seller-media/${storeId}/${crypto.randomUUID()}.${extension}`;
+      await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
+      keys.push(key);
+    }
+    return keys;
+  } catch (error) {
+    if (keys.length) await bucket.delete(keys).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function POST(request: Request) {
+  const uploadedKeys: string[] = [];
+  let bucket: MediaBucket | undefined;
+  try {
+    const { env } = getCloudflareContext();
+    bucket = (env as unknown as RuntimeEnv).EXGARASI_MEDIA;
+    if (!bucket) {
+      return NextResponse.json(
+        { error: "Bucket media belum terhubung ke Worker. Impor belum diaktifkan." },
+        { status: 503 },
+      );
+    }
+
+    const body = await request.json() as { storeId?: string; rows?: Row[] };
+    const storeId = body.storeId ?? "";
+    const rows = body.rows ?? [];
+    if (!/^[0-9a-f-]{36}$/i.test(storeId)) {
+      return NextResponse.json({ error: "Toko tidak valid." }, { status: 400 });
+    }
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > 500) {
+      return NextResponse.json({ error: "Impor harus berisi 1–500 baris." }, { status: 400 });
+    }
+    if (rows.some((row) => !row || typeof row.data !== "object" || !row.data || (row.issues?.length ?? 0) > 0)) {
+      return NextResponse.json({ error: "Hanya baris yang lolos preview yang dapat disimpan." }, { status: 400 });
+    }
+
+    // Authenticate and authorize the seller's active store before any external
+    // image fetch or R2 write. The SQL RPC repeats ownership checks at commit.
+    await withAuthenticatedDb(async (tx, appUserId) => {
+      const memberships = await tx`
+        select s.id, s.status, sm.member_role
+        from public.stores s
+        left join public.store_members sm
+          on sm.store_id = s.id and sm.user_id = ${appUserId}::uuid
+        where s.id = ${storeId}::uuid
+          and (s.owner_user_id = ${appUserId}::uuid or sm.user_id is not null)
+        limit 1
+      `;
+      const store = memberships[0];
+      if (!store) throw new Error("FORBIDDEN");
+      if (store.status !== "active") throw new Error("STORE_NOT_ACTIVE");
+      if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role))) {
+        throw new Error("FORBIDDEN");
+      }
+    });
+
+    const results: Array<{ rowNumber: number; listingId?: string; error?: string }> = [];
+    for (const row of rows) {
+      const data = row.data;
+      const listingId = (data.listing_id ?? "").trim() || null;
+      if (listingId && !/^[0-9a-f-]{36}$/i.test(listingId)) {
+        results.push({ rowNumber: row.rowNumber, error: "ID listing tidak valid." });
+        continue;
+      }
+
+);
+          if (previousImageKeys.some((key) => !safeKey.test(key))) {
+            throw new Error("IMAGE_PRESERVATION_UNSUPPORTED");
+          }
+        }
+
         imageKeys = await uploadImages(bucket, storeId, data);
         uploadedKeys.push(...imageKeys);
 
-        // The SQL upsert replaces listing_images. For an edit with no new
-        // image URLs, pass the existing same-store gallery through unchanged.
-        let effectiveImageKeys = imageKeys;
-        if (listingId && imageKeys.length === 0) {
-          const existingKeys = await withAuthenticatedDb(async (tx) => tx`
-            select li.object_key
-            from public.listing_images li
-            join public.listings l on l.id = li.listing_id
-            where li.listing_id = ${listingId}::uuid and l.store_id = ${storeId}::uuid
-            order by li.sort_order, li.created_at
-          `);
-          const keys = existingKeys.map((item) => String(item.object_key));
-          const safeKey = new RegExp(`^seller-media/${storeId}/[a-f0-9-]+\\.(jpg|jpeg|png|webp)$`);
-          if (keys.some((key) => !safeKey.test(key))) {
-            throw new Error("IMAGE_PRESERVATION_UNSUPPORTED");
-          }
-          effectiveImageKeys = keys;
-        }
-
+        // The SQL upsert replaces listing_images. Keep the old gallery when
+        // no new images were supplied; otherwise remove old objects only
+        // after the database commit succeeds.
+        const effectiveImageKeys = imageKeys.length > 0 ? imageKeys : previousImageKeys;
         const id = await withAuthenticatedDb(async (tx) => {
           const result = await tx`
             select public.seller_bulk_upsert_listing(
@@ -158,6 +287,11 @@ export async function POST(request: Request) {
           `;
           return String(result[0].listing_id);
         });
+        if (imageKeys.length > 0 && previousImageKeys.length > 0) {
+          await bucket.delete(previousImageKeys).catch(() => {
+            console.error("[seller-csv] unable to delete replaced image objects", { count: previousImageKeys.length });
+          });
+        }
         results.push({ rowNumber: row.rowNumber, listingId: id });
       } catch (error) {
         if (imageKeys.length) {
