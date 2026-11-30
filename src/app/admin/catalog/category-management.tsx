@@ -41,7 +41,7 @@ export function AdminCategoryManagement() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, []);
 
   function edit(item: Category) {
     setForm({
