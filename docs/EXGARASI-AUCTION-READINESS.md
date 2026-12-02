@@ -57,3 +57,22 @@ Deposit tiers and detailed wallet rules are maintained in [EXGARASI Wallet and L
 - No real customer funds may be collected or moved until PJP/legal/finance approval.
 - Do not treat forfeited deposits as distributable Seller funds or recognized operating revenue without approved accounting treatment.
 - Keep Live auction activation disabled until owner approves the release after evidence-based testing.
+
+
+## Read-only database recheck — 2026-12-02
+
+The connected Supabase database was inspected using SELECT/catalog queries only. No rows or schema were changed.
+
+- `auctions`, `bids`, `auction_deposits`, and `auction_watchlists` exist. The first three currently contain zero rows.
+- No user wallet, wallet balance, or wallet transaction/ledger table was found.
+- Existing `ledger_entries` is store finance ledger: `store_id` is NOT NULL and its references are store/sub-order/payout oriented. It is not a Buyer wallet ledger and must not be repurposed for user balances.
+- `auction_deposits` already has a unique constraint on (`auction_id`, `bidder_user_id`) and an idempotency key. Its status check includes `pending`, `paid`, `locked`, `release_pending`, `released`, `forfeited`, `refunded`, `failed`, and `expired`. This is a useful auction-specific record, but does not provide wallet accounting.
+- `bids` has a unique idempotency key and a foreign key to `auction_deposits`; current RLS policy only permits bidder/admin reads. No bid-placement database routine was found.
+- `auction_deposits` has an owner/admin read policy; no insert/update policy was found in the current RLS policy catalog. No auction, bid, deposit, or wallet routines were found in `public`.
+- Current anti-sniping defaults are 120 seconds and `max_extensions = 10`, with a check constraint requiring `extensions_used <= max_extensions`. This is incompatible with unlimited repeated 180-second extensions unless redesigned.
+- Catalog role grants show `anon` and `authenticated` have table-level privileges on auction tables, but RLS policies currently restrict effective row operations. Do not rely on grants alone: future implementation must explicitly revoke unnecessary direct write privileges and expose only narrowly scoped, server-authorized routines. The existing runtime role `exgarasi_app` has no listed direct grants on these auction tables in the inspected grant view; its intended access path must be designed and verified.
+- `ledger_entries` has Admin insert policy and store/admin read policy; it is not a balanced per-user double-entry wallet. No existing wallet ledger can safely be inferred from it.
+
+### Consequence
+
+Build a separate Buyer wallet ledger and connect auction deposits to atomic ledger operations through restricted server-side database routines. Do not mutate the existing store `ledger_entries` design to fit user wallets. The existing auction schema needs a reviewed forward-only migration for the 180-second repeated anti-sniping rule and removal of the fixed extension cap. Both changes remain blocked until the 43-managed/27-application migration history is reconciled and backup/restore readiness is verified.
