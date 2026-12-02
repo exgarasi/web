@@ -21,7 +21,7 @@
 | GitHub validation | Passed | CI #1363 (PR #40), #1366 (PR #41), #1368 (PR #42), and #1370 (PR #43) passed their configured checks. |
 | Cloudflare Worker build | Passed | Build `e5705255` completed for Production commit `3b67af6`. |
 | Cloudflare deployment | Passed | Deployment `42835c3d`, Worker version `3a8247a2`, active at 100% traffic. |
-| PR #44 / #45 | PR #45 released; PR #44 pending | CI #1373 passed and PR #45 deployed; CI #1372/#1374 passed on earlier PR #44 revisions; latest report revision CI #1375 is running. |
+| PR #44 / #45 | Merged and released | PR #45 CI #1373 passed; PR #44 CI #1376 passed and was merged. Documentation build `efa6066e` succeeded; deployment `38cdaca9` runs Worker version `a3e6af5a` at 100% traffic. |
 | HTTP smoke check | Passed, limited | Browser loaded homepage/catalog; `/api/health/db` returned PostgreSQL connected; unauthenticated seller export returned access error. No login or transaction attempted. |
 
 ## Not run / still required
@@ -34,4 +34,4 @@
 - Live seller image upload was not attempted; no customer media or listing data was changed.
 - Payment proof and seller verification uploads were not exercised against Production; no customer files were uploaded.
 
-CI/build success for PR #40–#43 certifies those code patches and build path only; it does not certify full marketplace functionality or full image pixel decoding.
+CI/build success for PR #40–#45 certifies those code patches and build path only; it does not certify full marketplace functionality or full image pixel decoding. The PR #44 documentation-only deployment did not alter application behavior.
