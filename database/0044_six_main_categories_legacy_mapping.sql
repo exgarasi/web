@@ -140,7 +140,7 @@ end;
 $validation$;
 
 alter table public.category_legacy_mappings enable row level security;
-revoke all on public.category_legacy_mappings from public, anon, authenticated;
+revoke all on public.category_legacy_mappings from public, anon, authenticated, service_role;
 grant select on public.category_legacy_mappings to exgarasi_app;
 drop policy if exists category_legacy_mappings_app_read on public.category_legacy_mappings;
 create policy category_legacy_mappings_app_read
