@@ -68,7 +68,7 @@ export async function POST() {
     } catch (providerError) {
       // A network failure must not leave an undelivered OTP blocking the
       // seller behind the 60-second cooldown.
-      await withAuthenticatedDb((tx) => tx`delete from public.seller_whatsapp_otps where user_id=${result.userId}::uuid`);
+      await withAuthenticatedDb((tx) => tx`update public.seller_whatsapp_otps set otp_hash=repeat('0',64), expires_at=now(), sent_at=now()-interval '61 seconds' where user_id=${result.userId}::uuid`);
       console.error("[seller-whatsapp] provider request failed", {
         error: providerError instanceof Error ? providerError.name : "unknown",
       });
@@ -76,7 +76,7 @@ export async function POST() {
     }
     if (!response.ok) {
       console.error("[seller-whatsapp] provider rejected OTP", { status: response.status });
-      await withAuthenticatedDb((tx) => tx`delete from public.seller_whatsapp_otps where user_id=${result.userId}::uuid`);
+      await withAuthenticatedDb((tx) => tx`update public.seller_whatsapp_otps set otp_hash=repeat('0',64), expires_at=now(), sent_at=now()-interval '61 seconds' where user_id=${result.userId}::uuid`);
       return NextResponse.json({ error: "OTP WhatsApp gagal dikirim. Periksa konfigurasi layanan dan coba lagi." }, { status: 502 });
     }
     return NextResponse.json({ ok: true, expiresInSeconds: 300, maskedPhone: maskWhatsAppPhone(result.phone) });
