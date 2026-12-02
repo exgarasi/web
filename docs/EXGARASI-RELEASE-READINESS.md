@@ -4,7 +4,7 @@
 
 ## Decision
 
-**Partial code release completed; full marketplace is not certified for operation.** PR #40 merged to `main` as `95418b9`; CI and the existing Cloudflare Worker build succeeded, and the active deployment reports 100% traffic. The workspace could not perform a live HTTP health check.
+**Partial code release completed; full marketplace is not certified for operation.** PR #40 (`95418b9`) and PR #41 (`f2ac6da`) merged to `main`; CI and the existing Cloudflare Worker build succeeded, and the active deployment reports 100% traffic. Basic homepage/catalog/database-health and unauthenticated export checks passed.
 
 ## Gates
 
@@ -12,11 +12,11 @@
 |---|---|---|
 | Bounded image upload security patch | Released | Streamed 20 MB cap before multipart parse; PR #40, CI #1363, Worker build/deployment succeeded. |
 | Build dependency audit | Passed for release | CI #1359 passed moderate audit with patched OpenNext/Terser/ws. |
-| Local catalog/CSV changes | Not released | Lint, typecheck, 23 unit tests, Next build and OpenNext build pass locally; require a fresh PR from current `main` and CI. |
+| Catalog availability and read-only Seller CSV export | Released | PR #41 CI #1366 passed lint, typecheck, tests and both builds; live catalog and seller-access guard smoke checks passed. |
 | Database migrations | Blocked | 43 managed entries vs 27 application-ledger rows; recovery evidence unavailable. PR #39 remains draft. |
 | LIVE LELANG | Open | Application routes and atomic bid workflow are absent; policy decisions remain. |
 | Role/transaction/E2E verification | Open | Full access matrix, concurrency and browser journeys not tested. |
-| External services/live health | Not verified | Run safe operational checks via existing Production configuration; no live email/customer transaction. |
+| External services/live health | Partial | Database health endpoint passes. Auth, email, payment, shipping and storage journeys remain unverified; no live email/customer transaction. |
 | Full marketplace release | Not ready | Resolve migration, auction, provider and regression gates before certification. |
 
 ## Remaining actions
