@@ -4,13 +4,13 @@
 
 ## Decision
 
-**Partial code release completed; full marketplace is not certified for operation.** PR #40 (`95418b9`) and PR #41 (`f2ac6da`) merged to `main`; CI and the existing Cloudflare Worker build succeeded, and the active deployment reports 100% traffic. Basic homepage/catalog/database-health and unauthenticated export checks passed.
+**Partial code release completed; full marketplace is not certified for operation.** PR #40–#43 merged to `main`; PR #43 (`f38dd09`) passed CI and the existing Cloudflare Worker build, and its active deployment reports 100% traffic. Basic homepage/catalog/database-health and unauthenticated export checks passed.
 
 ## Gates
 
 | Gate | Status | Evidence / action |
 |---|---|---|
-| Bounded image upload security patch | Released | Streamed 20 MB cap before multipart parse; PR #40, CI #1363, Worker build/deployment succeeded. |
+| Bounded image upload security patch | Released, partial | PR #40 streamed 20 MB body cap; PR #43 enforces 8,000 px per side/16 MP header limits. CI and Worker deploy pass. Full pixel decode/re-encode remains open. |
 | Build dependency audit | Passed for release | CI #1359 passed moderate audit with patched OpenNext/Terser/ws. |
 | Catalog availability and read-only Seller CSV export | Released | PR #41 CI #1366 passed lint, typecheck, tests and both builds; live catalog and seller-access guard smoke checks passed. |
 | Database migrations | Blocked | 43 managed entries vs 27 application-ledger rows; recovery evidence unavailable. PR #39 remains draft. |
@@ -21,9 +21,9 @@
 
 ## Remaining actions
 
-1. Submit local read-only CSV export/catalog availability fixes on a clean branch based on current `main`; merge only after CI passes.
-2. Reconcile migration source, managed history and application ledger; verify backup/restore before proposing any DDL.
-3. Complete non-customer security, authorization and transaction regression coverage.
+1. Reconcile migration source, managed history and application ledger; verify backup/restore before proposing any DDL.
+2. Complete non-customer security, authorization and transaction regression coverage.
+3. Add full image decode/re-encode validation, preserving the current size/dimension limits.
 4. Implement LIVE LELANG after policy/grant inspection and resolution of deposit, cancellation, non-payment and dispute rules.
-5. Perform live HTTP, auth, storage and provider health checks without sending customer email or making real transactions.
+5. Perform live auth, storage and provider health checks without sending customer email or making real transactions.
 
