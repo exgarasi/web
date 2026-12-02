@@ -267,5 +267,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.seller_bulk_upsert_listing(uuid,uuid,jsonb,text[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.seller_bulk_upsert_listing(uuid,uuid,jsonb,text[]) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.seller_bulk_upsert_listing(uuid,uuid,jsonb,text[]) TO exgarasi_app;
