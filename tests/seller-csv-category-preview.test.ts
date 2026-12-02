@@ -50,3 +50,12 @@ test("CSV image uploads verify file signatures against the declared image MIME t
   assert.match(commit, /=== "RIFF"[\s\S]*=== "WEBP"/);
   assert.match(commit, /INVALID_IMAGE_CONTENT/);
 });
+
+test("CSV commit bounds JSON request bodies and aggregate image storage per import", () => {
+  assert.match(commit, /const MAX_COMMIT_BODY_BYTES = 4 \* 1024 \* 1024/);
+  assert.match(commit, /async function readBoundedJson\(request: Request\)/);
+  assert.match(commit, /total > MAX_COMMIT_BODY_BYTES/);
+  assert.match(commit, /const MAX_TOTAL_IMAGE_BYTES = 25 \* 1024 \* 1024/);
+  assert.match(commit, /MAX_TOTAL_IMAGE_BYTES - totalImageBytes/);
+  assert.match(commit, /totalImageBytes \+= uploadedImageBytes/);
+});
