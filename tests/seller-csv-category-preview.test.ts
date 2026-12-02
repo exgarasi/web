@@ -59,3 +59,10 @@ test("CSV commit bounds JSON request bodies and aggregate image storage per impo
   assert.match(commit, /MAX_TOTAL_IMAGE_BYTES - totalImageBytes/);
   assert.match(commit, /totalImageBytes \+= uploadedImageBytes/);
 });
+
+test("CSV image URLs must use an Admin-approved hostname before preview or server fetch", () => {
+  assert.match(preview, /EXGARASI_ALLOWED_IMAGE_HOSTS/);
+  assert.match(commit, /EXGARASI_ALLOWED_IMAGE_HOSTS/);
+  assert.match(preview, /host === allowed \|\| host\.endsWith\("\." \+ allowed\)/);
+  assert.match(commit, /host === allowed \|\| host\.endsWith\("\." \+ allowed\)/);
+});
