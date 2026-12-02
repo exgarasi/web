@@ -31,6 +31,7 @@ export async function GET() {
           or exists (
             select 1 from public.store_members sm
             where sm.store_id=s.id and sm.user_id=${userId}::uuid
+              and sm.member_role in ('owner','manager','catalog')
           )
         order by s.name,l.created_at desc,l.id
       `;
