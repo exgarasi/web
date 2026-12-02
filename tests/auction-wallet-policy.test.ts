@@ -65,3 +65,31 @@ test("winner payment deadline is exactly 24 hours after final close", () => {
   assert.equal(getWinnerPaymentDeadlineEpochMs(endedAt), endedAt + 24 * 60 * 60 * 1_000);
   assert.throws(() => getWinnerPaymentDeadlineEpochMs(-1), RangeError);
 });
+
+
+test("bid validation enforces LIVE, IDR, seller exclusion and minimum increment", async () => {
+  const { validateAuctionBid } = await import("../src/lib/auction-wallet-policy");
+  const base = {
+    auctionStatus: "LIVE" as const,
+    auctionCurrency: "IDR",
+    bidderUserId: "buyer-1",
+    sellerUserId: "seller-1",
+    bidAmount: 1_050_000,
+    currentPrice: 1_000_000,
+    minimumIncrement: 50_000,
+    endsAtEpochMs: 2_000_000,
+    receivedAtEpochMs: 1_900_000,
+  };
+
+  assert.deepEqual(validateAuctionBid(base), { valid: true, minimumNextBid: 1_050_000 });
+  assert.equal(validateAuctionBid({ ...base, auctionStatus: "DRAFT" }).reason, "auction_not_live");
+  assert.equal(validateAuctionBid({ ...base, auctionCurrency: "USD" }).reason, "currency_not_supported");
+  assert.equal(validateAuctionBid({ ...base, bidderUserId: "seller-1" }).reason, "seller_cannot_bid");
+  assert.deepEqual(validateAuctionBid({ ...base, bidAmount: 1_049_999 }), {
+    valid: false,
+    reason: "bid_below_minimum",
+    minimumNextBid: 1_050_000,
+  });
+  assert.equal(validateAuctionBid({ ...base, minimumIncrement: 0 }).reason, "invalid_minimum_increment");
+  assert.equal(validateAuctionBid({ ...base, receivedAtEpochMs: 2_000_000 }).reason, "auction_ended");
+});
