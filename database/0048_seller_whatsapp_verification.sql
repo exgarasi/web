@@ -19,7 +19,7 @@ create table if not exists public.seller_whatsapp_otps (
 );
 
 alter table public.seller_whatsapp_otps enable row level security;
-revoke all on public.seller_whatsapp_otps from public, anon, authenticated;
+revoke all on public.seller_whatsapp_otps from public, anon, authenticated, service_role;
 grant select, insert, update, delete on public.seller_whatsapp_otps to exgarasi_app;
 
 -- The runtime role does not bypass RLS. Each seller can access only their own OTP.
