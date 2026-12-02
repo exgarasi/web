@@ -12,8 +12,8 @@
 | High | Role, ownership and transaction regression coverage is incomplete | Existing tests cover selected admin policies and routes, not complete Buyer/Seller/Admin, cross-store and concurrent transaction behavior. | Add fail-closed authorization and transaction tests with non-customer fixtures. |
 | High | Image upload must reject extreme dimensions before storage | Signature-only checks could accept small compressed files declaring huge dimensions. | PR #43 validates PNG/JPEG/WebP headers and caps each side at 8,000 px and total at 16 MP; CI and Worker deployment succeeded. Full decode/re-encode is still open. |
 | High | Persistent seller CSV import depends on pending migrations | Secure row write, image metadata and related DB functions are not deployed. | Keep write workflow unavailable until migrations are reconciled, reviewed and validated. |
-| High | Seller verification multipart request lacked a body cap | The previous route parsed multipart before enforcing the 10 MB file limit, allowing oversized request bodies to consume memory. | PR #45 adds the streaming body cap and maps malformed/oversized requests to 400/413; CI passed, not released. |
-| Medium | Payment proof and seller document image headers lacked dimension checks | Signature-only detection did not bound declared pixel dimensions. | PR #45 reuses the 8,000 px / 16 MP header checks; CI passed, release pending. |
+| High | Seller verification multipart request lacked a body cap | The previous route parsed multipart before enforcing the 10 MB file limit, allowing oversized request bodies to consume memory. | PR #45 adds the streaming cap and maps malformed/oversized requests to 400/413; CI and Production deployment passed. |
+| Medium | Payment proof and seller document image headers lacked dimension checks | Signature-only detection did not bound declared pixel dimensions. | PR #45 reuses the 8,000 px / 16 MP header checks; CI and Production deployment passed. |
 | Medium | Provider/runtime configuration is not certified | Local builds cannot prove live auth, OAuth, email, payment, shipping, Hyperdrive or R2 behavior. | Run controlled health/provider checks without customer actions. |
 | Medium | Database policy/performance needs workload review | Security and Health Advisors returned no lints; Performance Advisor reported 49 unused-index and 91 multiple-permissive-policy notices. | Inspect actual policies and query workload before policy/index changes; do not auto-drop or rewrite. |
 | Medium | Catalog failure handling is not tested with a simulated DB outage | A DB outage could otherwise appear as a valid empty result. | PR #41 fallback is deployed; add a controlled outage regression test. |
@@ -27,17 +27,16 @@
 - PR #40 enforces a streamed 20 MB request-body cap before multipart parsing; its dependency patches are deployed through the existing Worker.
 - PR #41 adds a read-only CSV export and limits store-member access to owner/manager/catalog roles; unauthenticated live request returned the seller-access error.
 - PR #43 reads image dimensions from PNG/JPEG/WebP headers and rejects images above 8,000 px per side or 16 MP before R2 upload. Header parsing does not decode image pixels.
-- PR #45 extends the header checks to payment proof and seller verification images and bounds seller-document parsing; CI #1373 passed, not deployed.
+- PR #45 extends those header checks to payment proof and seller verification images, and adds a streamed body cap before seller verification multipart parsing. CI #1373 passed and the Worker is deployed at 100% traffic.
 
 ## Validation still required
 
 - Buyer, seller, store member, admin, super-admin and unauthenticated access matrix, including IDOR/cross-store tests.
 - Database grants/RLS inspection, migration history reconciliation, backup verification and restore evidence.
 - Full image decode/re-encode and private media access checks.
-- Release approval for PR #45; verify size rejection without uploading customer files.
+- Verify size rejection on authenticated upload paths without uploading customer files.
 - Live health, email/auth provider and storage checks with no customer email or data changes.
 - Regression coverage for CSV API responses with representative buyer/seller/store-member identities.
 - Auction policy review and atomic concurrency/idempotency tests before activating bidding.
 
 No database policy, customer data, secret or service configuration was changed by this audit. Live HTTP health and authenticated user journeys were not verified from this network.
-

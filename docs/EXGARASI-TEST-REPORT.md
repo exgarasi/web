@@ -1,7 +1,7 @@
 # EXGARASI.ID — Test Report
 
 **Date:** 2026-12-02  
-**Scope:** local working copy, PR #40–#43 release evidence, and pending PR #44/#45. No live customer action was performed.
+**Scope:** local working copy and PR #40–#45 CI/Cloudflare release evidence. No live seller upload or transaction was performed.
 
 ## Local checks
 
@@ -19,9 +19,9 @@
 |---|---|---|
 | `npm audit --audit-level=moderate` | Passed | CI #1359, pinned OpenNext 1.20.19, Terser 5.51.3 and ws 8.23.0. |
 | GitHub validation | Passed | CI #1363 (PR #40), #1366 (PR #41), #1368 (PR #42), and #1370 (PR #43) passed their configured checks. |
-| Cloudflare Worker build | Passed | Existing Production build completed for `f38dd09`. |
-| Cloudflare deployment | Passed | Deployment for `f38dd09` is active at 100% traffic. |
-| PR #44 / #45 | Passed CI, not released | CI #1372 and #1373 passed. PR #44 merge attempt was blocked by approval review; PR #45 remains open. Neither triggered a deployment. |
+| Cloudflare Worker build | Passed | Build `e5705255` completed for Production commit `3b67af6`. |
+| Cloudflare deployment | Passed | Deployment `42835c3d`, Worker version `3a8247a2`, active at 100% traffic. |
+| PR #44 / #45 | PR #45 released; PR #44 pending | CI #1373 passed and PR #45 deployed; CI #1372/#1374 passed on earlier PR #44 revisions; latest report revision CI #1375 is running. |
 | HTTP smoke check | Passed, limited | Browser loaded homepage/catalog; `/api/health/db` returned PostgreSQL connected; unauthenticated seller export returned access error. No login or transaction attempted. |
 
 ## Not run / still required
@@ -32,6 +32,6 @@
 - Auction bidding/settlement tests; no app bid flow is implemented on `main`.
 - Live provider tests. No real email, payment, order, migration or customer data was used.
 - Live seller image upload was not attempted; no customer media or listing data was changed.
+- Payment proof and seller verification uploads were not exercised against Production; no customer files were uploaded.
 
 CI/build success for PR #40–#43 certifies those code patches and build path only; it does not certify full marketplace functionality or full image pixel decoding.
-
