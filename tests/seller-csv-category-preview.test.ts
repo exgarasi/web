@@ -42,3 +42,11 @@ test("CSV image downloads enforce the 5 MB limit while streaming the response bo
   assert.match(commit, /reader\.cancel\(\)/);
   assert.doesNotMatch(commit, /response\.arrayBuffer\(\)/);
 });
+
+test("CSV image uploads verify file signatures against the declared image MIME type", () => {
+  assert.match(commit, /function hasValidImageSignature\(bytes: ArrayBuffer, mime: string\)/);
+  assert.match(commit, /data\[0\] === 0xff && data\[1\] === 0xd8 && data\[2\] === 0xff/);
+  assert.match(commit, /data\[0\] === 0x89[\s\S]*data\[7\] === 0x0a/);
+  assert.match(commit, /=== "RIFF"[\s\S]*=== "WEBP"/);
+  assert.match(commit, /INVALID_IMAGE_CONTENT/);
+});
