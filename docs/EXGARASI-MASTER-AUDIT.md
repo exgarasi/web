@@ -1,69 +1,58 @@
 # EXGARASI.ID — Master Engineering Audit
 
-**Tanggal pemeriksaan:** 2026-12-01
-**Repository:** official EXGARASI application codebase
-**Lingkungan pemeriksaan:** isolated maintenance checkout; release branch not modified
+**Tanggal pemeriksaan:** 2026-12-02  
+**Repository:** `exgarasi/web`  
+**Workspace:** checkout kerja lokal terpisah; perubahan lokal dipertahankan.
 
-## Ringkasan
+## Status terkini
 
-Workspace awal bukan checkout aplikasi marketplace yang dimaksud, sehingga dibiarkan utuh. Pemeriksaan aplikasi dilakukan pada checkout terisolasi dari source rilis. Source menyediakan Next.js, auth, API, buyer/seller/admin flows, katalog, dan checkout. Pekerjaan yang belum tuntas mencakup Live Lelang, role/API regression coverage, dan validasi rilis yang harus dilakukan lewat proses internal.
+PR #40 (`95418b9`) telah di-merge ke `main`; CI, build Worker Production, dan aktivasi deployment 100% trafik terverifikasi lewat GitHub dan Cloudflare. Perubahan yang dirilis mencakup batas body multipart gambar listing dan pembaruan dependensi build. Pemeriksaan HTTP live dari workspace ini tidak berhasil, jadi deployment bukan sertifikasi seluruh alur marketplace.
 
-Audit ini bersifat source-code review dan pemeriksaan build lokal, bukan sertifikasi layanan operasional. Tidak ada database migration, perubahan pelanggan, secrets, cloud resources, email nyata, atau transaksi nyata. Pemilik kemudian mengintegrasikan source melalui proses review; pekerjaan ini tidak melakukan deployment maupun sertifikasi runtime.
+PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, dan sumber riwayat migrasi berbeda: 43 entri managed dibanding 27 baris ledger aplikasi. Bukti backup/restore tidak tersedia melalui alat pemeriksaan yang ada. Tidak ada DDL, perubahan data pelanggan, secret, atau kebijakan RLS yang dilakukan. Bidding LIVE LELANG belum tersedia pada branch `main`.
 
 ## Kondisi repository
 
 | Item | Hasil |
 |---|---|
-| Workspace awal | Bukan checkout aplikasi marketplace; dipertahankan tanpa perubahan source. |
-| Repository kerja | Checkout aplikasi resmi pada branch pemeliharaan terisolasi. |
-| Basis source | Branch rilis terkini saat pekerjaan dimulai. |
-| Kondisi checkout kerja awal | Clean sebelum perubahan. |
-| Riwayat PR | Riwayat perubahan/review repository diperiksa; nomor dan metadata review tidak disalin ke laporan publik ini. |
+| Repository resmi | `exgarasi/web`; branch Production `main`. |
+| Commit Production terverifikasi | `95418b9ec7fee678fc34e3b0e0055b8aefe90b55` (merge PR #40). |
+| Workspace lokal | Branch `codex/exgarasi-master-implementation`; perubahan sebelumnya dipertahankan dan belum semuanya masuk `main`. |
+| Working tree | Memiliki perubahan lokal kode dan laporan; tidak dibuang atau ditimpa. |
+| Production | Worker `exgarasi` membangun dari `main`; build/deployment commit #40 berhasil dan 100% traffic. HTTP health/user journey belum diverifikasi. |
 
-## Daftar pekerjaan menurut prioritas
+## Daftar pekerjaan
 
 | Prioritas | Lokasi | Penyebab dan dampak | Solusi | Pengujian | Status |
 |---|---|---|---|---|---|
-| CRITICAL | `src/app/api/**`, `src/lib/auth.ts` | Beberapa error tak terduga berpotensi menyertakan detail internal pada respons/log. | Petakan error aplikasi yang dikenal; fallback ke pesan generik untuk error lainnya; hilangkan respons provider mentah. | Unit dan API contract tests memastikan detail DB/provider tidak keluar. | Patch lokal; perlu CI/review. |
-| CRITICAL | `src/app/api/auctions/**` dan layanan auction yang belum ada | Belum ada alur bidding aplikasi yang atomik atau tervalidasi server-side. | Implementasikan validasi minimum bid, waktu server, anti-sniping 3 menit berulang, winner, batas bayar 24 jam, order, dan audit. | Bid bersamaan, idempotency, anti-sniping, winner tunggal, deadline, role/ownership. | Belum selesai. |
-| HIGH | `src/app/api/checkout/**`, `src/app/api/payments/**` | Alur inti belum memiliki regression matrix komprehensif untuk konflik stok, retry, total, dan pembayaran. | Tambahkan pengujian transaksi dengan fixture tanpa pembayaran nyata. | Stock contention, checkout retry, amount, payment review dan akses pemilik. | Tertunda. |
-| HIGH | `src/app/api/seller/listings/**`, `src/app/seller/**` | Export kini tersedia sebagai CSV baca-saja; import persisten, manajemen stok, dan pesanan seller belum lengkap. | Tambahkan import aman setelah validasi SKU, izin toko, moderasi, atomicity, dan file handling. | CSV malformed/formula, SKU bentrok, akses lintas toko, kegagalan parsial. | Export lokal selesai; alur tulis tertunda. |
-| HIGH | `src/app/api/**` | Test suite belum membuktikan seluruh matriks akses Buyer, Seller, dan Admin. | Tambahkan role/ownership regression tests. | Unauthenticated, buyer, seller lain, member toko, admin, super-admin; uji IDOR/deny-by-default. | Tertunda. |
-| MEDIUM | Auth, email, OAuth, pembayaran, pengiriman | Source memiliki integrasi, tetapi laporan ini tidak menguji layanan runtime. | Verifikasi lewat proses internal rilis; jangan menyimpan secret di source/laporan. | Provider mock, callback OAuth, reset/verifikasi, host, shipping/payment fixtures. | Belum diuji runtime. |
-| MEDIUM | Build/deployment configuration | Build lokal dapat diverifikasi; runtime service dan deployment tidak diuji. | Validasi konfigurasi rilis menggunakan prosedur resmi. | Next/OpenNext build dan smoke tests tanpa transaksi nyata. | Build lokal lulus; runtime belum tersertifikasi. |
-| MEDIUM | Database policy/performance | Local source review tidak menggantikan evaluasi policy dan query workload menyeluruh. | Tinjau akses serta query plans sebelum perubahan schema/index. | Role matrix dan query plans pada fixture. | Tidak ada perubahan database. |
-| LOW | `eslint.config.mjs` dan route/view code | Baseline memiliki lint warnings dan generated build output mengganggu lint. | Hapus warning dan abaikan artefak generated. | `npm run lint`. | Diperbaiki pada branch kerja. |
+| CRITICAL | Auction API/UI dan database functions yang belum ada | Tidak ada alur bid aplikasi atomik, validasi waktu server, penetapan pemenang, atau order. Bid tanpa ini dapat menghasilkan pemenang ganda/hasil salah. | Bangun fungsi DB atomik setelah grant/RLS/schema dan kebijakan settlement diverifikasi; aturan waktu yang disetujui: bid seller-configured increment, anti-sniping 3 menit berulang, bayar 24 jam. | Bid bersamaan, minimum, anti-sniping, pemenang tunggal, deadline dan order dalam test concurrency. | Belum ada di `main`; fitur tetap nonaktif. |
+| CRITICAL | Database migration history/recovery | 43 migrasi managed vs 27 baris ledger aplikasi; migration baru berpotensi mengulang atau melewatkan perubahan. | Rekonsiliasi sumber SQL dan ledger, verifikasi backup/restore, buat rencana forward-only dan idempotent sebelum menjalankan DDL. | Perbandingan hash/source, preflight, staging-free dry validation yang tidak menulis Production, restore evidence. | Gate belum terpenuhi; tidak ada migration dijalankan. |
+| HIGH | `src/app/api/**`, auth dan role guards | Coverage belum membuktikan semua role, kepemilikan, IDOR, dan transaksi bersamaan. | Tambahkan matriks izin dan test non-customer untuk buyer, seller, store member, admin dan anon. | Deny-by-default, cross-store, checkout retry, stock conflict, payment ownership. | Sebagian unit/route guard diuji; coverage lengkap tertunda. |
+| HIGH | `src/app/api/seller/listings/**` | Bulk CSV persistensi memerlukan validasi SKU, otorisasi toko, moderasi dan penanganan upload gambar yang atomik. | Lanjutkan setelah migration PR #39 lolos rekonsiliasi dan audit izin. Ekspor CSV read-only dapat dirilis terpisah setelah review. | CSV formula/malformed, duplikasi SKU, unauthorized store, partial failure. | Preview/export ada pada source kerja; bulk write belum dirilis. |
+| HIGH | Checkout, pembayaran, pengiriman | Implementasi source ada, namun alur provider dan tes regresi transaksi belum menyeluruh. | Tambahkan idempotency/concurrency tests; verifikasi provider memakai sandbox/non-customer fixtures. | Total/order consistency, payment retry, shipping state, owner/admin access. | Belum tersertifikasi end-to-end. |
+| MEDIUM | Auth/email/OAuth, R2, Hyperdrive dan runtime config | Source/config build tidak membuktikan provider, callback atau bucket aktif di runtime. | Smoke-test operasional tanpa email/transaksi pelanggan; audit secret tanpa menampilkan nilainya. | Health check, OAuth callback, signed media, reset/verification sandbox. | Belum diverifikasi live dari workspace. |
+| MEDIUM | `src/app/catalog/page.tsx` dan dashboard | Gangguan database harus terlihat sebagai unavailable, bukan katalog kosong atau klaim status online yang tidak diukur. | Gunakan fallback status error dan label admin yang netral. | Simulasi query failure dan render assertions. | Perbaikan ada di workspace lokal; perlu rilis terpisah. |
+| LOW | UI, locale, performa | Alur bilingual/responsif dan kinerja belum dijalankan pada matriks browser. | Browser regression dan profiling setelah release gates. | Mobile/desktop, IDR/USD, ID/EN. | Tertunda. |
 
-## Audit area aplikasi dan infrastruktur
+## Audit area
 
-- **Authentication/roles:** email/password, session, role checks, dan admin guards ada dalam source; uji end-to-end penuh masih diperlukan.
-- **Buyer/Seller/Admin:** halaman dan route inti tersedia; pengujian role/ownership dan alur browser belum lengkap.
-- **Katalog/inventaris:** listing API dan upload media ada; CSV write-flow belum lengkap.
-- **Checkout/pembayaran/pengiriman:** alur source ada; tidak ada transaksi atau validasi provider nyata pada audit ini.
-- **Email/OAuth:** code paths ada; tidak ada email sungguhan atau autentikasi provider yang dijalankan.
-- **Database/storage/deployment:** binding dan akses aplikasi diperiksa lewat source; operasional layanan tidak diubah atau disertifikasi.
-- **LIVE LELANG:** belum tersedia sebagai alur aplikasi; perlu implementasi atomik dan pengujian khusus.
+- **Auth/roles:** email-password, session dan guard tersedia pada source. OAuth/provider dan seluruh role journey belum diuji live.
+- **Buyer/Seller/Admin:** alur katalog, keranjang, checkout, seller, katalog admin dan review pembayaran tersedia pada source; integrasi data penuh dan regression matrix terbuka.
+- **Katalog/inventaris:** listing, SKU, media dan CSV preview tersedia; bulk import bergantung migration yang belum dirilis.
+- **Pembayaran/pengiriman/email:** source mengandung alur terkait, tetapi konfigurasi provider dan end-to-end belum tersertifikasi. Tidak ada email atau transaksi nyata.
+- **Infrastruktur:** deployment Worker PR #40 terverifikasi. Supabase advisor tidak melaporkan lint Security/Health; Performance Advisor memberi 49 unused-index dan 91 multiple-permissive-policy notices yang perlu review workload, bukan perubahan otomatis.
+- **LIVE LELANG:** schema objek lelang terdeteksi di database, tetapi route/UI dan service bidding tidak ada di `main`. Default extension schema 120 detik tidak cocok dengan aturan 180 detik; jangan ubah sebelum rekonsiliasi migration dan validasi RLS/grants.
 
-## Pekerjaan yang selesai
+## Pekerjaan selesai dan tertunda
 
-- Mempertahankan workspace awal dan menggunakan checkout kerja terisolasi berbasis source rilis.
-- Memisahkan gangguan katalog dari hasil katalog kosong dan menghapus klaim status layanan yang tidak diukur dari dashboard admin.
-- Menambahkan ekspor CSV listing seller yang dibatasi ke toko milik/yang diikuti seller; CSV diuji untuk quoting dan formula spreadsheet.
-- Menyamarkan error internal API pada route yang ditinjau dan menghapus body respons email provider dari log/error.
-- Menambahkan unit tests untuk pemetaan error publik dan fallback email.
-- Membersihkan lint warnings dan mengecualikan output OpenNext dari lint.
-- Menjalankan lint, typecheck, unit tests, Next.js build, OpenNext build, dan audit dependency lokal.
-- Menulis laporan master, status implementasi, keamanan, pengujian, dan release readiness.
+- **Dirilis:** batas body request multipart foto listing dan pin dependency build melalui PR #40; CI dan build/deployment Worker Production sukses.
+- **Lokal dan belum dirilis:** fallback katalog saat query gagal, label dashboard netral, dan ekspor CSV seller dengan escaping formula serta test. Diperlukan PR berbasis `main` dan CI sebelum merge.
+- **Tertunda:** Live Lelang, bulk CSV write, role/transaction/E2E regression, image decode/dimension checks, migrasi dan rekonsiliasi recovery, live HTTP health check.
 
-## Pekerjaan tertunda dan keputusan pemilik
+## Keputusan bisnis yang belum ditetapkan
 
-- Selesaikan Live Lelang tanpa menambah kebijakan bisnis yang belum disepakati.
-- Lengkapi API/role, transaksi, dan browser regression tests.
-- Verifikasi konfigurasi runtime serta perlindungan/pemulihan data lewat proses internal sebelum migration atau release.
-- Konfirmasi aturan auction yang belum ditetapkan, termasuk deposit, reserve/buy-now, dan penanganan pembayaran kedaluwarsa.
-- Implementasikan import CSV persisten dengan validasi SKU, izin toko, moderasi, atomicity, dan penanganan kegagalan.
-- Review/merge/deploy tetap melalui proses release resmi.
+Kebijakan deposit (jumlah/mata uang), pelepasan/kredit deposit, forfeiture dan konsekuensi non-payment, reserve/buy-now, pembatalan lelang, mekanisme sengketa, dan payment reconciliation perlu ditetapkan sebelum settlement lelang dibuat. Tidak ada kebijakan tersebut yang diasumsikan.
 
 ## Perubahan eksternal
 
-Tidak ada migration, perubahan data pelanggan, secret, resource layanan, email nyata, transaksi nyata, merge, atau deployment yang dijalankan.
+PR #40 adalah satu-satunya perubahan merge/deploy dalam checkpoint ini. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
+

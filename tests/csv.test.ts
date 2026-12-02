@@ -9,3 +9,4 @@ test("quotes CSV cells and doubles embedded quotes", () => {
 test("neutralizes spreadsheet formulas, including leading whitespace", () => {
   assert.equal(toCsv([["=1+1", "  @SUM(A1:A2)", "-2", 12]]), '"\'=1+1","\'  @SUM(A1:A2)","\'-2","12"');
 });
+
