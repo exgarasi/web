@@ -93,3 +93,49 @@ This integration branch adds source-only migration `0050_revoke_legacy_seller_ap
 - No verified backup inventory or restore test is available from the connected tools. This blocks any Production DDL until the owner verifies recoverability.
 
 No SQL writes, DDL, migration execution, ledger edits, test records, or customer-data changes were performed during this recheck.
+
+## Checksum and recoverability recheck — 2026-12-02
+
+### Ledger identity result
+
+The live read-only recheck confirms:
+- Managed ledger: 43 rows.
+- Application ledger: 27 rows.
+- All 27 application rows map to managed rows after the five aliases listed above.
+- Exactly 16 managed rows have no application-ledger counterpart: `0000`, `0016`–`0021`, `0034`, `0035`, and `0037`–`0043`.
+- There are no application-ledger-only rows.
+
+The application ledger is an incomplete secondary index of managed migration history, not a complete representation of applied migrations. The 16 gaps must not be fixed by replaying DDL.
+
+### Managed SQL fingerprint inventory
+
+An MD5 fingerprint was computed read-only from each managed migration's stored statement array using `md5(array_to_string(statements, E'\\n-- statement boundary --\\n'))`. This fingerprint inventory is from the live managed statement records; source-to-managed checksum comparison for every one of the 43 entries remains outstanding.
+
+Critical confirmed anomaly:
+- Managed `0016_secure_seller_bulk_listing_write`: MD5 `a9f461f44a28771ffe50a8f8191bcf14`, SQL length 6,210.
+- Managed `0017_fix_seller_bulk_image_key_validation`: MD5 `a9f461f44a28771ffe50a8f8191bcf14`, SQL length 6,210.
+- Their stored SQL bodies are identical; the archived repository files for 0016 and 0017 are also byte-for-byte identical and retain the 0016 header. The managed 0017 entry did not apply a distinct correction.
+- Managed `0021_fix_seller_bulk_image_key_regex`: MD5 `3b3db98b528b9e1408b3b6d8469086cf`, SQL length 6,214; its stored body uses the corrected `[.]` regex.
+
+This is a confirmed historical source discrepancy. Do not edit, delete, re-label, or replay the managed 0017 row or its DDL. Keep the historical record immutable.
+
+### Missing historical source / unapplied source
+
+- Managed `0000_exgarasi_database_roles` has no corresponding `database/0000_...sql` file in the current repository tree. Its exact stored SQL is retained in the managed statement record and may be recovered into a clearly marked archive only after provenance review.
+- Managed `0016`–`0021` source files are retained under `database/archive/managed-history/`, not the active migration directory.
+- Active source file `database/0036_revoke_legacy_seller_write_rpcs.sql` exists but has no managed-history row. It is not proof of an applied migration and must not be executed merely to align numbering.
+- Managed 0034, 0035, and 0037–0043 have no application-ledger rows but their source files exist in the active `database/` directory.
+
+### Backup / restore evidence
+
+The connected project metadata reports `EXGARASI-dev`, region `ap-southeast-1`, Postgres 17.12, status `ACTIVE_HEALTHY`. The available connected Supabase tools do not expose backup inventory, backup timestamp, PITR retention, a downloadable backup artifact, or restore-test results. Backup existence and restoreability are **not verified**. Project health is not backup evidence.
+
+### Decision
+
+No ledger repair is justified yet. Preserve both ledgers unchanged. Before any Production DDL:
+1. Export and checksum all 43 managed SQL statement bodies and all 27 application-ledger filenames.
+2. Compare every managed SQL body to the exact repository source or recovered immutable archive; record exact-match, normalized-match, mismatch, or source-missing.
+3. Recover the exact 0000 source from the managed statement record into an archive only after review.
+4. Keep the 0017 duplicate anomaly documented; never rewrite applied history.
+5. Obtain backup/PITR evidence from Supabase dashboard/provider and perform a documented restore drill to an owner-approved isolated target. Do not create a paid branch/project without explicit cost approval.
+6. Produce an owner-reviewed reconciliation manifest. Any later ledger-only metadata change must be a separately approved, reversible, audited operation; no migration DDL should be replayed.
