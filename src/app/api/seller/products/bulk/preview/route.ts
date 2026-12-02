@@ -68,7 +68,10 @@ function safeImageUrl(value: string): boolean {
     const host = url.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
     if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) return false;
-    return true;
+    if (host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".test")) return false;
+    const allowedHosts = (process.env.EXGARASI_ALLOWED_IMAGE_HOSTS ?? "")
+      .split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean);
+    return allowedHosts.some((allowed) => host === allowed || host.endsWith("." + allowed));
   } catch { return false; }
 }
 
@@ -119,7 +122,7 @@ export async function POST(request: Request) {
       if (data.stock && (!/^\d+$/.test(data.stock) || !Number.isSafeInteger(Number(data.stock)) || Number(data.stock) > 2147483647))
         issues.push({ field: "stock", message: "Stok harus bilangan bulat antara 0 dan 2.147.483.647." });
       for (const field of IMAGE_COLUMNS) if (data[field] && !safeImageUrl(data[field]))
-        issues.push({ field, message: "Gunakan URL HTTPS publik yang valid; URL privat/IP tidak diterima." });
+        issues.push({ field, message: "Gunakan URL HTTPS dari host gambar yang telah disetujui Admin; URL privat/IP tidak diterima." });
       if (data.title && data.title.length > 180) issues.push({ field: "title", message: "Judul maksimal 180 karakter." });
       if (data.description && data.description.length > 5000) issues.push({ field: "description", message: "Deskripsi maksimal 5.000 karakter." });
       if (data.sku && data.sku.length > 100) issues.push({ field: "sku", message: "SKU maksimal 100 karakter." });
