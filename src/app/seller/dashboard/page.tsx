@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { normalizeWhatsAppPhone } from "@/lib/seller-whatsapp-otp";
 import { SellerVerificationForm } from "./verification-form";
 import { SellerWhatsAppVerification } from "./whatsapp-verification";
 import { SellerBulkCsv } from "./bulk-csv";
@@ -25,7 +26,8 @@ export default async function SellerDashboard() {
   const whatsapp = await withAuthenticatedDb(async (tx) => {
     const rows = await tx`select phone, whatsapp_verified_at, whatsapp_verified_phone from public.users where id=${user.id}::uuid limit 1`;
     const row = rows[0];
-    return { phone: row?.phone == null ? "" : String(row.phone), verified: Boolean(row?.whatsapp_verified_at && row?.whatsapp_verified_phone && row.whatsapp_verified_phone === row.phone) };
+    const normalizedPhone = row?.phone == null ? null : normalizeWhatsAppPhone(String(row.phone));
+    return { phone: row?.phone == null ? "" : String(row.phone), verified: Boolean(row?.whatsapp_verified_at && normalizedPhone && row.whatsapp_verified_phone === normalizedPhone) };
   });
   const stores = await withAuthenticatedDb((tx) => tx`
     select s.id,s.name,s.slug,s.status,
