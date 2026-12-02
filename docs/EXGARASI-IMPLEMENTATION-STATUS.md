@@ -16,7 +16,7 @@
 | Locale/currency | Partial | Locale provider and IDR/USD support exist; bilingual browser and transaction rounding flows need verification. |
 | LIVE LELANG | Incomplete | Auction routes, UI, and atomic bid service need implementation and dedicated tests. |
 | External services | Not assessed | These local checks do not validate runtime provider configuration. |
-| Build target | Locally buildable | Next.js and OpenNext builds pass; no deployment was attempted. |
+| Build target | CI verified | Next.js and OpenNext builds passed on PR #40 commit 8555a5c; Production uses the existing `main` Workers Build. Full marketplace readiness remains open. |
 | Release status | Not certified | Feature completion and end-to-end regression remain open. |
 
 ## Next actions

@@ -12,11 +12,11 @@
 | `npm test` | Passed (23/23) | Includes admin permission/guard, error privacy, CSV encoding/formula protection, and multipart size-limit tests. Sandbox runner first hit `spawn EPERM`; rerun passed. |
 | `npm run build` | Passed | Next.js optimized build includes the seller CSV route. |
 | `npm run cf:build` | Passed | OpenNext build includes the bounded listing upload route; tool warns Windows support is not complete and recommends WSL. |
-| `npm audit --omit=dev` | 0 reported vulnerabilities | Full `npm audit --json` also reported 0 across dependency classes. |
-| GitHub CI | Passed | Latest PR run passed install, lint, typecheck, unit tests, Next.js build, and OpenNext build for the bounded upload patch. |
+| `npm audit --audit-level=moderate` | Passed in CI #1359 | Verified against the same patched OpenNext/Terser/`ws` dependency lockfile used by PR #40. |
+| GitHub CI | Passed (run #1362) | PR #40 passed install, lint, typecheck, unit tests, Next.js build, and OpenNext build with pinned security fixes. |
 | Browser E2E | Not run | No browser test runtime was configured for this checkpoint. |
 | Production smoke tests | Not run | Avoided external writes and customer actions. |
 
 ## Safety and limits
 
-No real emails, payments, orders, customer changes, migrations, deployments, or service-resource mutations were performed. An initial package-install notice differed from the completed audit output; both production-only and full audit commands reported zero vulnerabilities. Local build results do not certify runtime or release readiness.
+These checks did not send real emails, create payments/orders, alter customer data, or run migrations. GitHub CI does not certify the live runtime; Cloudflare Production deployment is verified separately after merge.

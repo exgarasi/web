@@ -20,7 +20,7 @@
 - Payment evidence and seller verification documents use private storage flows.
 - Checkout uses an atomic database function; payment review records audit events.
 - Seller image uploads validate file signatures, enforce per-file and aggregate file limits, and clean up stored objects when database insertion fails.
-- The bounded request-body parser is proposed in PR #40 and has passed its local and CI checks.
+- PR #40 applies the bounded request-body parser and pins patched build dependencies; CI #1362 passed. The dependency audit passed in CI #1359 with the same pinned lockfile.
 
 ## Security validation still required
 
