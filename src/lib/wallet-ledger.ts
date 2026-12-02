@@ -178,3 +178,71 @@ export function createAuctionDepositReleasePostings(input: {
     },
   ];
 }
+
+
+function assertTransferAccounts(input: {
+  debitAccountId: string;
+  creditAccountId: string;
+  amountIdr: number;
+}): void {
+  if (
+    !Number.isSafeInteger(input.amountIdr) ||
+    input.amountIdr <= 0 ||
+    !input.debitAccountId.trim() ||
+    !input.creditAccountId.trim() ||
+    input.debitAccountId === input.creditAccountId
+  ) {
+    throw new RangeError("Invalid wallet transfer parameters.");
+  }
+}
+
+/** Provider-cleared top-up: debit provider clearing, credit buyer available. */
+export function createConfirmedTopupPostings(input: {
+  providerClearingAccountId: string;
+  buyerAvailableAccountId: string;
+  amountIdr: number;
+}): WalletPosting[] {
+  assertTransferAccounts({
+    debitAccountId: input.providerClearingAccountId,
+    creditAccountId: input.buyerAvailableAccountId,
+    amountIdr: input.amountIdr,
+  });
+  return [
+    { accountId: input.providerClearingAccountId, bucket: "provider_clearing", direction: "debit", amountIdr: input.amountIdr },
+    { accountId: input.buyerAvailableAccountId, bucket: "customer_available", direction: "credit", amountIdr: input.amountIdr },
+  ];
+}
+
+/** Winning bidder's locked deposit becomes a credit against the auction order. */
+export function createAuctionDepositCreditPostings(input: {
+  lockedAccountId: string;
+  orderCreditAccountId: string;
+  amountIdr: number;
+}): WalletPosting[] {
+  assertTransferAccounts({
+    debitAccountId: input.lockedAccountId,
+    creditAccountId: input.orderCreditAccountId,
+    amountIdr: input.amountIdr,
+  });
+  return [
+    { accountId: input.lockedAccountId, bucket: "customer_locked", direction: "debit", amountIdr: input.amountIdr },
+    { accountId: input.orderCreditAccountId, bucket: "auction_order_credit", direction: "credit", amountIdr: input.amountIdr },
+  ];
+}
+
+/** Non-paying winner forfeiture is credited to platform suspense, never seller. */
+export function createAuctionDepositForfeiturePostings(input: {
+  lockedAccountId: string;
+  platformSuspenseAccountId: string;
+  amountIdr: number;
+}): WalletPosting[] {
+  assertTransferAccounts({
+    debitAccountId: input.lockedAccountId,
+    creditAccountId: input.platformSuspenseAccountId,
+    amountIdr: input.amountIdr,
+  });
+  return [
+    { accountId: input.lockedAccountId, bucket: "customer_locked", direction: "debit", amountIdr: input.amountIdr },
+    { accountId: input.platformSuspenseAccountId, bucket: "platform_forfeiture_suspense", direction: "credit", amountIdr: input.amountIdr },
+  ];
+}
