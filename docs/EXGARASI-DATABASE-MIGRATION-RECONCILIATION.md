@@ -101,3 +101,17 @@ This addendum supersedes earlier counts and statements in this report where they
 ### Release implication
 
 The existing checkout/payment schema and seller fulfillment/admin moderation functions are present, but that does not constitute an E2E pass. Authenticated Buyer/Seller/Admin journeys, cross-role isolation, payment-proof uploads, concurrency, and real provider integrations remain untested. Keep migrations 0044–0050 and PR #50 blocked from Production until the owner verifies recovery, signs off the migration manifest, and authorizes dedicated test identities and disposable test records.
+
+
+## Source migration hardening — 2026-12-02
+
+The source-only migrations 0045–0050 were revised on the integration branch after SQL review:
+
+- 0045 grants category INSERT/UPDATE only; permanent category DELETE is not granted or exposed by its new policy. Deactivation through `is_active` is the supported operation.
+- 0046 removes DELETE privileges and Admin DELETE policies from vehicle brand scopes, vehicle types, models, generations, and variants. These master records are to be deactivated rather than physically deleted; the `ON DELETE CASCADE` foreign keys remain relevant only to privileged database maintenance and must not be exposed by application APIs.
+- 0047 revokes `service_role` as well as public/API/runtime roles from the renamed unchecked checkout implementation and the trigger helper. Only the guarded checkout wrapper is executable by `exgarasi_app`.
+- 0048 explicitly revokes execution of the SECURITY DEFINER trigger helper from `service_role` as well as API/runtime roles.
+- 0049 validates the complete image-key replacement list before changing image rows, uses `[.]` in the extension regex, treats an empty image list as preserve-existing, avoids rewriting an identical gallery (preserving alt text/timestamps), and preserves the current brand when the CSV brand field is blank.
+- 0050 explicitly revokes the obsolete seller-application RPC from `service_role` as well as public/API/runtime roles, consistent with invite-only Seller onboarding.
+
+Read-only verification also confirmed the existing `products_product_type_check` permits `cars`, `motorcycles`, `bicycles`, `scooters`, `parts`, `diecast`, `accessory`, `lifestyle`, and `other`, which are the product types selected by migration 0049. These revisions are source-only. They have not been applied to Supabase Production.
