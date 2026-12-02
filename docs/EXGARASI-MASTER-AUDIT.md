@@ -10,17 +10,17 @@ PR #40 (`95418b9`), PR #41 (`f2ac6da`), PR #42 (laporan), PR #43 (`f38dd09`), da
 
 PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, dan sumber riwayat migrasi berbeda: 43 entri managed dibanding 27 baris ledger aplikasi. Bukti backup/restore tidak tersedia melalui alat pemeriksaan yang ada. Tidak ada DDL, perubahan data pelanggan, secret, atau kebijakan RLS yang dilakukan. Bidding LIVE LELANG belum tersedia pada branch `main`.
 
-PR #45 mengatasi unggahan dokumen verifikasi yang sebelumnya diparse tanpa batas streaming dan menerapkan batas dimensi gambar ke bukti pembayaran/dokumen seller. CI #1373, build Worker, deployment 100%, dan smoke check publik dasar lulus. PR #44 menyinkronkan laporan dengan bukti rilis tersebut; CI #1372/#1374 lulus pada revisi sebelumnya dan CI #1375 untuk revisi terbaru berjalan. Pemeriksaan lokal: lint, typecheck, 26/26 unit tests, Next.js build, dan OpenNext build lulus.
+PR #45 mengatasi unggahan dokumen verifikasi yang sebelumnya diparse tanpa batas streaming dan menerapkan batas dimensi gambar ke bukti pembayaran/dokumen seller. CI #1373, build Worker, deployment 100%, dan smoke check publik dasar lulus. PR #44 menyinkronkan laporan dengan bukti rilis tersebut; CI #1376 lulus sebelum PR #44 di-merge. Build Worker Production setelah merge dokumentasi (`efa6066e`) berhasil dan deployment `38cdaca9` menjalankan versi `a3e6af5a` pada 100% trafik. Pemeriksaan lokal: lint, typecheck, 26/26 unit tests, Next.js build, dan OpenNext build lulus.
 
 ## Kondisi repository
 
 | Item | Hasil |
 |---|---|
 | Repository resmi | `exgarasi/web`; branch Production `main`. |
-| Commit Production terverifikasi | `3b67af619ac9bb30a9a3591b0ec9d67100ba4d7d` (merge PR #45; sebelumnya #43). |
+| Commit Production terverifikasi | PR #45 code: `3b67af619ac9bb30a9a3591b0ec9d67100ba4d7d`; dokumentasi terbaru PR #44: `2c0d8bfb847c0ff35cf49034b2b86726d3a486e5`. |
 | Workspace lokal | Branch `codex/exgarasi-master-implementation`; working tree lokal tetap dipertahankan dan belum disinkronkan ke commit baru. |
 | Working tree | Memiliki perubahan lokal kode dan laporan; tidak dibuang atau ditimpa. |
-| Production | Worker `exgarasi` menjalankan versi `3a8247a2` untuk commit `3b67af6` pada 100% trafik. Health PostgreSQL/homepage/katalog lulus; alur autentikasi dan transaksi belum diverifikasi. |
+| Production | Worker `exgarasi` menjalankan versi `a3e6af5a` untuk commit dokumentasi `2c0d8bf` pada 100% trafik. Kode PR #45 juga tercakup; health PostgreSQL/homepage/katalog lulus, sedangkan alur autentikasi dan transaksi belum diverifikasi. |
 
 ## Daftar pekerjaan
 
@@ -48,7 +48,7 @@ PR #45 mengatasi unggahan dokumen verifikasi yang sebelumnya diparse tanpa batas
 ## Pekerjaan selesai dan tertunda
 
 - **Dirilis:** batas multipart foto listing/dependency (PR #40), katalog fallback/CSV export (PR #41), validasi dimensi gambar listing (PR #43), serta batas multipart verifikasi seller dan dimensi gambar bukti pembayaran/dokumen (PR #45). Build, deploy dan smoke check publik dasar lulus.
-- **Belum dirilis:** PR laporan #44 (CI #1375 berjalan), perubahan lokal lain, dan migrasi PR #39.
+- **Belum dirilis:** perubahan lokal lain dan migrasi PR #39. PR laporan #44 sudah di-merge setelah CI #1376 lulus.
 - **Tertunda:** Live Lelang, bulk CSV write, role/transaction/E2E regression, full image decode/re-encode validation, migrasi dan rekonsiliasi recovery.
 
 ## Keputusan bisnis yang belum ditetapkan
@@ -57,4 +57,4 @@ Kebijakan deposit (jumlah/mata uang), pelepasan/kredit deposit, forfeiture dan k
 
 ## Perubahan eksternal
 
-PR #40–#43 dan #45 adalah perubahan merge/deploy yang diverifikasi pada checkpoint ini. PR #44 masih terbuka. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
+PR #40–#45 telah di-merge. Deployment kode PR #45 dan deployment dokumentasi PR #44 terverifikasi; Worker versi dokumentasi terbaru aktif 100%. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
