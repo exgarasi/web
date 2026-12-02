@@ -40,7 +40,7 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
       <div className="border-b border-[#dfe5eb] md:border-b-0 md:border-r">
         <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2></div>
         <div className="p-3">
-          <Link href="/catalog" className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+          <Link href="/catalog" className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] !text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
             {locale === "id" ? "Semua kategori" : "All categories"}
           </Link>
           {categories.map((item) => (
