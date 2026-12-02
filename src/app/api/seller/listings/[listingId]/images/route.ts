@@ -3,6 +3,7 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { deleteListingImage, uploadListingImage } from "@/lib/listing-image-storage";
 import { publicErrorMessage } from "@/lib/public-error";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
+import { inspectImageHeader } from "@/lib/image-header";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,25 +13,6 @@ const MAX_FILES = 5;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 const MAX_REQUEST_OVERHEAD = 128 * 1024;
-
-function detectImage(bytes: Uint8Array): { mime: string; extension: string } | null {
-  const jpeg = bytes.length >= 4
-    && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-    && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
-  if (jpeg) return { mime: "image/jpeg", extension: "jpg" };
-
-  const png = bytes.length >= 8
-    && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
-    && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
-  if (png) return { mime: "image/png", extension: "png" };
-
-  const webp = bytes.length >= 12
-    && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
-    && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
-  if (webp) return { mime: "image/webp", extension: "webp" };
-
-  return null;
-}
 
 export async function POST(request: Request) {
   let form: FormData;
@@ -99,7 +81,7 @@ export async function POST(request: Request) {
       for (let index = 0; index < files.length; index++) {
         const file = files[index];
         const bytes = new Uint8Array(await file.arrayBuffer());
-        const detected = detectImage(bytes);
+        const detected = inspectImageHeader(bytes);
         if (!detected) throw new Error("INVALID_IMAGE_CONTENT");
 
         const key = `seller-media/${listing[0].store_id}/${crypto.randomUUID()}.${detected.extension}`;
@@ -133,9 +115,10 @@ export async function POST(request: Request) {
     return NextResponse.json({
       error: publicErrorMessage(error, "Gagal mengunggah foto listing.", {
         UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
-        INVALID_IMAGE_CONTENT: "File harus berupa gambar JPG, PNG, atau WebP yang valid.",
+        INVALID_IMAGE_CONTENT: "Gambar harus berupa JPG, PNG, atau WebP valid, maksimal 8.000 piksel per sisi dan 16 megapiksel.",
         LISTING_IMAGE_STORAGE_NOT_CONFIGURED: "Penyimpanan foto listing belum dikonfigurasi.",
       }),
     }, { status });
   }
 }
+
