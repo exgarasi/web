@@ -4,7 +4,9 @@
 
 begin;
 
+revoke delete on public.categories from exgarasi_app, service_role;
 grant insert, update on public.categories to exgarasi_app;
+drop policy if exists categories_admin_delete on public.categories;
 
 drop policy if exists categories_admin_insert on public.categories;
 create policy categories_admin_insert
