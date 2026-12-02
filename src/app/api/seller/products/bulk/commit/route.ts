@@ -13,8 +13,44 @@ type MediaBucket = {
 };
 type RuntimeEnv = { EXGARASI_MEDIA?: MediaBucket };
 
+async function readBoundedJson(request: Request): Promise<unknown> {
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_COMMIT_BODY_BYTES) throw new Error("REQUEST_TOO_LARGE");
+  if (!request.body) throw new Error("INVALID_REQUEST_BODY");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_COMMIT_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("REQUEST_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("INVALID_REQUEST_BODY");
+  }
+}
+
 const IMAGE_FIELDS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_COMMIT_BODY_BYTES = 4 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BYTES = 25 * 1024 * 1024;
 const MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -76,8 +112,9 @@ function isSafePublicHttpsUrl(value: string) {
   }
 }
 
-async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData) {
+async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData, remainingImportBytes: number) {
   const keys: string[] = [];
+  let uploadedBytes = 0;
   try {
     for (const field of IMAGE_FIELDS) {
       const source = (data[field] ?? "").trim();
@@ -96,13 +133,15 @@ async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData)
       const declaredLength = Number(response.headers.get("content-length") ?? 0);
       if (declaredLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
       const bytes = await readBoundedImageBody(response);
+      if (uploadedBytes + bytes.byteLength > remainingImportBytes) throw new Error("IMAGE_IMPORT_TOO_LARGE");
       if (!hasValidImageSignature(bytes, mime)) throw new Error("INVALID_IMAGE_CONTENT");
 
       const key = `seller-media/${storeId}/${crypto.randomUUID()}.${extension}`;
       await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
       keys.push(key);
+      uploadedBytes += bytes.byteLength;
     }
-    return keys;
+    return { keys, bytes: uploadedBytes };
   } catch (error) {
     if (keys.length) await bucket.delete(keys).catch(() => undefined);
     throw error;
@@ -121,7 +160,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json() as { storeId?: string; rows?: Row[] };
+    const body = await readBoundedJson(request) as { storeId?: string; rows?: Row[] };
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("INVALID_REQUEST_BODY");
     const storeId = body.storeId ?? "";
     const rows = body.rows ?? [];
     if (!/^[0-9a-f-]{36}$/i.test(storeId)) {
@@ -155,6 +195,7 @@ export async function POST(request: Request) {
     });
 
     const results: Array<{ rowNumber: number; listingId?: string; error?: string }> = [];
+    let totalImageBytes = 0;
     for (const row of rows) {
       const data = row.data;
       const listingId = (data.listing_id ?? "").trim() || null;
@@ -164,6 +205,7 @@ export async function POST(request: Request) {
       }
 
       let imageKeys: string[] = [];
+      let uploadedImageBytes = 0;
       let previousImageKeys: string[] = [];
       try {
         if (listingId) {
@@ -184,7 +226,9 @@ export async function POST(request: Request) {
           }
         }
 
-        imageKeys = await uploadImages(bucket, storeId, data);
+        const uploadedImages = await uploadImages(bucket, storeId, data, MAX_TOTAL_IMAGE_BYTES - totalImageBytes);
+        imageKeys = uploadedImages.keys;
+        uploadedImageBytes = uploadedImages.bytes;
 
         // Preserve the current gallery if no new image URLs were supplied.
         // When replacing images, delete old R2 objects only after the SQL RPC
@@ -202,6 +246,7 @@ export async function POST(request: Request) {
           return String(result[0].listing_id);
         });
 
+        totalImageBytes += uploadedImageBytes;
         if (imageKeys.length > 0 && previousImageKeys.length > 0) {
           await bucket.delete(previousImageKeys).catch(() => {
             console.error("[seller-csv] unable to delete replaced image objects", { count: previousImageKeys.length });
@@ -231,6 +276,7 @@ export async function POST(request: Request) {
           UNSUPPORTED_IMAGE_TYPE: "Format foto harus JPG, PNG, atau WebP.",
           INVALID_IMAGE_CONTENT: "Isi file tidak sesuai dengan format gambar JPG, PNG, atau WebP.",
           IMAGE_TOO_LARGE: "Ukuran setiap foto maksimal 5 MB.",
+          IMAGE_IMPORT_TOO_LARGE: "Total ukuran foto dalam satu impor maksimal 25 MB.",
           IMAGE_PRESERVATION_UNSUPPORTED: "Foto lama tidak dapat dipertahankan otomatis. Tambahkan ulang foto pada CSV atau minta bantuan Admin.",
         };
         results.push({ rowNumber: row.rowNumber, error: messages[code] ?? "Baris gagal disimpan." });
@@ -250,8 +296,12 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Impor produk gagal.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "FORBIDDEN" ? 403
-      : message === "STORE_NOT_ACTIVE" ? 409 : 500;
-    const publicMessage = status === 500 ? "Terjadi kesalahan saat menyimpan impor."
+      : message === "STORE_NOT_ACTIVE" ? 409
+      : message === "REQUEST_TOO_LARGE" ? 413
+      : message === "INVALID_REQUEST_BODY" ? 400 : 500;
+    const publicMessage = status === 413 ? "Ukuran data impor maksimal 4 MB."
+      : message === "INVALID_REQUEST_BODY" ? "Format data impor tidak valid."
+      : status === 500 ? "Terjadi kesalahan saat menyimpan impor."
       : message === "UNAUTHENTICATED" ? "Sesi login berakhir. Silakan masuk kembali."
       : message === "FORBIDDEN" ? "Tidak memiliki akses ke toko ini."
       : message === "STORE_NOT_ACTIVE" ? "Toko harus berstatus aktif untuk menyimpan impor."
