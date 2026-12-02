@@ -1,29 +1,37 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { deleteSellerVerificationDocument, uploadSellerVerificationDocument } from "@/lib/seller-verification-storage";
+import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
+import { inspectImageHeader } from "@/lib/image-header";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_REQUEST_OVERHEAD = 128 * 1024;
 
 function detectDocument(bytes: Uint8Array): { mime: string; extension: string } | null {
   if (bytes.length >= 5 && String.fromCharCode(...bytes.slice(0,5)) === "%PDF-") return {mime:"application/pdf",extension:"pdf"};
-  if (bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return {mime:"image/jpeg",extension:"jpg"};
-  if (bytes.length >= 8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4e && bytes[3]===0x47) return {mime:"image/png",extension:"png"};
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4))==="RIFF" && String.fromCharCode(...bytes.slice(8,12))==="WEBP") return {mime:"image/webp",extension:"webp"};
+  const image = inspectImageHeader(bytes);
+  if (image) return {mime:image.mime,extension:image.extension};
   return null;
 }
 
 export async function POST(request: Request) {
-  const form = await request.formData().catch(()=>null);
-  const verificationId = String(form?.get("verificationId") ?? "");
-  const file = form?.get("file");
+  let form: FormData;
+  try {
+    form = await readMultipartFormDataWithinLimit(request, MAX_FILE_SIZE + MAX_REQUEST_OVERHEAD);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "REQUEST_BODY_TOO_LARGE";
+    return NextResponse.json({error:tooLarge?"Ukuran dokumen maksimal 10 MB.":"Format unggahan tidak valid."},{status:tooLarge?413:400});
+  }
+  const verificationId = String(form.get("verificationId") ?? "");
+  const file = form.get("file");
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (!uuid.test(verificationId) || !(file instanceof File)) return NextResponse.json({error:"Pilih pengajuan dan dokumen yang valid."},{status:400});
   if (file.size<=0 || file.size>MAX_FILE_SIZE) return NextResponse.json({error:"Ukuran dokumen maksimal 10 MB."},{status:400});
   const bytes = new Uint8Array(await file.arrayBuffer());
   const detected = detectDocument(bytes);
-  if (!detected) return NextResponse.json({error:"Dokumen harus PDF, JPG, PNG, atau WebP yang valid."},{status:415});
+  if (!detected) return NextResponse.json({error:"Dokumen harus PDF atau JPG, PNG, WebP valid dengan batas 8.000 piksel per sisi dan 16 megapiksel."},{status:415});
   let objectKey="";
   let uploaded=false;
   let previousKey:string|null=null;

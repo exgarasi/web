@@ -2,16 +2,14 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { deletePaymentProofObject, uploadPaymentProof } from "@/lib/payment-proof-storage";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
+import { inspectImageHeader } from "@/lib/image-header";
 
 export const runtime = "nodejs";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_REQUEST_OVERHEAD = 128 * 1024;
 
 function detectImage(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") return "image/webp";
-  return null;
+  return inspectImageHeader(bytes)?.mime ?? null;
 }
 
 export async function GET(request: Request) {
@@ -95,7 +93,7 @@ export async function POST(request: Request) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mimeType = detectImage(bytes);
-  if (!mimeType) return NextResponse.json({ error: "File harus berupa gambar JPG, PNG, atau WebP yang valid." }, { status: 415 });
+  if (!mimeType) return NextResponse.json({ error: "File harus berupa JPG, PNG, atau WebP valid, maksimal 8.000 piksel per sisi dan 16 megapiksel." }, { status: 415 });
   const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : "webp";
   let objectKey = "";
   let uploaded = false;
