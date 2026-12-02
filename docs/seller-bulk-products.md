@@ -14,14 +14,14 @@ CSV is the canonical interchange format for both bulk product creation and bulk 
 - `currency` accepts `IDR` or `USD`.
 - `price` is a whole-number amount in the selected currency. `stock` is a non-negative whole number.
 - `details` is optional free text. Quote the CSV cell when it contains commas or line breaks.
-- `image_1` through `image_5` accept publicly fetchable HTTPS image URLs. The first image is the cover image; later columns are additional gallery images.
+- `image_1` through `image_5` accept direct HTTPS image URLs. The first image is the cover image; later columns are additional gallery images. Redirects and interactive/login URLs are not supported.
 - Leave unused image columns empty.
 
 ## Image import behavior
 
-During import, EXGARASI validates each image URL and its response, then copies accepted image bytes into the EXGARASI Cloudflare R2 media bucket. Listings store R2 object keys, not permanent dependencies on third-party image hosts. Import must reject private-network destinations, non-HTTPS URLs, unsupported content types, oversized files, redirects to disallowed destinations, and URLs that require an interactive login.
+The importer downloads direct HTTPS image URLs into the EXGARASI Cloudflare R2 media bucket. It accepts JPEG, PNG, and WebP only, checks the response MIME type and file signature, rejects redirects, and streams the response with a 5 MB per-image cap. A single import is limited to 25 MB of successfully saved image bytes, and the JSON commit request is capped at 4 MB. Sellers should use direct image URLs; Google Drive share links, pages requiring login, and redirecting links are not supported.
 
-A Google Drive share URL is not guaranteed to be a direct image URL. The seller must make the file publicly readable; the importer must resolve supported Drive share links safely or report that the image URL is unsupported. Never ask sellers to make sensitive/private documents public.
+The URL validator rejects non-HTTPS URLs, embedded credentials, literal IP addresses, and obvious local hostnames. This is not a substitute for a strict trusted-host/DNS policy. Remote image fetching must remain disabled or restricted to approved public image hosts until DNS/private-network destination controls are independently verified. Never use this importer for sensitive/private documents or arbitrary internal URLs.
 
 ## Bulk import and edit safety
 
