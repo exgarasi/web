@@ -16,6 +16,34 @@ const ALLOWED_COLUMNS = new Set([
 type CsvRow = Record<string, string>;
 type Issue = { field: string; message: string };
 
+async function readBoundedRequestBody(request: Request, maxBytes: number): Promise<ArrayBuffer> {
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("REQUEST_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
 function parseCsv(input: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -81,7 +109,13 @@ export async function POST(request: Request) {
     if (Number.isFinite(contentLength) && contentLength > MAX_FILE_BYTES + 128 * 1024)
       return NextResponse.json({ error: "Ukuran permintaan terlalu besar. CSV maksimal 2 MB." }, { status: 413 });
 
-    const form = await request.formData();
+    const boundedBody = await readBoundedRequestBody(request, MAX_FILE_BYTES + 128 * 1024);
+    const boundedRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: boundedBody,
+    });
+    const form = await boundedRequest.formData();
     const file = form.get("file");
     const storeId = String(form.get("storeId") ?? "");
     if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".csv"))
@@ -206,7 +240,11 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Validasi CSV gagal.";
-    const status = message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : message === "STORE_NOT_ACTIVE" ? 409 : 500;
-    return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message }, { status });
+    const status = message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403
+      : message === "STORE_NOT_ACTIVE" ? 409 : message === "REQUEST_TOO_LARGE" ? 413
+      : 500;
+    const publicMessage = message === "REQUEST_TOO_LARGE" ? "Ukuran seluruh permintaan maksimal sekitar 2,125 MB."
+      : status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message;
+    return NextResponse.json({ error: publicMessage }, { status });
   }
 }
