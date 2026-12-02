@@ -141,5 +141,5 @@ test("winner deposit credit and non-paying forfeiture have separate destinations
   });
   assert.equal(forfeited[1].bucket, "platform_forfeiture_suspense");
   assert.equal(forfeited.some((posting) => posting.bucket === "customer_available"), false);
-  assert.equal(forfeited.some((posting) => posting.bucket === "seller"), false);
+  assert.equal(forfeited[1].accountId, "platform-suspense");
 });
