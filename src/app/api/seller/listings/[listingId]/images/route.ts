@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { deleteListingImage, uploadListingImage } from "@/lib/listing-image-storage";
 import { publicErrorMessage } from "@/lib/public-error";
+import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,17 +33,20 @@ function detectImage(bytes: Uint8Array): { mime: string; extension: string } | n
 }
 
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_TOTAL_BYTES + MAX_REQUEST_OVERHEAD) {
+  let form: FormData;
+  try {
+    form = await readMultipartFormDataWithinLimit(request, MAX_TOTAL_BYTES + MAX_REQUEST_OVERHEAD);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "REQUEST_BODY_TOO_LARGE";
     return NextResponse.json(
-      { error: "Total ukuran foto maksimal 20 MB per unggahan." },
-      { status: 413 },
+      { error: tooLarge ? "Total ukuran foto maksimal 20 MB per unggahan." : "Format unggahan tidak valid." },
+      { status: tooLarge ? 413 : 400 },
     );
   }
 
-  const form = await request.formData().catch(() => null);
-  const listingId = String(form?.get("listingId") ?? "");
-  const files = (form?.getAll("images") ?? []).filter((item): item is File => item instanceof File);
+  const listingId = String(form.get("listingId") ?? "");
+
+  const files = (form.getAll("images") ?? []).filter((item): item is File => item instanceof File);
 
   if (!uuid.test(listingId) || files.length < 1 || files.length > MAX_FILES) {
     return NextResponse.json({ error: "Pilih 1–5 foto listing yang valid." }, { status: 400 });
