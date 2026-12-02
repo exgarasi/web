@@ -92,6 +92,6 @@ for each row execute function public.enforce_seller_whatsapp_before_approval();
 
 -- Trigger execution does not require exposing this SECURITY DEFINER function.
 revoke all on function public.enforce_seller_whatsapp_before_approval()
-  from public, anon, authenticated, exgarasi_app;
+  from public, anon, authenticated, exgarasi_app, service_role;
 
 commit;
