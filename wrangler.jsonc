@@ -30,6 +30,7 @@
   },
   "vars": {
     "EMAIL_FROM": "EXGARASI <noreply@exgarasi.id>",
-    "R2_PUBLIC_BASE_URL": "https://media.exgarasi.id"
+    "R2_PUBLIC_BASE_URL": "https://media.exgarasi.id",
+    "EXGARASI_ALLOWED_IMAGE_HOSTS": "media.exgarasi.id"
   }
 }
