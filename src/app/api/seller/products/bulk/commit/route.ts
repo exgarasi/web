@@ -21,6 +21,18 @@ const MIME_EXT: Record<string, string> = {
   "image/webp": "webp",
 };
 
+function hasValidImageSignature(bytes: ArrayBuffer, mime: string) {
+  const data = new Uint8Array(bytes);
+  if (mime === "image/jpeg") return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (mime === "image/png") return data.length >= 8
+    && data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47
+    && data[4] === 0x0d && data[5] === 0x0a && data[6] === 0x1a && data[7] === 0x0a;
+  if (mime === "image/webp") return data.length >= 12
+    && String.fromCharCode(...data.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...data.slice(8, 12)) === "WEBP";
+  return false;
+}
+
 async function readBoundedImageBody(response: Response): Promise<ArrayBuffer> {
   if (!response.body) throw new Error("IMAGE_FETCH_FAILED");
   const reader = response.body.getReader();
@@ -84,6 +96,7 @@ async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData)
       const declaredLength = Number(response.headers.get("content-length") ?? 0);
       if (declaredLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
       const bytes = await readBoundedImageBody(response);
+      if (!hasValidImageSignature(bytes, mime)) throw new Error("INVALID_IMAGE_CONTENT");
 
       const key = `seller-media/${storeId}/${crypto.randomUUID()}.${extension}`;
       await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
@@ -216,6 +229,7 @@ export async function POST(request: Request) {
           IMAGE_REDIRECT_NOT_ALLOWED: "URL foto mengalihkan ke alamat lain; gunakan URL gambar langsung.",
           IMAGE_FETCH_FAILED: "Foto tidak dapat diunduh.",
           UNSUPPORTED_IMAGE_TYPE: "Format foto harus JPG, PNG, atau WebP.",
+          INVALID_IMAGE_CONTENT: "Isi file tidak sesuai dengan format gambar JPG, PNG, atau WebP.",
           IMAGE_TOO_LARGE: "Ukuran setiap foto maksimal 5 MB.",
           IMAGE_PRESERVATION_UNSUPPORTED: "Foto lama tidak dapat dipertahankan otomatis. Tambahkan ulang foto pada CSV atau minta bantuan Admin.",
         };
