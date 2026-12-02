@@ -4,7 +4,7 @@
 
 ## Decision
 
-**Partial code release completed; full marketplace is not certified for operation.** PR #40–#43 and #45 merged to `main`; PR #45 (`3b67af6`) passed CI and the existing Cloudflare Worker build, and its active deployment reports 100% traffic. Homepage, catalog, and database-health smoke checks passed.
+**Partial code release completed; full marketplace is not certified for operation.** PR #40–#45 merged to `main`; PR #45 (`3b67af6`) passed CI and its existing Cloudflare Worker deployment reports 100% traffic. PR #44 documentation CI #1376 and its subsequent Worker build/deployment also completed successfully. Homepage, catalog, and database-health smoke checks passed.
 
 ## Gates
 

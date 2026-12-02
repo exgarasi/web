@@ -39,4 +39,4 @@
 - Regression coverage for CSV API responses with representative buyer/seller/store-member identities.
 - Auction policy review and atomic concurrency/idempotency tests before activating bidding.
 
-No database policy, customer data, secret or service configuration was changed by this audit. Live HTTP health and authenticated user journeys were not verified from this network.
+No database policy, customer data, secret or service configuration was changed by this audit. Limited public HTTP checks passed for the homepage, catalog and database health endpoint; authenticated user journeys were not verified.

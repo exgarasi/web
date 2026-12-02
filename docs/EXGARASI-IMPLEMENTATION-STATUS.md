@@ -6,7 +6,7 @@
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| Repository and release | Partial | PR #40–#43 and #45 merged; Worker deployment for `3b67af6` active at 100%. PR #44 is documentation-only; CI #1375 is running. |
+| Repository and release | Partial | PR #40–#45 merged; PR #45 code deployment and PR #44 documentation deployment completed successfully on the existing Worker, each active at 100%. PR #44 CI #1376 passed. |
 | Authentication and email | Source present | Email/password and session flows exist; runtime OAuth, verification, reset and provider delivery are not live-verified. |
 | Buyer/cart/checkout | Source present | Core flow exists; transaction ownership, retries, stock contention and browser regression coverage remain incomplete. |
 | Seller/catalog/SKU | Partial | Read-only seller CSV export is live with owner/manager/catalog membership checks. Persistent bulk import and shipment DB functions depend on unreconciled migrations. |
