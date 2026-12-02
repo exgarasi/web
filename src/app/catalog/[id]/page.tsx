@@ -18,7 +18,7 @@ export default async function ProductPage({ params }: Props) {
     id: string; sku: string; title: string; description: string | null;
     priceAmount: number; currency: string; condition: string; productType: string;
     categoryName: string | null; brandName: string | null; storeName: string;
-    storeDescription: string | null; stock: number; images: { key: string; alt: string | null }[];
+    storeDescription: string | null; sellerPhone: string | null; stock: number; images: { key: string; alt: string | null }[];
     attributes: Record<string, unknown>;
   } | null = null;
   try {
@@ -28,7 +28,7 @@ export default async function ProductPage({ params }: Props) {
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
         p.product_type, p.attributes as product_attributes, l.attributes as listing_attributes,
         c.name as category_name, b.name as brand_name, s.name as store_name,
-        s.description as store_description,
+        s.description as store_description, s.support_phone as seller_phone,
         coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
       from public.listings l
       join public.products p on p.id = l.product_id
@@ -55,6 +55,7 @@ export default async function ProductPage({ params }: Props) {
         brandName: row.brand_name ? String(row.brand_name) : null,
         storeName: String(row.store_name),
         storeDescription: row.store_description ? String(row.store_description) : null,
+        sellerPhone: row.seller_phone ? String(row.seller_phone) : null,
         stock: Number(row.stock ?? 0),
         images: imageRows.map((image) => ({ key: resolvePublicImageUrl(String(image.object_key)) ?? "", alt: image.alt_text ? String(image.alt_text) : null })),
         attributes: { ...(row.product_attributes as Record<string, unknown> ?? {}), ...(row.listing_attributes as Record<string, unknown> ?? {}) },
