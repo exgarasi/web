@@ -34,3 +34,11 @@ test("CSV edits preserve old images and delete replaced objects only after RPC s
   assert.match(commit, /imageKeys\.length > 0 \? imageKeys : previousImageKeys/);
   assert.match(commit, /IMAGE_PRESERVATION_UNSUPPORTED/);
 });
+
+test("CSV image downloads enforce the 5 MB limit while streaming the response body", () => {
+  assert.match(commit, /async function readBoundedImageBody\(response: Response\)/);
+  assert.match(commit, /response\.body\.getReader\(\)/);
+  assert.match(commit, /total > MAX_IMAGE_BYTES/);
+  assert.match(commit, /reader\.cancel\(\)/);
+  assert.doesNotMatch(commit, /response\.arrayBuffer\(\)/);
+});
