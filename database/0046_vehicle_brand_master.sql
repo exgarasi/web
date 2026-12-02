@@ -142,7 +142,7 @@ alter table public.vehicle_variants enable row level security;
 
 revoke all on public.brand_catalog_scopes, public.brand_vehicle_types,
   public.vehicle_models, public.vehicle_generations, public.vehicle_variants
-  from public, anon, authenticated;
+  from public, anon, authenticated, service_role;
 grant select, insert, update on public.brand_catalog_scopes,
   public.brand_vehicle_types, public.vehicle_models,
   public.vehicle_generations, public.vehicle_variants to exgarasi_app;
