@@ -48,20 +48,32 @@ export async function POST() {
       return { userId: String(user.id), phone, code };
     });
 
-    const response = await fetch(`https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: result.phone.replace("+", ""),
-        type: "template",
-        template: {
-          name: templateName,
-          language: { code: process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE?.trim() || "id" },
-          components: [{ type: "body", parameters: [{ type: "text", text: result.code }] }],
-        },
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch(`https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: result.phone.replace("+", ""),
+          type: "template",
+          template: {
+            name: templateName,
+            language: { code: process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE?.trim() || "id" },
+            components: [{ type: "body", parameters: [{ type: "text", text: result.code }] }],
+          },
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+    } catch (providerError) {
+      // A network failure must not leave an undelivered OTP blocking the
+      // seller behind the 60-second cooldown.
+      await withAuthenticatedDb((tx) => tx`delete from public.seller_whatsapp_otps where user_id=${result.userId}::uuid`);
+      console.error("[seller-whatsapp] provider request failed", {
+        error: providerError instanceof Error ? providerError.name : "unknown",
+      });
+      return NextResponse.json({ error: "Layanan WhatsApp tidak merespons. Coba kirim OTP kembali." }, { status: 502 });
+    }
     if (!response.ok) {
       console.error("[seller-whatsapp] provider rejected OTP", { status: response.status });
       await withAuthenticatedDb((tx) => tx`delete from public.seller_whatsapp_otps where user_id=${result.userId}::uuid`);
