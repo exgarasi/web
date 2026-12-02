@@ -66,3 +66,12 @@ test("CSV image URLs must use an Admin-approved hostname before preview or serve
   assert.match(preview, /host === allowed \|\| host\.endsWith\("\." \+ allowed\)/);
   assert.match(commit, /host === allowed \|\| host\.endsWith\("\." \+ allowed\)/);
 });
+
+test("CSV preview enforces the multipart request cap while streaming even without Content-Length", () => {
+  assert.match(preview, /async function readBoundedRequestBody\(request: Request, maxBytes: number\)/);
+  assert.match(preview, /request\.body\.getReader\(\)/);
+  assert.match(preview, /total > maxBytes/);
+  assert.match(preview, /readBoundedRequestBody\(request, MAX_FILE_BYTES \+ 128 \* 1024\)/);
+  assert.match(preview, /boundedRequest\.formData\(\)/);
+  assert.match(preview, /message === "REQUEST_TOO_LARGE" \? 413/);
+});
