@@ -76,3 +76,12 @@ The connected Supabase database was inspected using SELECT/catalog queries only.
 ### Consequence
 
 Build a separate Buyer wallet ledger and connect auction deposits to atomic ledger operations through restricted server-side database routines. Do not mutate the existing store `ledger_entries` design to fit user wallets. The existing auction schema needs a reviewed forward-only migration for the 180-second repeated anti-sniping rule and removal of the fixed extension cap. Both changes remain blocked until the 43-managed/27-application migration history is reconciled and backup/restore readiness is verified.
+
+
+## Implementation scaffolding (source-only)
+
+- `src/lib/auction-wallet-policy.ts` contains pure, deterministic policy helpers for IDR deposit tiers, 180-second repeated anti-sniping, winner deadline, and settlement routing.
+- `tests/auction-wallet-policy.test.ts` covers tier boundaries, invalid amounts, exact anti-sniping boundaries, repeated extension, all settlement outcomes, and the 24-hour deadline.
+- These helpers are not an authorization boundary and do not move money or write database state. Production bid/settlement logic must revalidate inside a single database transaction using authoritative database time and row locks.
+- Auctions using USD are not eligible for the Buyer wallet deposit flow until an explicit USD deposit policy, exchange-rate handling, and provider/legal review are approved. The current deposit tiers are IDR-only.
+- Candidate provider review is documented in `docs/EXGARASI-PAYMENT-PARTNER-RFI.md`. Xendit's public marketplace/split-payment materials make it a sensible first discovery candidate, but do not establish stored-value wallet or auction escrow capability. No provider has been selected.
