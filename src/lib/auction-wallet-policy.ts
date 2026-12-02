@@ -80,3 +80,80 @@ export function getWinnerPaymentDeadlineEpochMs(auctionEndedAtEpochMs: number): 
 
   return auctionEndedAtEpochMs + AUCTION_WINNER_PAYMENT_DEADLINE_HOURS * 60 * 60 * 1_000;
 }
+
+
+export type AuctionBidValidationInput = {
+  auctionStatus: "DRAFT" | "PENDING_APPROVAL" | "LIVE" | "ENDED" | "CANCELLED";
+  auctionCurrency: string;
+  bidderUserId: string;
+  sellerUserId: string;
+  bidAmount: number;
+  currentPrice: number;
+  minimumIncrement: number;
+  endsAtEpochMs: number;
+  receivedAtEpochMs: number;
+};
+
+export type AuctionBidValidation =
+  | { valid: true; minimumNextBid: number }
+  | {
+      valid: false;
+      reason:
+        | "auction_not_live"
+        | "currency_not_supported"
+        | "seller_cannot_bid"
+        | "invalid_bid_amount"
+        | "invalid_minimum_increment"
+        | "bid_below_minimum"
+        | "auction_ended";
+      minimumNextBid?: number;
+    };
+
+/**
+ * Advisory domain validation. The database transaction remains authoritative:
+ * it must lock the auction row and repeat every check using database time.
+ */
+export function validateAuctionBid(
+  input: AuctionBidValidationInput,
+): AuctionBidValidation {
+  if (input.auctionStatus !== "LIVE") {
+    return { valid: false, reason: "auction_not_live" };
+  }
+  if (input.auctionCurrency !== "IDR") {
+    return { valid: false, reason: "currency_not_supported" };
+  }
+  if (input.bidderUserId === input.sellerUserId) {
+    return { valid: false, reason: "seller_cannot_bid" };
+  }
+  if (
+    !Number.isSafeInteger(input.currentPrice) ||
+    input.currentPrice < 0 ||
+    !Number.isSafeInteger(input.bidAmount) ||
+    input.bidAmount <= 0
+  ) {
+    return { valid: false, reason: "invalid_bid_amount" };
+  }
+  if (!Number.isSafeInteger(input.minimumIncrement) || input.minimumIncrement <= 0) {
+    return { valid: false, reason: "invalid_minimum_increment" };
+  }
+  if (
+    !Number.isSafeInteger(input.endsAtEpochMs) ||
+    !Number.isSafeInteger(input.receivedAtEpochMs) ||
+    input.receivedAtEpochMs < 0
+  ) {
+    return { valid: false, reason: "auction_ended" };
+  }
+  if (input.receivedAtEpochMs >= input.endsAtEpochMs) {
+    return { valid: false, reason: "auction_ended" };
+  }
+
+  const minimumNextBid = input.currentPrice + input.minimumIncrement;
+  if (!Number.isSafeInteger(minimumNextBid)) {
+    return { valid: false, reason: "invalid_bid_amount" };
+  }
+  if (input.bidAmount < minimumNextBid) {
+    return { valid: false, reason: "bid_below_minimum", minimumNextBid };
+  }
+
+  return { valid: true, minimumNextBid };
+}
