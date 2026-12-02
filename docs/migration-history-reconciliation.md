@@ -78,7 +78,7 @@ Read-only `pg_get_functiondef` and ACL inspection now confirms:
 - `app_seller_add_tracking_event` exists and its live body matches the source definition in `0035_seller_fulfillment_tracking.sql`.
 - `app_admin_review_listing` exists and its live body matches `0037_admin_listing_moderation.sql`.
 - All three functions are SECURITY DEFINER and have EXECUTE granted to `exgarasi_app`; their presence corrects the older 2026-11-30 certification note that said these functions were absent. The 0035 and 0037 managed migration entries are present.
-- The live `seller_bulk_upsert_listing` still hardcodes `product_type='diecast'` and lacks catalog-root mapping. The live image-key regex uses the corrected `[.]\` form found in 0021.
+- The live `seller_bulk_upsert_listing` still hardcodes `product_type='diecast'` and lacks catalog-root mapping. The live image-key regex uses the corrected `[.]` form found in 0021.
 - `app_submit_seller_application` still exists as SECURITY DEFINER and has EXECUTE granted to `exgarasi_app` (and `service_role`). No application route calling this legacy RPC was found in the current source search; this conflicts with the invite-only Partner Seller model.
 
 ### Forward-only security correction
