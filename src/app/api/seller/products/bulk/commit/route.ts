@@ -106,7 +106,10 @@ function isSafePublicHttpsUrl(value: string) {
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
     if (host.startsWith("[") || /^(\d{1,3}\.){3}\d{1,3}$/.test(host)) return false;
     if (/^(0x[0-9a-f]+|0[0-7]+)$/i.test(host)) return false;
-    return true;
+    if (host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".test")) return false;
+    const allowedHosts = (process.env.EXGARASI_ALLOWED_IMAGE_HOSTS ?? "")
+      .split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean);
+    return allowedHosts.some((allowed) => host === allowed || host.endsWith("." + allowed));
   } catch {
     return false;
   }
@@ -270,7 +273,7 @@ export async function POST(request: Request) {
           BRAND_NOT_FOUND: "Merek tidak ditemukan.",
           LISTING_NOT_FOUND: "Listing tidak ditemukan di toko ini.",
           INVALID_PRODUCT_DATA: "Data produk tidak valid.",
-          INVALID_IMAGE_URL: "URL foto tidak aman atau tidak valid.",
+          INVALID_IMAGE_URL: "URL foto tidak aman, tidak valid, atau host belum disetujui Admin.",
           IMAGE_REDIRECT_NOT_ALLOWED: "URL foto mengalihkan ke alamat lain; gunakan URL gambar langsung.",
           IMAGE_FETCH_FAILED: "Foto tidak dapat diunduh.",
           UNSUPPORTED_IMAGE_TYPE: "Format foto harus JPG, PNG, atau WebP.",
