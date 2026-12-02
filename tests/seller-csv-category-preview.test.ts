@@ -21,7 +21,7 @@ test("CSV commit returns clear mapping and image preservation errors", () => {
 
 test("CSV commit authorizes an active store before fetching external images", () => {
   const authorization = commit.indexOf("await withAuthenticatedDb(async (tx, appUserId)");
-  const imageFetch = commit.indexOf("imageKeys = await uploadImages");
+  const imageFetch = commit.indexOf("const uploadedImages = await uploadImages");
   assert.ok(authorization >= 0 && imageFetch > authorization);
   assert.match(commit, /store\.status !== "active"/);
   assert.match(commit, /\["owner", "manager", "catalog"\]/);
