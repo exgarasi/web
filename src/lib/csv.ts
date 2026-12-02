@@ -8,3 +8,4 @@ function csvCell(value: unknown): string {
   if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }
+

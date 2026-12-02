@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Search, SlidersHorizontal } from "lucide-react";
 import { CurrencySwitcher, LanguageSwitcher } from "@/components/locale-provider";
 import { LocaleText } from "@/components/locale-text";
 import { MarketplaceSearchInput } from "@/components/marketplace-search-input";
@@ -123,7 +123,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk ditemukan" en="listings found" /></>}</p><CurrencySwitcher/></div>
         </div>
         <CategoryBrowser categories={categories} selected={category} />
-        <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><span className="hidden items-center gap-1.5 text-[10px] font-bold text-[#687384] sm:inline-flex"><LocaleText id="Partner Seller melalui undangan" en="Invite-only Partner Seller program" /></span></div>
+        <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>
         {catalogUnavailable ? (
           <div role="alert" className="mt-6 rounded-[26px] border border-amber-200 bg-amber-50 px-6 py-12 text-center">
             <h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Katalog sedang mengalami gangguan" en="The catalog is temporarily unavailable" /></h2>
@@ -135,3 +135,4 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     </main>
   );
 }
+

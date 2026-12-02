@@ -1,28 +1,27 @@
 # EXGARASI.ID — Implementation Status
 
-**Updated:** 2026-12-01
+**Updated:** 2026-12-02
 
 ## Progress
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| Repository baseline | Done | Work is isolated from the release branch; original workspace preserved. |
-| Auth/email error handling | Patched | Provider bodies removed from error/log output; fallback classification has unit coverage. Runtime flows require internal release validation. |
-| API error privacy | Patched for reviewed routes | Known application errors map to public messages; unexpected errors use generic responses. Continue API-wide regression review. |
-| Buyer/cart/checkout | Existing implementation | Core source flows exist; transaction and ownership test coverage remains incomplete. |
-| Seller/listings | Partial | CSV preview/export and seller inventory/fulfillment source flows exist. Persistent CSV writes remain disabled; database-backed shipment functions await migration reconciliation. Listing uploads now use bounded multipart parsing in a reviewed PR. |
-| Catalog availability | In source | Database failure displays as an unavailable state rather than a false empty catalog. |
-| Admin/payment review | Existing implementation | Server-side guards and audit events exist; full role matrix remains open. |
-| Locale/currency | Partial | Locale provider and IDR/USD support exist; bilingual browser and transaction rounding flows need verification. |
-| LIVE LELANG | Incomplete | Auction routes, UI, and atomic bid service need implementation and dedicated tests. |
-| External services | Not assessed | These local checks do not validate runtime provider configuration. |
-| Build target | CI verified | Next.js and OpenNext builds passed on PR #40 commit 8555a5c; Production uses the existing `main` Workers Build. Full marketplace readiness remains open. |
-| Release status | Not certified | Feature completion and end-to-end regression remain open. |
+| Repository and release | Partial | PR #40 (`95418b9`) merged and Worker deployment active at 100% traffic. Workspace code/report changes remain unmerged on isolated branch. |
+| Authentication and email | Source present | Email/password and session flows exist; runtime OAuth, verification, reset and provider delivery are not live-verified. |
+| Buyer/cart/checkout | Source present | Core flow exists; transaction ownership, retries, stock contention and browser regression coverage remain incomplete. |
+| Seller/catalog/SKU | Partial | Listing and inventory source exists. Local seller CSV export is read-only; persistent bulk import and shipment DB functions depend on unreconciled migrations. |
+| Admin | Source present | Catalog and payment/seller review controls exist; role coverage and operational workflows need verification. |
+| Catalog availability | Local fix | Database failure displays an unavailable state instead of an empty catalog. Not yet released. |
+| Marketplace/locale/currency | Partial | Official/partner, IDR/USD and Indonesian/English source exists; pricing and UI journey validation remain. |
+| LIVE LELANG | Incomplete | Database objects exist, but no application auction routes/UI/atomic bid service on `main`. Rules require 180-second repeated anti-sniping and 24-hour winner payment. |
+| Infrastructure | Partial | Existing Worker build/deployment verified for PR #40. Supabase migration history and runtime HTTP health are unresolved. |
+| Release readiness | Partial | Upload cap and build dependency patches deployed. Full marketplace is not certified; migration reconciliation, role/E2E tests, auctions and provider smoke checks remain open. |
 
 ## Next actions
 
-1. Complete atomic auction behavior, following agreed rules and documenting unresolved business policies.
-2. Add API/RLS role and transaction tests with non-customer fixtures.
-3. Finish CSV import with permission, SKU, moderation, and partial-failure coverage.
-4. Verify runtime configuration and data recovery through the internal release procedure before schema changes.
-5. Run final CI/review and follow the established release authorization process.
+1. Publish and validate the safe catalog/CSV source changes on a branch from current `main`.
+2. Reconcile 43 managed migration entries against 27 application ledger rows and verify recovery evidence before any schema operation.
+3. Complete non-customer role, transaction and browser regression tests.
+4. Implement auction settlement only after existing grants/policies and unresolved business rules are verified.
+5. Verify live HTTP health and provider flows through existing Production configuration without customer email, payment, or data changes.
+

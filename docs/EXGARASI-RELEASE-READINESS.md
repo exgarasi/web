@@ -1,25 +1,29 @@
 # EXGARASI.ID — Release Readiness
 
-**Assessment date:** 2026-12-01
+**Assessment date:** 2026-12-02
 
 ## Decision
 
-**No full-marketplace release certification issued.** The bounded upload security fix and patched build dependencies passed CI. The owner authorized releasing this code-only patch through the existing `main` Workers Build; auction, transaction, and end-to-end certification remain open.
+**Partial code release completed; full marketplace is not certified for operation.** PR #40 merged to `main` as `95418b9`; CI and the existing Cloudflare Worker build succeeded, and the active deployment reports 100% traffic. The workspace could not perform a live HTTP health check.
 
 ## Gates
 
 | Gate | Status | Evidence / action |
 |---|---|---|
-| Release-source code review | Pass | Work remained isolated from the release branch. |
-| Local lint/typecheck/tests/builds | Pass | Lint, typecheck, 23 unit tests, Next build, and OpenNext build passed locally; CI for the bounded upload patch also passed. |
-| Application feature completeness | Open | Auction flow, persistent CSV import, full image decode validation, and end-to-end workflows need completion. Seller inventory/fulfillment source still awaits migration reconciliation. |
-| Access/security tests | Open | Full role, ownership, and transaction test matrix is not present. |
-| External services | Not assessed here | Use the approved internal release procedure for operational validation. |
-| Merge/deploy | Authorized for this code-only patch | PR #40 is the release candidate; the existing Cloudflare Workers Build deploys from `main`. Deployment is verified after merge. |
+| Bounded image upload security patch | Released | Streamed 20 MB cap before multipart parse; PR #40, CI #1363, Worker build/deployment succeeded. |
+| Build dependency audit | Passed for release | CI #1359 passed moderate audit with patched OpenNext/Terser/ws. |
+| Local catalog/CSV changes | Not released | Lint, typecheck, 23 unit tests, Next build and OpenNext build pass locally; require a fresh PR from current `main` and CI. |
+| Database migrations | Blocked | 43 managed entries vs 27 application-ledger rows; recovery evidence unavailable. PR #39 remains draft. |
+| LIVE LELANG | Open | Application routes and atomic bid workflow are absent; policy decisions remain. |
+| Role/transaction/E2E verification | Open | Full access matrix, concurrency and browser journeys not tested. |
+| External services/live health | Not verified | Run safe operational checks via existing Production configuration; no live email/customer transaction. |
+| Full marketplace release | Not ready | Resolve migration, auction, provider and regression gates before certification. |
 
-## Required before release
+## Remaining actions
 
-1. Complete and test Live Lelang with atomic bids, repeated anti-sniping, winner payment deadline, and order integration; document unresolved auction policies.
-2. Complete API authorization, transaction concurrency/idempotency, and Buyer/Seller/Admin regression tests.
-3. Complete internal operational review before any database migration or release.
-4. Obtain owner review and release authorization after the gates pass.
+1. Submit local read-only CSV export/catalog availability fixes on a clean branch based on current `main`; merge only after CI passes.
+2. Reconcile migration source, managed history and application ledger; verify backup/restore before proposing any DDL.
+3. Complete non-customer security, authorization and transaction regression coverage.
+4. Implement LIVE LELANG after policy/grant inspection and resolution of deposit, cancellation, non-payment and dispute rules.
+5. Perform live HTTP, auth, storage and provider health checks without sending customer email or making real transactions.
+

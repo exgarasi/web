@@ -1,32 +1,36 @@
 # EXGARASI.ID — Security Audit
 
-**Date:** 2026-12-01
-**Scope:** application source and build configuration. This is not a penetration test or live Production certification.
+**Date:** 2026-12-02  
+**Scope:** application source, connected read-only advisor results, and deployment metadata. This is not a penetration test or complete live Production certification.
 
 ## Findings
 
 | Severity | Finding | Evidence | Action/status |
 |---|---|---|---|
-| Critical | Live auction has no application bidding flow | No buyer/seller auction route or server-side bid settlement path exists on the canonical branch. | Keep auction actions disabled until atomic bidding, settlement, policy decisions, and concurrency tests are complete. |
-| High | Database change history needs reconciliation | Repository records and the connected database do not yet provide a verified single source of truth for safe forward changes. | Do not apply migrations until history, source, recovery, and forward-only changes are independently verified. |
-| High | Listing image request size was checked after multipart parsing | An early header check did not enforce the streamed body limit before parsing. | PR #40 applies the bounded parser before multipart parsing; local tests and CI passed. Full image decode/dimension validation and owner review remain open. |
-| High | Authorization and transaction regression coverage is incomplete | Tests cover selected guards, not every role, ownership, and concurrent transaction boundary. | Add deny-by-default, IDOR, stock, payment, and future auction concurrency coverage. |
-| Medium | External service behavior is not certified by local builds | Local tests do not prove live authentication, storage, email, payment, or health-check behavior. | Verify through the approved operational release process without customer actions. |
+| Critical | No application LIVE LELANG bid flow | No buyer/seller auction API, UI, atomic settlement, or order integration exists on `main`. | Keep bidding disabled until grants/RLS, atomic validation, concurrency and business settlement rules are complete. |
+| Critical | Database migration history is inconsistent | 43 Supabase-managed entries vs 27 rows in application `public.schema_migrations`; backup/restore evidence could not be verified. | No migration/DDL. Reconcile full source and recovery plan first. |
+| High | Role, ownership and transaction regression coverage is incomplete | Existing tests cover selected admin policies and routes, not complete Buyer/Seller/Admin, cross-store and concurrent transaction behavior. | Add fail-closed authorization and transaction tests with non-customer fixtures. |
+| High | Upload body cap was checked after multipart parse | Earlier handler relied on Content-Length before calling unbounded `request.formData()`. | Fixed by streamed bounded parser in PR #40; CI, Worker build and deployment succeeded. Image decode and pixel dimension validation remain open. |
+| High | Persistent seller CSV import depends on pending migrations | Secure row write, image metadata and related DB functions are not deployed. | Keep write workflow unavailable until migrations are reconciled, reviewed and validated. |
+| Medium | Provider/runtime configuration is not certified | Local builds cannot prove live auth, OAuth, email, payment, shipping, Hyperdrive or R2 behavior. | Run controlled health/provider checks without customer actions. |
+| Medium | Database policy/performance needs workload review | Security and Health Advisors returned no lints; Performance Advisor reported 49 unused-index and 91 multiple-permissive-policy notices. | Inspect actual policies and query workload before policy/index changes; do not auto-drop or rewrite. |
+| Medium | Local catalog failure handling is unshipped | A DB outage could otherwise appear as a valid empty result. | Local fallback renders unavailable state. Publish separately after CI. |
 
 ## Controls observed
 
-- Inspected administrative routes apply server-side access checks.
-- Authenticated application database work runs within a request-scoped transaction context.
-- Payment evidence and seller verification documents use private storage flows.
-- Checkout uses an atomic database function; payment review records audit events.
-- Seller image uploads validate file signatures, enforce per-file and aggregate file limits, and clean up stored objects when database insertion fails.
-- PR #40 applies the bounded request-body parser and pins patched build dependencies; CI #1362 passed. The dependency audit passed in CI #1359 with the same pinned lockfile.
+- Inspected admin routes use server-side permission guards.
+- Authenticated database work uses a request-scoped transaction context.
+- Checkout delegates order creation to an atomic database function; payment review writes audit events.
+- Listing image upload checks signatures, file count, per-file/aggregate limits, and cleans up storage when persistence fails.
+- PR #40 enforces a streamed 20 MB request-body cap before multipart parsing; its dependency patches are deployed through the existing Worker.
 
-## Security validation still required
+## Validation still required
 
-- Complete buyer, seller, store-member, administrator, and unauthenticated authorization tests.
-- Verify database recovery and migration history before any schema operation.
-- Add full image decoding and dimension limits before accepting listing photos.
-- Run controlled role and transaction regression tests before release.
+- Buyer, seller, store member, admin, super-admin and unauthenticated access matrix, including IDOR/cross-store tests.
+- Database grants/RLS inspection, migration history reconciliation, backup verification and restore evidence.
+- Image decode/dimension bounds and private media access checks.
+- Live health, email/auth provider and storage checks with no customer email or data changes.
+- Auction policy review and atomic concurrency/idempotency tests before activating bidding.
 
-No customer data, database policy, secret, or service configuration was changed by this security review.
+No database policy, customer data, secret or service configuration was changed by this audit. Live HTTP health and authenticated user journeys were not verified from this network.
+
