@@ -82,14 +82,14 @@ test("bid validation enforces LIVE, IDR, seller exclusion and minimum increment"
   };
 
   assert.deepEqual(validateAuctionBid(base), { valid: true, minimumNextBid: 1_050_000 });
-  assert.equal(validateAuctionBid({ ...base, auctionStatus: "DRAFT" }).reason, "auction_not_live");
-  assert.equal(validateAuctionBid({ ...base, auctionCurrency: "USD" }).reason, "currency_not_supported");
-  assert.equal(validateAuctionBid({ ...base, bidderUserId: "seller-1" }).reason, "seller_cannot_bid");
+  assert.deepEqual(validateAuctionBid({ ...base, auctionStatus: "DRAFT" }), { valid: false, reason: "auction_not_live" });
+  assert.deepEqual(validateAuctionBid({ ...base, auctionCurrency: "USD" }), { valid: false, reason: "currency_not_supported" });
+  assert.deepEqual(validateAuctionBid({ ...base, bidderUserId: "seller-1" }), { valid: false, reason: "seller_cannot_bid" });
   assert.deepEqual(validateAuctionBid({ ...base, bidAmount: 1_049_999 }), {
     valid: false,
     reason: "bid_below_minimum",
     minimumNextBid: 1_050_000,
   });
-  assert.equal(validateAuctionBid({ ...base, minimumIncrement: 0 }).reason, "invalid_minimum_increment");
-  assert.equal(validateAuctionBid({ ...base, receivedAtEpochMs: 2_000_000 }).reason, "auction_ended");
+  assert.deepEqual(validateAuctionBid({ ...base, minimumIncrement: 0 }), { valid: false, reason: "invalid_minimum_increment" });
+  assert.deepEqual(validateAuctionBid({ ...base, receivedAtEpochMs: 2_000_000 }), { valid: false, reason: "auction_ended" });
 });
