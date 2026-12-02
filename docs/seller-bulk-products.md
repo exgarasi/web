@@ -21,7 +21,7 @@ CSV is the canonical interchange format for both bulk product creation and bulk 
 
 The importer downloads direct HTTPS image URLs into the EXGARASI Cloudflare R2 media bucket. It accepts JPEG, PNG, and WebP only, checks the response MIME type and file signature, rejects redirects, and streams the response with a 5 MB per-image cap. A single import is limited to 25 MB of successfully saved image bytes, and the JSON commit request is capped at 4 MB. Sellers should use direct image URLs; Google Drive share links, pages requiring login, and redirecting links are not supported.
 
-The URL validator rejects non-HTTPS URLs, embedded credentials, literal IP addresses, and obvious local hostnames. This is not a substitute for a strict trusted-host/DNS policy. Remote image fetching must remain disabled or restricted to approved public image hosts until DNS/private-network destination controls are independently verified. Never use this importer for sensitive/private documents or arbitrary internal URLs.
+The URL validator rejects non-HTTPS URLs, embedded credentials, literal IP addresses, and obvious local hostnames. Remote image fetching is disabled by default: `EXGARASI_ALLOWED_IMAGE_HOSTS` must contain a comma-separated list of Admin-approved public hostnames (without schemes or paths) before URLs from those hosts are accepted. Only configure hosts that EXGARASI controls or has independently verified as public; an allowlist does not replace DNS/private-network destination controls. Never use this importer for sensitive/private documents or arbitrary internal URLs.
 
 ## Bulk import and edit safety
 
