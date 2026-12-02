@@ -60,7 +60,12 @@ BEGIN
      OR coalesce(p_payload->>'condition','') NOT IN ('new','used','refurbished')
      OR coalesce(p_payload->>'currency','') NOT IN ('IDR','USD')
      OR coalesce(p_payload->>'price','') !~ '^[1-9][0-9]*$'
-     OR coalesce(p_payload->>'stock','') !~ '^(0|[1-9][0-9]*)
+     OR coalesce(p_payload->>'stock','') !~ '^(0|[1-9][0-9]*)$'
+     OR CASE
+       WHEN coalesce(p_payload->>'stock','') ~ '^(0|[1-9][0-9]*)$'
+         THEN (p_payload->>'stock')::numeric > 2147483647
+       ELSE false
+     END
   THEN
     RAISE EXCEPTION 'INVALID_PRODUCT_DATA' USING ERRCODE = '22023';
   END IF;
