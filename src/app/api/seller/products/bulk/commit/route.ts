@@ -21,6 +21,35 @@ const MIME_EXT: Record<string, string> = {
   "image/webp": "webp",
 };
 
+async function readBoundedImageBody(response: Response): Promise<ArrayBuffer> {
+  if (!response.body) throw new Error("IMAGE_FETCH_FAILED");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_IMAGE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("IMAGE_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (total < 1) throw new Error("IMAGE_TOO_LARGE");
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes.buffer;
+}
+
 function isSafePublicHttpsUrl(value: string) {
   try {
     const url = new URL(value);
@@ -54,8 +83,7 @@ async function uploadImages(bucket: MediaBucket, storeId: string, data: CsvData)
 
       const declaredLength = Number(response.headers.get("content-length") ?? 0);
       if (declaredLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength < 1 || bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("IMAGE_TOO_LARGE");
+      const bytes = await readBoundedImageBody(response);
 
       const key = `seller-media/${storeId}/${crypto.randomUUID()}.${extension}`;
       await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
