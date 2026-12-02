@@ -74,3 +74,12 @@ These are logical domain boundaries, not a requirement to create a separate serv
 - Multi-store checkout is atomic and creates one sub-order per participating store.
 - Refund and payout reconciliation is auditable.
 - Backup restoration, monitoring and incident procedures are tested before production launch.
+
+
+## Wallet and LIVE LELANG boundary
+
+- Wallet balances are backed by an immutable, balanced ledger; available, locked, provider-clearing, refund, dispute-hold and forfeiture buckets are distinct.
+- Real-money top-up and stored-value operations require a reviewed Indonesian licensed PJP funds-flow and legal/accounting approval. The application balance view does not itself authorize EXGARASI to issue e-money or custody customer funds.
+- Auction deposits are locked from available balance once per bidder per auction. Losing bidders receive a release, winners receive order credit, and a non-paying winner's deposit is recorded in an EXGARASI forfeiture/penalty suspense bucket rather than paid automatically to a Seller.
+- Wallet and auction settlement must be atomic, idempotent, append-only and auditable. No client-side balance writes or direct Admin edits.
+- See `docs/EXGARASI-WALLET-AUCTION-POLICY.md` for approved policy and release gates. No live wallet/auction operation is authorized until migration reconciliation, restore readiness, PJP/legal review, and owner release approval are complete.
