@@ -54,3 +54,42 @@ The integration branch pins `@opennextjs/cloudflare` at `1.20.19`; its committed
 ## Safety status
 
 This audit is read-only. No SQL writes, migration execution, ledger edits, data changes, merges, or deployments were performed. The custom migration runner's guard against running when managed history already exists must remain in place.
+
+
+## Recheck — 2026-12-02 (read-only)
+
+The current database was re-queried after the earlier certification note. The managed history still has 43 entries and the application ledger has 27 rows. The 27 application-ledger rows map to managed entries after normalizing five historical display-name aliases:
+
+| Application ledger filename | Supabase managed migration name |
+|---|---|
+| `0014_seller_verification_workflow.sql` | `seller_verification_workflow` |
+| `0015_secure_seller_verification_review.sql` | `secure_seller_verification_review` |
+| `0026_seller_document_security.sql` | `seller_document_security` |
+| `0027_seller_document_owner_upload.sql` | `seller_document_owner_upload` |
+| `0029_index_uncovered_foreign_keys.sql` | `index_uncovered_foreign_keys` |
+
+The remaining 16 managed entries without a corresponding application-ledger row are the exact list above. No application-ledger-only rows were observed. This is a name/identity reconciliation only; it does not prove exact SQL checksums or justify writing either ledger.
+
+### Live function verification
+
+Read-only `pg_get_functiondef` and ACL inspection now confirms:
+
+- `app_seller_update_fulfillment` exists and its live body matches the source definition in `0035_seller_fulfillment_tracking.sql`.
+- `app_seller_add_tracking_event` exists and its live body matches the source definition in `0035_seller_fulfillment_tracking.sql`.
+- `app_admin_review_listing` exists and its live body matches `0037_admin_listing_moderation.sql`.
+- All three functions are SECURITY DEFINER and have EXECUTE granted to `exgarasi_app`; their presence corrects the older 2026-11-30 certification note that said these functions were absent. The 0035 and 0037 managed migration entries are present.
+- The live `seller_bulk_upsert_listing` still hardcodes `product_type='diecast'` and lacks catalog-root mapping. The live image-key regex uses the corrected `[.]\` form found in 0021.
+- `app_submit_seller_application` still exists as SECURITY DEFINER and has EXECUTE granted to `exgarasi_app` (and `service_role`). No application route calling this legacy RPC was found in the current source search; this conflicts with the invite-only Partner Seller model.
+
+### Forward-only security correction
+
+This integration branch adds source-only migration `0050_revoke_legacy_seller_application_rpc.sql`, which revokes EXECUTE on the unused legacy seller-application RPC from runtime/public API roles. It does not revoke `seller_bulk_upsert_listing`, because the proposed Seller CSV flow uses that RPC and migration 0049 explicitly redefines its validation and grants. Migration 0036 remains immutable/unapplied and must not be applied out of sequence: it revokes both functions, so if it is ever included in an approved sequence, migration 0049 must follow it to restore only the intended CSV RPC grant.
+
+### Current schema readiness
+
+- The live category table still contains the legacy category tree; the six new `catalog-*` roots and `category_legacy_mappings` are not present. Migration 0044 is therefore a real schema prerequisite for the new category UI and CSV product-type mapping.
+- Migrations 0044–0049 and 0050 are source-only; none is present in the 43-entry managed history.
+- Migration 0017 remains an unresolved source-provenance discrepancy even though the live image-key regex is corrected. Do not rewrite or replay 0016/0017/0021.
+- No verified backup inventory or restore test is available from the connected tools. This blocks any Production DDL until the owner verifies recoverability.
+
+No SQL writes, DDL, migration execution, ledger edits, test records, or customer-data changes were performed during this recheck.
