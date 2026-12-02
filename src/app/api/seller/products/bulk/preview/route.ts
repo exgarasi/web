@@ -116,8 +116,8 @@ export async function POST(request: Request) {
         issues.push({ field: "currency", message: "Gunakan IDR atau USD." });
       if (data.price && (!/^\d+$/.test(data.price) || Number(data.price) < 1 || !Number.isSafeInteger(Number(data.price))))
         issues.push({ field: "price", message: "Harga harus bilangan bulat positif." });
-      if (data.stock && (!/^\d+$/.test(data.stock) || !Number.isSafeInteger(Number(data.stock))))
-        issues.push({ field: "stock", message: "Stok harus bilangan bulat nol atau lebih." });
+      if (data.stock && (!/^\d+$/.test(data.stock) || !Number.isSafeInteger(Number(data.stock)) || Number(data.stock) > 2147483647))
+        issues.push({ field: "stock", message: "Stok harus bilangan bulat antara 0 dan 2.147.483.647." });
       for (const field of IMAGE_COLUMNS) if (data[field] && !safeImageUrl(data[field]))
         issues.push({ field, message: "Gunakan URL HTTPS publik yang valid; URL privat/IP tidak diterima." });
       if (data.title && data.title.length > 180) issues.push({ field: "title", message: "Judul maksimal 180 karakter." });
