@@ -14,7 +14,7 @@
 | High | Persistent seller CSV import depends on pending migrations | Secure row write, image metadata and related DB functions are not deployed. | Keep write workflow unavailable until migrations are reconciled, reviewed and validated. |
 | Medium | Provider/runtime configuration is not certified | Local builds cannot prove live auth, OAuth, email, payment, shipping, Hyperdrive or R2 behavior. | Run controlled health/provider checks without customer actions. |
 | Medium | Database policy/performance needs workload review | Security and Health Advisors returned no lints; Performance Advisor reported 49 unused-index and 91 multiple-permissive-policy notices. | Inspect actual policies and query workload before policy/index changes; do not auto-drop or rewrite. |
-| Medium | Local catalog failure handling is unshipped | A DB outage could otherwise appear as a valid empty result. | Local fallback renders unavailable state. Publish separately after CI. |
+| Medium | Catalog failure handling is not tested with a simulated DB outage | A DB outage could otherwise appear as a valid empty result. | PR #41 fallback is deployed; add a controlled outage regression test. |
 
 ## Controls observed
 
@@ -23,6 +23,7 @@
 - Checkout delegates order creation to an atomic database function; payment review writes audit events.
 - Listing image upload checks signatures, file count, per-file/aggregate limits, and cleans up storage when persistence fails.
 - PR #40 enforces a streamed 20 MB request-body cap before multipart parsing; its dependency patches are deployed through the existing Worker.
+- PR #41 adds a read-only CSV export and limits store-member access to owner/manager/catalog roles; unauthenticated live request returned the seller-access error.
 
 ## Validation still required
 
@@ -30,6 +31,7 @@
 - Database grants/RLS inspection, migration history reconciliation, backup verification and restore evidence.
 - Image decode/dimension bounds and private media access checks.
 - Live health, email/auth provider and storage checks with no customer email or data changes.
+- Regression coverage for CSV API responses with representative buyer/seller/store-member identities.
 - Auction policy review and atomic concurrency/idempotency tests before activating bidding.
 
 No database policy, customer data, secret or service configuration was changed by this audit. Live HTTP health and authenticated user journeys were not verified from this network.

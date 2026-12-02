@@ -6,7 +6,7 @@
 
 ## Status terkini
 
-PR #40 (`95418b9`) telah di-merge ke `main`; CI, build Worker Production, dan aktivasi deployment 100% trafik terverifikasi lewat GitHub dan Cloudflare. Perubahan yang dirilis mencakup batas body multipart gambar listing dan pembaruan dependensi build. Pemeriksaan HTTP live dari workspace ini tidak berhasil, jadi deployment bukan sertifikasi seluruh alur marketplace.
+PR #40 (`95418b9`) dan PR #41 (`f2ac6dab5b1b5488c1b4b133acf3c919d9950d63`) telah di-merge ke `main`. CI, build Worker Production, dan aktivasi deployment PR #41 pada 100% trafik terverifikasi. Smoke check read-only melalui browser mengonfirmasi homepage/katalog dapat dimuat, `/api/health/db` melaporkan PostgreSQL connected, dan export API menolak sesi tanpa akses seller. Ini belum menguji alur login atau transaksi penuh.
 
 PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, dan sumber riwayat migrasi berbeda: 43 entri managed dibanding 27 baris ledger aplikasi. Bukti backup/restore tidak tersedia melalui alat pemeriksaan yang ada. Tidak ada DDL, perubahan data pelanggan, secret, atau kebijakan RLS yang dilakukan. Bidding LIVE LELANG belum tersedia pada branch `main`.
 
@@ -15,10 +15,10 @@ PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, d
 | Item | Hasil |
 |---|---|
 | Repository resmi | `exgarasi/web`; branch Production `main`. |
-| Commit Production terverifikasi | `95418b9ec7fee678fc34e3b0e0055b8aefe90b55` (merge PR #40). |
-| Workspace lokal | Branch `codex/exgarasi-master-implementation`; perubahan sebelumnya dipertahankan dan belum semuanya masuk `main`. |
+| Commit Production terverifikasi | `f2ac6dab5b1b5488c1b4b133acf3c919d9950d63` (merge PR #41; sebelumnya #40). |
+| Workspace lokal | Branch `codex/exgarasi-master-implementation`; working tree lokal tetap dipertahankan dan belum disinkronkan ke commit baru. |
 | Working tree | Memiliki perubahan lokal kode dan laporan; tidak dibuang atau ditimpa. |
-| Production | Worker `exgarasi` membangun dari `main`; build/deployment commit #40 berhasil dan 100% traffic. HTTP health/user journey belum diverifikasi. |
+| Production | Worker `exgarasi` membangun dari `main`; build/deployment PR #41 berhasil dan 100% traffic. Smoke check publik dasar lulus; alur autentikasi dan transaksi belum diverifikasi. |
 
 ## Daftar pekerjaan
 
@@ -44,8 +44,8 @@ PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, d
 
 ## Pekerjaan selesai dan tertunda
 
-- **Dirilis:** batas body request multipart foto listing dan pin dependency build melalui PR #40; CI dan build/deployment Worker Production sukses.
-- **Lokal dan belum dirilis:** fallback katalog saat query gagal, label dashboard netral, dan ekspor CSV seller dengan escaping formula serta test. Diperlukan PR berbasis `main` dan CI sebelum merge.
+- **Dirilis:** batas body request multipart foto listing dan dependency build melalui PR #40; fallback katalog, label dashboard netral, dan ekspor CSV seller yang dibatasi peran melalui PR #41. CI/deployment dan smoke check publik dasar lulus.
+- **Belum dirilis:** pekerjaan lain dari branch lokal, terutama perubahan Seller CSV persistensi dan migrasi PR #39.
 - **Tertunda:** Live Lelang, bulk CSV write, role/transaction/E2E regression, image decode/dimension checks, migrasi dan rekonsiliasi recovery, live HTTP health check.
 
 ## Keputusan bisnis yang belum ditetapkan
@@ -54,5 +54,5 @@ Kebijakan deposit (jumlah/mata uang), pelepasan/kredit deposit, forfeiture dan k
 
 ## Perubahan eksternal
 
-PR #40 adalah satu-satunya perubahan merge/deploy dalam checkpoint ini. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
+PR #40 dan #41 adalah perubahan merge/deploy yang diverifikasi pada checkpoint ini. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
 
