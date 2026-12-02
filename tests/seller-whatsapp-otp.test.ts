@@ -27,3 +27,10 @@ test("normalizes supported Indonesian WhatsApp phone formats consistently", () =
   assert.equal(normalizeWhatsAppPhone("+14155550123"), null);
   assert.equal(normalizeWhatsAppPhone("08123"), null);
 });
+
+
+test("WhatsApp provider failures invalidate the OTP without resetting the hourly send counter", () => {
+  const sendRoute = readFileSync(new URL("../src/app/api/seller/whatsapp/send/route.ts", import.meta.url), "utf8");
+  assert.match(sendRoute, /otp_hash=repeat\('0',64\), expires_at=now\(\), sent_at=now\(\)-interval '61 seconds'/);
+  assert.doesNotMatch(sendRoute, /delete from public\.seller_whatsapp_otps/);
+});
