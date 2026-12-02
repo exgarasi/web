@@ -6,19 +6,21 @@
 
 ## Status terkini
 
-PR #40 (`95418b9`) dan PR #41 (`f2ac6dab5b1b5488c1b4b133acf3c919d9950d63`) telah di-merge ke `main`. CI, build Worker Production, dan aktivasi deployment PR #41 pada 100% trafik terverifikasi. Smoke check read-only melalui browser mengonfirmasi homepage/katalog dapat dimuat, `/api/health/db` melaporkan PostgreSQL connected, dan export API menolak sesi tanpa akses seller. Ini belum menguji alur login atau transaksi penuh.
+PR #40 (`95418b9`), PR #41 (`f2ac6da`), PR #42 (laporan), PR #43 (`f38dd09`), dan PR #45 (`3b67af6`) telah di-merge ke `main`. Build Worker Production `e5705255` sukses; deployment `42835c3d` menjalankan versi `3a8247a2` pada 100% trafik. Smoke check read-only mengonfirmasi homepage/katalog dapat dimuat dan `/api/health/db` melaporkan PostgreSQL connected. Katalog menampilkan dua produk dengan stok 0. Login, unggahan terautentikasi, dan transaksi penuh belum diuji.
 
 PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, dan sumber riwayat migrasi berbeda: 43 entri managed dibanding 27 baris ledger aplikasi. Bukti backup/restore tidak tersedia melalui alat pemeriksaan yang ada. Tidak ada DDL, perubahan data pelanggan, secret, atau kebijakan RLS yang dilakukan. Bidding LIVE LELANG belum tersedia pada branch `main`.
+
+PR #45 mengatasi unggahan dokumen verifikasi yang sebelumnya diparse tanpa batas streaming dan menerapkan batas dimensi gambar ke bukti pembayaran/dokumen seller. CI #1373, build Worker, deployment 100%, dan smoke check publik dasar lulus. PR #44 menyinkronkan laporan dengan bukti rilis tersebut; CI #1372/#1374 lulus pada revisi sebelumnya dan CI #1375 untuk revisi terbaru berjalan. Pemeriksaan lokal: lint, typecheck, 26/26 unit tests, Next.js build, dan OpenNext build lulus.
 
 ## Kondisi repository
 
 | Item | Hasil |
 |---|---|
 | Repository resmi | `exgarasi/web`; branch Production `main`. |
-| Commit Production terverifikasi | `f2ac6dab5b1b5488c1b4b133acf3c919d9950d63` (merge PR #41; sebelumnya #40). |
+| Commit Production terverifikasi | `3b67af619ac9bb30a9a3591b0ec9d67100ba4d7d` (merge PR #45; sebelumnya #43). |
 | Workspace lokal | Branch `codex/exgarasi-master-implementation`; working tree lokal tetap dipertahankan dan belum disinkronkan ke commit baru. |
 | Working tree | Memiliki perubahan lokal kode dan laporan; tidak dibuang atau ditimpa. |
-| Production | Worker `exgarasi` membangun dari `main`; build/deployment PR #41 berhasil dan 100% traffic. Smoke check publik dasar lulus; alur autentikasi dan transaksi belum diverifikasi. |
+| Production | Worker `exgarasi` menjalankan versi `3a8247a2` untuk commit `3b67af6` pada 100% trafik. Health PostgreSQL/homepage/katalog lulus; alur autentikasi dan transaksi belum diverifikasi. |
 
 ## Daftar pekerjaan
 
@@ -29,8 +31,9 @@ PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, d
 | HIGH | `src/app/api/**`, auth dan role guards | Coverage belum membuktikan semua role, kepemilikan, IDOR, dan transaksi bersamaan. | Tambahkan matriks izin dan test non-customer untuk buyer, seller, store member, admin dan anon. | Deny-by-default, cross-store, checkout retry, stock conflict, payment ownership. | Sebagian unit/route guard diuji; coverage lengkap tertunda. |
 | HIGH | `src/app/api/seller/listings/**` | Bulk CSV persistensi memerlukan validasi SKU, otorisasi toko, moderasi dan penanganan upload gambar yang atomik. | Lanjutkan setelah migration PR #39 lolos rekonsiliasi dan audit izin. Ekspor CSV read-only dapat dirilis terpisah setelah review. | CSV formula/malformed, duplikasi SKU, unauthorized store, partial failure. | Preview/export ada pada source kerja; bulk write belum dirilis. |
 | HIGH | Checkout, pembayaran, pengiriman | Implementasi source ada, namun alur provider dan tes regresi transaksi belum menyeluruh. | Tambahkan idempotency/concurrency tests; verifikasi provider memakai sandbox/non-customer fixtures. | Total/order consistency, payment retry, shipping state, owner/admin access. | Belum tersertifikasi end-to-end. |
+| HIGH | `src/app/api/seller/verifications/document/route.ts` | Sebelum patch, multipart diparse sebelum batas 10 MB ditegakkan sehingga request besar dapat menghabiskan memori Worker. | PR #45 menerapkan parser streaming berbatas dan validasi header gambar. | Request besar, multipart invalid, gambar berdimensi ekstrem, PDF valid. | CI/deployment lulus; upload terautentikasi belum diuji langsung. |
 | MEDIUM | Auth/email/OAuth, R2, Hyperdrive dan runtime config | Source/config build tidak membuktikan provider, callback atau bucket aktif di runtime. | Smoke-test operasional tanpa email/transaksi pelanggan; audit secret tanpa menampilkan nilainya. | Health check, OAuth callback, signed media, reset/verification sandbox. | Belum diverifikasi live dari workspace. |
-| MEDIUM | `src/app/catalog/page.tsx` dan dashboard | Gangguan database harus terlihat sebagai unavailable, bukan katalog kosong atau klaim status online yang tidak diukur. | Gunakan fallback status error dan label admin yang netral. | Simulasi query failure dan render assertions. | Perbaikan ada di workspace lokal; perlu rilis terpisah. |
+| MEDIUM | `src/app/catalog/page.tsx` dan dashboard | Gangguan database harus terlihat sebagai unavailable, bukan katalog kosong atau klaim status online yang tidak diukur. | Gunakan fallback status error dan label admin yang netral. | Simulasi query failure dan render assertions. | Dirilis melalui PR #41; failure injection regression masih diperlukan. |
 | LOW | UI, locale, performa | Alur bilingual/responsif dan kinerja belum dijalankan pada matriks browser. | Browser regression dan profiling setelah release gates. | Mobile/desktop, IDR/USD, ID/EN. | Tertunda. |
 
 ## Audit area
@@ -39,14 +42,14 @@ PR #39 tetap draft karena membawa migration 0044–0049 yang belum diterapkan, d
 - **Buyer/Seller/Admin:** alur katalog, keranjang, checkout, seller, katalog admin dan review pembayaran tersedia pada source; integrasi data penuh dan regression matrix terbuka.
 - **Katalog/inventaris:** listing, SKU, media dan CSV preview tersedia; bulk import bergantung migration yang belum dirilis.
 - **Pembayaran/pengiriman/email:** source mengandung alur terkait, tetapi konfigurasi provider dan end-to-end belum tersertifikasi. Tidak ada email atau transaksi nyata.
-- **Infrastruktur:** deployment Worker PR #40 terverifikasi. Supabase advisor tidak melaporkan lint Security/Health; Performance Advisor memberi 49 unused-index dan 91 multiple-permissive-policy notices yang perlu review workload, bukan perubahan otomatis.
+- **Infrastruktur:** deployment Worker PR #45 terverifikasi. Supabase advisor tidak melaporkan lint Security/Health; Performance Advisor memberi 49 unused-index dan 91 multiple-permissive-policy notices yang perlu review workload, bukan perubahan otomatis.
 - **LIVE LELANG:** schema objek lelang terdeteksi di database, tetapi route/UI dan service bidding tidak ada di `main`. Default extension schema 120 detik tidak cocok dengan aturan 180 detik; jangan ubah sebelum rekonsiliasi migration dan validasi RLS/grants.
 
 ## Pekerjaan selesai dan tertunda
 
-- **Dirilis:** batas body request multipart foto listing dan dependency build melalui PR #40; fallback katalog, label dashboard netral, dan ekspor CSV seller yang dibatasi peran melalui PR #41. CI/deployment dan smoke check publik dasar lulus.
-- **Belum dirilis:** pekerjaan lain dari branch lokal, terutama perubahan Seller CSV persistensi dan migrasi PR #39.
-- **Tertunda:** Live Lelang, bulk CSV write, role/transaction/E2E regression, image decode/dimension checks, migrasi dan rekonsiliasi recovery, live HTTP health check.
+- **Dirilis:** batas multipart foto listing/dependency (PR #40), katalog fallback/CSV export (PR #41), validasi dimensi gambar listing (PR #43), serta batas multipart verifikasi seller dan dimensi gambar bukti pembayaran/dokumen (PR #45). Build, deploy dan smoke check publik dasar lulus.
+- **Belum dirilis:** PR laporan #44 (CI #1375 berjalan), perubahan lokal lain, dan migrasi PR #39.
+- **Tertunda:** Live Lelang, bulk CSV write, role/transaction/E2E regression, full image decode/re-encode validation, migrasi dan rekonsiliasi recovery.
 
 ## Keputusan bisnis yang belum ditetapkan
 
@@ -54,5 +57,4 @@ Kebijakan deposit (jumlah/mata uang), pelepasan/kredit deposit, forfeiture dan k
 
 ## Perubahan eksternal
 
-PR #40 dan #41 adalah perubahan merge/deploy yang diverifikasi pada checkpoint ini. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
-
+PR #40–#43 dan #45 adalah perubahan merge/deploy yang diverifikasi pada checkpoint ini. PR #44 masih terbuka. Tidak ada perubahan database, customer data, secret, konfigurasi layanan, email nyata, atau transaksi nyata. PR #39 tidak di-merge.
