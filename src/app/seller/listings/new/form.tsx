@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 
 type Store = { id: string; name: string };
+type VehicleBrand = { id: string; name: string; slug: string; country_code: string | null };
 type Values = {
   storeId: string; productType: string; title: string; make: string; model: string;
   year: string; variant: string; mileageKm: string; transmission: string;
@@ -29,6 +30,18 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState("");
   const [images, setImages] = useState<File[]>([]);
+  const [brands, setBrands] = useState<VehicleBrand[]>([]);
+  const [brandId, setBrandId] = useState("");
+  const [brandError, setBrandError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/vehicle-brands?type=" + values.productType, { cache: "no-store" })
+      .then(async response => { const data = await response.json() as { brands?: VehicleBrand[]; error?: string }; if (!response.ok) throw new Error(data.error || "Brand gagal dimuat."); return data.brands ?? []; })
+      .then(items => { if (active) { setBrands(items); setBrandId(current => items.some(item => item.id === current) ? current : ""); setBrandError(""); } })
+      .catch(error => { if (active) { setBrands([]); setBrandId(""); setBrandError(error instanceof Error ? error.message : "Brand gagal dimuat."); } });
+    return () => { active = false; };
+  }, [values.productType]);
 
   const labels = id ? {
     store:"Toko", type:"Jenis kendaraan", title:"Judul iklan", make:"Merek", model:"Model",
@@ -63,7 +76,7 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
       if (!listingId) {
         const response = await fetch("/api/seller/listings", {
           method:"POST", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({...values,year:Number(values.year),mileageKm:Number(values.mileageKm),engineCapacityCc:values.engineCapacityCc===""?null:Number(values.engineCapacityCc),priceAmount:Number(values.priceAmount),stock:Number(values.stock),currency:"IDR"}),
+          body:JSON.stringify({...values,brandId,year:Number(values.year),mileageKm:Number(values.mileageKm),engineCapacityCc:values.engineCapacityCc===""?null:Number(values.engineCapacityCc),priceAmount:Number(values.priceAmount),stock:Number(values.stock),currency:"IDR"}),
         });
         const data = await response.json() as {listingId?:string;error?:string};
         if(!response.ok || !data.listingId) throw new Error(data.error || (id?"Gagal menyimpan listing.":"Could not save listing."));
@@ -88,7 +101,7 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
       <label className="block text-xs font-semibold text-[#475467]">{labels.store}<select value={values.storeId} onChange={e=>set("storeId",e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#d0d5dd] bg-white px-3 text-sm">{stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       {select("productType",labels.type,[["cars",id?"Mobil":"Car"],["motorcycles",id?"Motor":"Motorcycle"],["bicycles",id?"Sepeda":"Bicycle"],["scooters",id?"Skuter":"Scooter"]])}
       <div className="sm:col-span-2">{field("title",labels.title)}</div>
-      {field("make",labels.make)}{field("model",labels.model)}{field("year",labels.year,"number")}{field("variant",labels.variant,"text",false)}
+      <label className="block text-xs font-semibold text-[#475467]">{labels.make}<select required value={brandId} onChange={e=>setBrandId(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#d0d5dd] bg-white px-3 text-sm"><option value="">{id?"Pilih merek kendaraan":"Select vehicle make"}</option>{brands.map(brand=><option key={brand.id} value={brand.id}>{brand.name}</option>)}</select>{brandError&&<span className="mt-1 block text-rose-700">{brandError}</span>}{!brandError&&brands.length===0&&<span className="mt-1 block text-gray-400">{id?"Brand belum tersedia untuk jenis ini.":"No brands available for this type."}</span>}</label>{field("model",labels.model)}{field("year",labels.year,"number")}{field("variant",labels.variant,"text",false)}
     </div></section>
     <section className="border-t border-[#edf0f3] pt-6"><h2 className="text-sm font-bold">02 / {id?"Spesifikasi kendaraan":"Vehicle specifications"}</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">
       {field("mileageKm",labels.mileage,"number")}
@@ -108,6 +121,6 @@ export function VehicleListingForm({ stores }: { stores: Store[] }) {
     <section className="border-t border-[#edf0f3] pt-6"><h2 className="text-sm font-bold">05 / {labels.description}</h2><textarea value={values.description} onChange={e=>set("description",e.target.value)} rows={5} maxLength={5000} className="mt-4 w-full rounded-xl border border-[#d0d5dd] p-3 text-sm outline-none focus:border-[#168cf0]" placeholder={id?"Jelaskan kondisi, riwayat, dan keunggulan kendaraan...":"Describe condition, history, and key details..."}/></section>
     <div className="rounded-2xl bg-[#f4f8fc] p-4 text-xs leading-5 text-[#667085]">{labels.note}</div>
     {message&&<p role="status" className={created?"text-sm font-semibold text-emerald-700":"text-sm text-rose-700"}>{message}</p>}
-    <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy||!stores.length||(!created&&images.length===0)||images.length>5} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#168cf0] disabled:opacity-50">{busy?(id?"Menyimpan...":"Saving..."):created?(id?"Unggah foto & kirim ulang":"Upload photos & retry"):labels.submit}</button><Link href="/seller/dashboard" className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054]">{id?"Batal":"Cancel"}</Link></div>
+    <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy||!stores.length||!brandId||(!created&&images.length===0)||images.length>5} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#168cf0] disabled:opacity-50">{busy?(id?"Menyimpan...":"Saving..."):created?(id?"Unggah foto & kirim ulang":"Upload photos & retry"):labels.submit}</button><Link href="/seller/dashboard" className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054]">{id?"Batal":"Cancel"}</Link></div>
   </form>;
 }

@@ -4,66 +4,145 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 
-type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
+type Subcategory = { id: string; name: string; slug: string };
+type Category = {
+  id: string;
+  parentId: string | null;
+  name: string;
+  slug: string;
+  children: Subcategory[];
+};
 
-export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
+const EN_LABELS: Record<string, string> = {
+  Kendaraan: "Vehicles",
+  "Merchandise & Apparel": "Merchandise & Apparel",
+  "Hobby & Koleksi": "Hobby & Collectibles",
+  "Aksesori & Part": "Accessories & Parts",
+  Mobil: "Cars",
+  Motor: "Motorcycles",
+  Sepeda: "Bicycles",
+  "Kendaraan Lainnya": "Other Vehicles",
+  Kaos: "T-Shirts",
+  Hoodie: "Hoodies",
+  Topi: "Caps",
+  Tas: "Bags",
+  Helm: "Helmets",
+  "Jaket Riding": "Riding Jackets",
+  "Sarung Tangan": "Gloves",
+  "Sepatu Riding": "Riding Shoes",
+  "Tas Riding": "Riding Bags",
+  "Jas Hujan": "Rainwear",
+  "Safety Gear": "Safety Gear",
+  "RC Car": "RC Cars",
+  "RC Truck": "RC Trucks",
+  "RC Motor": "RC Motorcycles",
+  "RC Parts": "RC Parts",
+  "Baterai & Charger": "Batteries & Chargers",
+  Diorama: "Dioramas",
+  "Track & Accessories": "Tracks & Accessories",
+  "Diecast Mobil": "Diecast Cars",
+  "Diecast Motor": "Diecast Motorcycles",
+  "Truk & Bus": "Trucks & Buses",
+  "Kendaraan Konstruksi": "Construction Vehicles",
+  "Model Kit": "Model Kits",
+  "Miniatur Lainnya": "Other Miniatures",
+  Mesin: "Engines",
+  Transmisi: "Transmissions",
+  Kelistrikan: "Electrical",
+  "Sistem Pengereman": "Braking Systems",
+  "Suspensi & Kaki-kaki": "Suspension & Chassis",
+  "Bodi & Eksterior": "Body & Exterior",
+  Interior: "Interior",
+  Knalpot: "Exhausts",
+  "Filter & Pendingin": "Filters & Cooling",
+  "Spare Part Lainnya": "Other Spare Parts",
+  "Aksesori Interior": "Interior Accessories",
+  "Aksesori Eksterior": "Exterior Accessories",
+  "Velg & Ban": "Wheels & Tires",
+  "Lampu & LED": "Lights & LEDs",
+  "Audio & Elektronik": "Audio & Electronics",
+  "Body Kit": "Body Kits",
+  "Sticker & Decal": "Stickers & Decals",
+  "Aksesori Motor": "Motorcycle Accessories",
+  "Aksesori Mobil": "Car Accessories",
+  "Perawatan & Detailing": "Care & Detailing",
+};
+
+export function CategoryBrowser({ categories, selected, search = "" }: { categories: Category[]; selected: string; search?: string }) {
   const router = useRouter();
-  const activeSlug = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "";
   const { locale } = useLocale();
+  const active = categories.find(
+    (category) => category.slug === selected || category.children.some((child) => child.slug === selected),
+  ) ?? categories[0];
+  const activeSlug = active?.slug ?? "";
+  const children = active?.children ?? [];
+  const label = (value: string) => locale === "en" ? EN_LABELS[value] ?? value : value;
+  const href = (slug?: string) => {
+    const params = new URLSearchParams();
+    if (search) params.set("q", search);
+    if (slug) params.set("category", slug);
+    const query = params.toString();
+    return query ? `/catalog?${query}` : "/catalog";
+  };
 
-  const visibleChildren: Record<string, string[]> = {
-    mobil: ["mobil-sedan","mobil-suv","mobil-mpv","mobil-hatchback","mobil-coupe","mobil-wagon","mobil-pickup"],
-    motor: ["motor-matic","motor-bebek","motor-sport","motor-naked","motor-trail","motor-cruiser"],
-    "handphone-gadget": ["gadget-smartphone","gadget-tablet","gadget-laptop","gadget-smartwatch","gadget-kamera"],
-    "hobi-collectible": ["diecast","hobi-rc","sepeda","hobi-koleksi","hobi-peralatan-olahraga"],
-    "part-aksesori": ["part-mesin","part-transmisi","part-velg-ban","part-rem","part-suspensi","part-kelistrikan","part-eksterior","part-interior","part-audio","part-aksesori-lainnya"],
-  };
-  const active = categories.find((item) => item.slug === activeSlug);
-  const children = active?.children.filter((child) => visibleChildren[active.slug]?.includes(child.slug)) ?? [];
-  const label = (value: string) => {
-    if (locale !== "en") return value;
-    const translations: Record<string,string> = {
-      Mobil:"Cars", Motor:"Motorcycles", "Handphone & Gadget":"Phones & Gadgets",
-      "Hobi & Collectible":"Hobby & Collectibles", "Part & Aksesori":"Parts & Accessories",
-      Sedan:"Sedan", SUV:"SUV", MPV:"MPV", Hatchback:"Hatchback", Coupe:"Coupe", Wagon:"Wagon", Pickup:"Pickup",
-      Matic:"Automatic", Bebek:"Underbone", Sport:"Sport", Naked:"Naked", Trail:"Trail", Cruiser:"Cruiser",
-      Smartphone:"Smartphone", Tablet:"Tablet", Laptop:"Laptop", Smartwatch:"Smartwatch", Kamera:"Camera",
-      Diecast:"Diecast", RC:"RC", Sepeda:"Bicycles", Koleksi:"Collectibles", "Peralatan Olahraga":"Sports Equipment",
-      Mesin:"Engine", Transmisi:"Transmission", "Velg & Ban":"Wheels & Tires", Rem:"Brakes", Suspensi:"Suspension",
-      Kelistrikan:"Electrical", Eksterior:"Exterior", Interior:"Interior", Audio:"Audio", Aksesori:"Other Accessories",
-      "Aksesori Otomotif":"Automotive Accessories", "Lifestyle Otomotif":"Automotive Lifestyle", "Suku Cadang":"Parts", Skuter:"Scooters"
-    };
-    return translations[value] ?? value;
-  };
   return (
     <section className="mt-5 grid overflow-hidden rounded-2xl border border-[#dfe5eb] bg-white md:grid-cols-[minmax(260px,.9fr)_1.1fr]">
       <div className="border-b border-[#dfe5eb] md:border-b-0 md:border-r">
-        <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2></div>
-        <div className="p-3">
-          <Link href="/catalog" className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+        <div className="border-b border-[#edf0f4] px-5 py-5">
+          <h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2>
+        </div>
+        <nav aria-label={locale === "id" ? "Kategori utama" : "Main categories"} className="p-3">
+          <Link
+            href={href()}
+            aria-current={!selected ? "page" : undefined}
+            className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}
+          >
             {locale === "id" ? "Semua kategori" : "All categories"}
           </Link>
           {categories.map((item) => (
-            <button key={item.id} type="button" onClick={() => router.push(`/catalog?category=${encodeURIComponent(item.slug)}`)} aria-pressed={activeSlug === item.slug}
-              className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => router.push(href(item.slug))}
+              aria-pressed={activeSlug === item.slug}
+              className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}
+            >
+              <span>{label(item.name)}</span>
+              <span className="text-xs text-[#98a2b3]">{item.children.length}</span>
             </button>
           ))}
-        </div>
+        </nav>
       </div>
       <div>
-        <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Pilih subkategori" : "Choose a subcategory"}</h2><p className="mt-1 text-xs text-[#8993a1]">{active ? label(active.name) : ""}</p></div>
+        <div className="border-b border-[#edf0f4] px-5 py-5">
+          <h2 className="text-lg font-semibold">{locale === "id" ? "Pilih subkategori" : "Choose a subcategory"}</h2>
+          <p className="mt-1 text-xs text-[#8993a1]">{active ? label(active.name) : ""}</p>
+        </div>
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
           {children.map((child) => (
-            <Link key={child.id} href={`/catalog?category=${encodeURIComponent(child.slug)}`}
-              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
+            <Link
+              key={child.id}
+              href={href(child.slug)}
+              aria-current={selected === child.slug ? "page" : undefined}
+              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}
+            >
               {label(child.name)}
             </Link>
           ))}
-          {active && <Link href={`/catalog?category=${encodeURIComponent(active.slug)}`} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
-            {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
-          </Link>}
-          {!children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
+          {active && (
+            <Link
+              href={href(active.slug)}
+              aria-current={selected === active.slug ? "page" : undefined}
+              className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]"
+            >
+              {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
+            </Link>
+          )}
+          {!children.length && (
+            <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">
+              {locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}
+            </p>
+          )}
         </div>
       </div>
     </section>

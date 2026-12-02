@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerVerificationForm } from "./verification-form";
+import { SellerWhatsAppVerification } from "./whatsapp-verification";
 import { SellerBulkCsv } from "./bulk-csv";
 import { SellerInventoryAdjustments } from "./inventory-adjustments";
 import { AccountHeader } from "@/components/account-header";
@@ -21,6 +22,11 @@ export default async function SellerDashboard() {
     redirect("/account/dashboard");
   }
 
+  const whatsapp = await withAuthenticatedDb(async (tx) => {
+    const rows = await tx`select phone, whatsapp_verified_at, whatsapp_verified_phone from public.users where id=${user.id}::uuid limit 1`;
+    const row = rows[0];
+    return { phone: row?.phone == null ? "" : String(row.phone), verified: Boolean(row?.whatsapp_verified_at && row?.whatsapp_verified_phone && row.whatsapp_verified_phone === row.phone) };
+  });
   const stores = await withAuthenticatedDb((tx) => tx`
     select s.id,s.name,s.slug,s.status,
       (select count(*)::int from public.listings l where l.store_id=s.id) as listing_count,
@@ -61,6 +67,8 @@ export default async function SellerDashboard() {
       <p className="text-xs font-bold tracking-[.25em] text-sky-600"><LocaleText id="PUSAT MITRA" en="SELLER CENTER" /></p>
       <h1 className="mt-2 text-3xl font-black"><LocaleText id="Dasbor penjual" en="Seller dashboard" /></h1>
       <p className="mt-2 text-sm text-gray-500"><LocaleText id="Selamat datang" en="Welcome" />, {user.full_name}</p>
+
+      <SellerWhatsAppVerification phone={whatsapp.phone} verified={whatsapp.verified} />
 
       <div className="mt-6 flex flex-wrap gap-3">
         {stores.some((store) => store.status === "active") ? <Link href="/seller/listings/new" className="inline-flex items-center rounded-full bg-[#111318] px-5 py-3 text-xs font-bold text-white hover:bg-[#168cf0]"><LocaleText id="+ Tambah listing kendaraan" en="+ Add vehicle listing" /></Link> : null}
