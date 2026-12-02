@@ -1,7 +1,7 @@
 -- EXGARASI 0050: disable the legacy public seller-application RPC.
--- The Partner Seller program is invite-only. The legacy function has no
--- application route in the current codebase and remains executable by the
--- runtime role unless explicitly revoked.
+-- The Partner Seller program is invite-only. No current application route calls
+-- this legacy RPC. Revoke all API/runtime execution paths, including service_role,
+-- so no alternate callable path remains. The function owner retains normal admin control.
 -- Forward-only source. Do not apply until migration reconciliation, recovery
 -- evidence, and explicit Production release approval are complete.
 begin;
