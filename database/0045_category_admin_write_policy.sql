@@ -4,7 +4,7 @@
 
 begin;
 
-grant insert, update, delete on public.categories to exgarasi_app;
+grant insert, update on public.categories to exgarasi_app;
 
 drop policy if exists categories_admin_insert on public.categories;
 create policy categories_admin_insert
@@ -19,10 +19,6 @@ create policy categories_admin_update
   using (public.app_is_admin())
   with check (public.app_is_admin());
 
-drop policy if exists categories_admin_delete on public.categories;
-create policy categories_admin_delete
-  on public.categories
-  for delete to exgarasi_app
-  using (public.app_is_admin());
+-- Categories are deactivated via is_active; permanent deletion is intentionally unavailable.
 
 commit;
