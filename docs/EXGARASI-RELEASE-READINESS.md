@@ -11,6 +11,7 @@
 | Gate | Status | Evidence / action |
 |---|---|---|
 | Bounded image upload security patch | Released, partial | PR #40 streamed 20 MB body cap; PR #43 enforces 8,000 px per side/16 MP header limits. CI and Worker deploy pass. Full pixel decode/re-encode remains open. |
+| Payment proof and seller document upload bounds | Awaiting release approval | PR #45 adds seller-document streaming cap and applies header dimension limits to proof/document images. CI #1373 passed; not deployed. |
 | Build dependency audit | Passed for release | CI #1359 passed moderate audit with patched OpenNext/Terser/ws. |
 | Catalog availability and read-only Seller CSV export | Released | PR #41 CI #1366 passed lint, typecheck, tests and both builds; live catalog and seller-access guard smoke checks passed. |
 | Database migrations | Blocked | 43 managed entries vs 27 application-ledger rows; recovery evidence unavailable. PR #39 remains draft. |

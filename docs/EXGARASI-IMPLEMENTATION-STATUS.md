@@ -6,11 +6,12 @@
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| Repository and release | Partial | PR #40–#43 merged; latest Worker deployment for `f38dd09` active at 100% traffic. Local checkout branch remains separate and dirty changes are preserved. |
+| Repository and release | Partial | PR #40–#43 merged; Worker deployment for `f38dd09` active at 100%. PR #44 CI passed but merge awaits owner approval; PR #45 CI #1373 passed. |
 | Authentication and email | Source present | Email/password and session flows exist; runtime OAuth, verification, reset and provider delivery are not live-verified. |
 | Buyer/cart/checkout | Source present | Core flow exists; transaction ownership, retries, stock contention and browser regression coverage remain incomplete. |
 | Seller/catalog/SKU | Partial | Read-only seller CSV export is live with owner/manager/catalog membership checks. Persistent bulk import and shipment DB functions depend on unreconciled migrations. |
 | Listing image security | Partial | Streamed body/file caps and PNG/JPEG/WebP header dimension limits (8,000 px/side, 16 MP) are live. Full pixel decode/re-encode validation remains open. |
+| Payment proof and seller verification uploads | Partial | PR #45 adds a streaming cap before seller-document multipart parsing and dimension limits to both image flows; CI passed, release approval remains. |
 | Admin | Source present | Catalog and payment/seller review controls exist; role coverage and operational workflows need verification. |
 | Catalog availability | Released | Database failure displays an unavailable state instead of an empty catalog. |
 | Marketplace/locale/currency | Partial | Official/partner, IDR/USD and Indonesian/English source exists; pricing and UI journey validation remain. |
