@@ -27,7 +27,7 @@ const navigation = [
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
   { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
   { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
-  { label: "Pesanan", labelEn: "Orders", icon: ClipboardList, soon: true },
+  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
   { label: "Pelanggan", labelEn: "Customers", icon: Users, soon: true },
   { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
@@ -95,7 +95,8 @@ export default async function AdminDashboard() {
     item.active
     || (item.href === "/admin/catalog" && canReadCatalog)
     || (item.href === "/admin/seller-verifications" && canAdminSellers)
-    || (item.href === "/admin/payments" && canVerifyPayments),
+    || (item.href === "/admin/payments" && canVerifyPayments)
+    || (item.href === "/admin/orders" && canReadOrders),
   );
 
   return (
