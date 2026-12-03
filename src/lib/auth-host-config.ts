@@ -16,7 +16,7 @@ function parseExactHosts(value: string): string[] {
   }
 
   for (const host of hosts) {
-    if (host.includes("*") || host.includes("/") || host.includes("@")) {
+    if (host.includes("*") || host.includes("@")) {
       throw new Error("AUTH_ALLOWED_HOSTS must use exact hostnames; wildcards and URLs are not allowed.");
     }
 
