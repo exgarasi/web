@@ -13,7 +13,7 @@ CREATE OR REPLACE FUNCTION public.seller_bulk_upsert_listing(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $function$
 DECLARE
   v_user_id uuid := public.app_current_user_id();
   v_store public.stores%ROWTYPE;
@@ -270,7 +270,7 @@ BEGIN
 
   RETURN p_listing_id;
 END;
-$$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.seller_bulk_upsert_listing(uuid,uuid,jsonb,text[]) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.seller_bulk_upsert_listing(uuid,uuid,jsonb,text[]) TO exgarasi_app;
