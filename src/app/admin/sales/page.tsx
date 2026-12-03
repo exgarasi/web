@@ -9,7 +9,6 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const recognized = ["paid","processing","partially_shipped","shipped","completed"];
 export default async function AdminSalesPage() {
   const access = await getAdminAccess("orders.read");
   if (!access) redirect("/admin/dashboard");
@@ -21,9 +20,10 @@ export default async function AdminSalesPage() {
     where o.status in ('paid','processing','partially_shipped','shipped','completed')
     order by o.placed_at desc limit 500
   `);
-  const gross = rows.reduce((sum,r)=>sum+Number(r.total_amount),0);
   const count = rows.length;
-  const currencies = [...new Set(rows.map(r=>String(r.currency).trim()))];
+  const currencyTotals = new Map<string, number>();
+  for (const row of rows) { const currency = String(row.currency).trim(); currencyTotals.set(currency, (currencyTotals.get(currency) ?? 0) + Number(row.total_amount)); }
+  const totalsLabel = [...currencyTotals.entries()].map(([currency, amount]) => new Intl.NumberFormat("id-ID",{style:"currency",currency,maximumFractionDigits:0}).format(amount)).join(" · ") || "—";
   return <main className="min-h-screen bg-[#f7f9fc] text-gray-950">
     <AccountHeader name={access.user.full_name || "Administrator"} email={access.user.email} roles={access.roles} active="admin" />
     <AdminWorkspaceNav />
