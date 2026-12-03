@@ -7,6 +7,14 @@ import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
 import { signIn } from "@/lib/auth-client";
 
+function getPortalCallbackURL() {
+  if (typeof window === "undefined") return "/account/dashboard";
+  const host = window.location.hostname.toLowerCase();
+  if (host === "seller.exgarasi.id") return "/seller/dashboard";
+  if (host === "admin.exgarasi.id") return "/admin/dashboard";
+  return "/account/dashboard";
+}
+
 export default function SignInPage() {
   const router = useRouter();
   const { locale } = useLocale();
@@ -21,7 +29,7 @@ export default function SignInPage() {
     setGoogleBusy(true);
     setError("");
     try {
-      const result = await signIn.social({ provider: "google", callbackURL: "/account/dashboard" });
+      const result = await signIn.social({ provider: "google", callbackURL: getPortalCallbackURL() });
       if (result.error) setError(result.error.message ?? (id ? "Gagal masuk dengan Google. Silakan coba lagi." : "Unable to sign in with Google. Please try again."));
     } catch {
       setError(id ? "Tidak dapat menghubungi Google Sign In. Silakan coba lagi." : "Unable to start Google Sign In. Please try again.");
@@ -35,9 +43,10 @@ export default function SignInPage() {
     setBusy(true);
     setError("");
     try {
-      const result = await signIn.email({ email, password, callbackURL: "/account/dashboard" });
+      const callbackURL = getPortalCallbackURL();
+      const result = await signIn.email({ email, password, callbackURL });
       if (result.error) setError(result.error.message ?? (id ? "Gagal masuk. Periksa kembali data Anda." : "Unable to sign in. Please check your details."));
-      else router.push("/account/dashboard");
+      else router.push(callbackURL);
     } catch {
       setError(id ? "Terjadi gangguan. Silakan coba lagi." : "Something went wrong. Please try again.");
     } finally {
@@ -50,14 +59,14 @@ export default function SignInPage() {
       <section className="relative hidden min-h-screen overflow-hidden bg-[#0c131c] text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
         <div className="absolute inset-0 bg-cover bg-center opacity-45" style={{backgroundImage:"url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1800&q=85')"}}/>
         <div className="absolute inset-0 bg-gradient-to-br from-[#09111b]/95 via-[#0b1520]/75 to-[#0b1520]/35"/>
-        <Link href="/" className="relative z-10 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0099ff] text-sm font-black text-white">EX</span><span className="text-lg font-black tracking-[.17em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
+        <Link href="https://exgarasi.id" className="relative z-10 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0099ff] text-sm font-black text-white">EX</span><span className="text-lg font-black tracking-[.17em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
         <div className="relative z-10 max-w-xl pb-8"><p className="text-[10px] font-bold tracking-[.25em] text-[#61bdff]">PASAR OTOMOTIF</p><h2 className="mt-5 text-5xl font-semibold leading-[1.04] tracking-[-.05em] xl:text-6xl">Satukan passion otomotif.</h2><p className="mt-6 max-w-md text-sm leading-7 text-white/65">{id ? "Masuk untuk mengelola koleksi, mengikuti pesanan, dan terhubung dengan ekosistem otomotif EXGARASI." : "Sign in to manage your collection, follow orders, and connect with the EXGARASI automotive ecosystem."}</p><div className="mt-10 flex items-center gap-2 text-[11px] text-white/60"><ShieldCheck size={15} className="text-[#55baff]"/> {id ? "Akses akun yang aman dan terverifikasi" : "Secure and verified account access"}</div></div>
         <p className="relative z-10 text-[10px] tracking-wider text-white/35">© {new Date().getFullYear()} EXGARASI</p>
       </section>
       <section className="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-14 xl:px-20">
-        <div className="flex items-center justify-between"><Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#7b8794] hover:text-[#0099ff] lg:hidden"><ArrowLeft size={14}/> EXGARASI</Link><div className="ml-auto flex items-center gap-2"><LanguageSwitcher/></div></div>
+        <div className="flex items-center justify-between"><Link href="https://exgarasi.id" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#7b8794] hover:text-[#0099ff] lg:hidden"><ArrowLeft size={14}/> EXGARASI</Link><div className="ml-auto flex items-center gap-2"><LanguageSwitcher/></div></div>
         <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center py-12">
-          <Link href="/" className="hidden text-[11px] font-semibold text-[#8a94a3] transition hover:text-[#0099ff] lg:inline-flex"><ArrowLeft size={14} className="mr-2"/> {id ? "Kembali ke beranda" : "Back to home"}</Link>
+          <Link href="https://exgarasi.id" className="hidden text-[11px] font-semibold text-[#8a94a3] transition hover:text-[#0099ff] lg:inline-flex"><ArrowLeft size={14} className="mr-2"/> {id ? "Kembali ke beranda" : "Back to home"}</Link>
           <p className="mt-8 text-[10px] font-bold tracking-[.25em] text-[#0099ff]">SELAMAT DATANG KEMBALI</p>
           <h1 className="mt-3 text-4xl font-semibold tracking-[-.05em] text-[#111318]">{id ? "Selamat datang." : "Welcome back."}</h1>
           <p className="mt-3 text-[13px] leading-6 text-[#7b8794]">{id ? "Masuk ke akun EXGARASI Anda untuk melanjutkan." : "Sign in to your EXGARASI account to continue."}</p>
