@@ -14,11 +14,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SellerDashboard() {
   const user = await getCurrentUser();
-  if (!user || user.status !== "active") redirect("/sign-in");
+  if (!user || user.status !== "active") {
+    redirect("/sign-in?callbackURL=%2Fseller%2Fdashboard");
+  }
   // A valid login alone is not seller authorization. Require the seller role
   // before rendering seller workspace or querying seller-owned records.
   if (!Array.isArray(user.roles) || !user.roles.includes("seller")) {
-    redirect("/account/dashboard");
+    redirect("https://exgarasi.id/account/dashboard");
   }
 
   const stores = await withAuthenticatedDb((tx) => tx`
