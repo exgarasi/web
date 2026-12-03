@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { getAdminAccess } from "@/lib/admin-permissions";
+import { getCurrentUser } from "@/lib/current-user";
 import { roleHasPermission } from "@/lib/admin-role-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
@@ -24,11 +25,11 @@ export const dynamic = "force-dynamic";
 const navigation = [
   { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
-  { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
-  { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
-  { label: "Pesanan", labelEn: "Orders", icon: ClipboardList, soon: true },
+  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes },
+  { label: "Penjualan", labelEn: "Sales", href: "/admin/sales", icon: ShoppingBag },
+  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
-  { label: "Pelanggan", labelEn: "Customers", icon: Users, soon: true },
+  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users },
   { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
 ];
 
@@ -64,12 +65,17 @@ function MetricCard({
 }
 
 export default async function AdminDashboard() {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.status !== "active") {
+    redirect("/sign-in?callbackURL=%2Fadmin%2Fdashboard");
+  }
   const access = await getAdminAccess("dashboard.read");
-  if (!access) redirect("/");
+  if (!access) redirect("https://exgarasi.id/account/dashboard");
   const { user, roles, activeRole: activeAdminRole } = access;
   const canReadSellers = roles.some((role) => roleHasPermission(role, "sellers.read"));
   const canReadCatalog = roles.some((role) => roleHasPermission(role, "catalog.read"));
   const canReadOrders = roles.some((role) => roleHasPermission(role, "orders.read"));
+  const canReadCustomers = roles.some((role) => roleHasPermission(role, "customers.read"));
   const canInviteSellers = roles.some((role) => roleHasPermission(role, "sellers.invite"));
   const canAdminSellers = roles.some((role) => roleHasPermission(role, "sellers.admin"));
   const canVerifyPayments = roles.some((role) => roleHasPermission(role, "payments.verify"));
@@ -90,7 +96,11 @@ export default async function AdminDashboard() {
     item.active
     || (item.href === "/admin/catalog" && canReadCatalog)
     || (item.href === "/admin/seller-verifications" && canAdminSellers)
-    || (item.href === "/admin/payments" && canVerifyPayments),
+    || (item.href === "/admin/payments" && canVerifyPayments)
+    || (item.href === "/admin/orders" && canReadOrders)
+    || (item.href === "/admin/inventory" && canReadCatalog)
+    || (item.href === "/admin/sales" && canReadOrders)
+    || (item.href === "/admin/customers" && canReadCustomers),
   );
 
   return (
@@ -177,19 +187,23 @@ export default async function AdminDashboard() {
                 <span className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700">Roadmap</span>
               </div>
               <div className="mt-5 divide-y divide-gray-100">
-                {[
-                  ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU"],
-                  ["02", "Inventaris", "Stok tersedia, stok dipesan, dan mutasi barang"],
-                  ["03", "Penjualan & invoice", "Transaksi, pembayaran, dan riwayat pelanggan"],
-                  ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi"],
-                ].map(([number, title, description]) => (
+                {([
+                  ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU", "/admin/catalog", true],
+                  ["02", "Inventaris", "Stok tersedia, stok dipesan, dan ringkasan stok", "/admin/inventory", true],
+                  ["03", "Penjualan & pesanan", "Ringkasan transaksi, pembayaran, dan riwayat pelanggan", "/admin/sales", true],
+                  ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi", null, false],
+                ] as const).map(([number, title, description, href, available]) => (
                   <div key={number} className="flex items-start gap-4 py-4">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-xs font-bold text-gray-400">{number}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold">{title}</p>
                       <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
                     </div>
-                    <span className="mt-1 rounded-full bg-gray-100 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-500">Planned</span>
+                    {available && href ? (
+                      <a href={href} className="mt-1 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100">Tersedia</a>
+                    ) : (
+                      <span className="mt-1 rounded-full bg-gray-100 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-500">Direncanakan</span>
+                    )}
                   </div>
                 ))}
               </div>

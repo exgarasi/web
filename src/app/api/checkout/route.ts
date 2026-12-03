@@ -17,10 +17,11 @@ export async function GET() {
         `,
         tx`
           select count(*)::int as item_count,
+            count(*) filter (where p.product_type in ('cars','motorcycles','bicycles','scooters'))::int as vehicle_item_count,
             coalesce(sum(ci.quantity * l.price_amount), 0)::text as subtotal,
             min(l.currency)::text as currency,
             count(distinct l.currency)::int as currency_count,
-            bool_and(l.status = 'active' and p.moderation_status = 'approved' and s.status = 'active') as available
+            bool_and(l.status = 'active' and p.moderation_status = 'approved' and s.status = 'active' and p.product_type not in ('cars','motorcycles','bicycles','scooters')) as available
           from public.carts c
           join public.cart_items ci on ci.cart_id = c.id
           join public.listings l on l.id = ci.listing_id
@@ -29,7 +30,7 @@ export async function GET() {
           where c.user_id = ${userId}::uuid and c.status = 'active'
         `,
       ]);
-      return { addresses, cart: cart[0] ?? { item_count: 0, subtotal: "0", currency: null, currency_count: 0, available: false } };
+      return { addresses, cart: cart[0] ?? { item_count: 0, vehicle_item_count: 0, subtotal: "0", currency: null, currency_count: 0, available: false } };
     });
     return NextResponse.json(data);
   } catch (error) {
@@ -54,7 +55,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await withAuthenticatedDb(async (tx) => {
+    const result = await withAuthenticatedDb(async (tx, userId) => {
+      const vehicleItems = await tx`
+        select count(*)::int as count
+        from public.carts c
+        join public.cart_items ci on ci.cart_id=c.id
+        join public.listings l on l.id=ci.listing_id
+        join public.products p on p.id=l.product_id
+        where c.user_id=${userId}::uuid and c.status='active'
+          and p.product_type in ('cars','motorcycles','bicycles','scooters')
+      `;
+      if (Number(vehicleItems[0]?.count ?? 0) > 0) throw new Error("VEHICLE_NOT_PURCHASABLE");
       const rows = await tx`
         select public.create_order_from_cart(
           ${addressId}::uuid,
@@ -68,6 +79,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Gagal membuat pesanan.";
     const known: Record<string, { status: number; message: string }> = {
+      VEHICLE_NOT_PURCHASABLE: { status: 409, message: "Keranjang berisi listing kendaraan. Kendaraan diproses melalui Hubungi Seller/Negosiasi, bukan checkout. Hapus listing kendaraan dari keranjang untuk melanjutkan." },
       UNAUTHENTICATED: { status: 401, message: "Silakan masuk terlebih dahulu." },
       ADDRESS_NOT_FOUND: { status: 404, message: "Alamat pengiriman tidak ditemukan." },
       CART_EMPTY: { status: 400, message: "Keranjang belanja kosong." },

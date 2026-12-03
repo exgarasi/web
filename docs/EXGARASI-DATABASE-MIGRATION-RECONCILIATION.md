@@ -83,3 +83,35 @@ The remaining managed records map to same-numbered active migration files. This 
 - Do not edit or delete historical migration records without a reviewed mapping and backup.
 - Do not apply migration `0035` while the target identity and migration history remain unresolved.
 - No merge, deployment, live data changes, or paid infrastructure changes are authorized by this audit.
+
+
+## Read-only recheck — 2026-12-02
+
+This addendum supersedes earlier counts and statements in this report where they conflict with the latest direct database inspection.
+
+- Supabase managed history currently contains **43** entries, not 35.
+- `public.schema_migrations` contains **27** rows. All 27 rows have a corresponding managed migration after normalizing five display-name aliases: 0014 ↔ `seller_verification_workflow`, 0015 ↔ `secure_seller_verification_review`, 0026 ↔ `seller_document_security`, 0027 ↔ `seller_document_owner_upload`, and 0029 ↔ `index_uncovered_foreign_keys`. The remaining 16 managed entries have no application-ledger row. This is identity reconciliation only; exact source checksums and full live effects remain to be signed off.
+- Live `app_seller_update_fulfillment`, `app_seller_add_tracking_event`, and `app_admin_review_listing` functions exist. Read-only `pg_get_functiondef` inspection shows their bodies match source migrations 0035 and 0037. Their managed migration entries are present, although the application ledger does not contain corresponding 0035/0037 rows. This corrects the older statement in this report that 0035 was unapplied and the 2026-11-30 certification note that these functions were absent.
+- The live `seller_bulk_upsert_listing` function still hardcodes `product_type='diecast'`; source-only migration 0049 is the proposed forward-only correction after 0044 creates `category_legacy_mappings`.
+- Live `app_submit_seller_application` is SECURITY DEFINER and still grants EXECUTE to `exgarasi_app` and `service_role`. No supported application route calling it was found, and the public seller-application flow conflicts with the invite-only seller model. PR #50 adds source-only migration 0050 to revoke this legacy RPC without revoking the Seller CSV RPC.
+- The live category table still has the legacy category roots; migrations 0044–0049 and 0050 are absent from managed history and have not been applied.
+- Migration 0017 remains a source-provenance discrepancy (its archived SQL is byte-identical to 0016); the live image-key regex is corrected to the `[.]` form found in 0021. Historical migration files remain immutable.
+- A verified backup inventory and restore test are still unavailable through the connected tools. No DDL, migration, ledger write, or production data mutation was performed.
+
+### Release implication
+
+The existing checkout/payment schema and seller fulfillment/admin moderation functions are present, but that does not constitute an E2E pass. Authenticated Buyer/Seller/Admin journeys, cross-role isolation, payment-proof uploads, concurrency, and real provider integrations remain untested. Keep migrations 0044–0050 and PR #50 blocked from Production until the owner verifies recovery, signs off the migration manifest, and authorizes dedicated test identities and disposable test records.
+
+
+## Source migration hardening — 2026-12-02
+
+The source-only migrations 0045–0050 were revised on the integration branch after SQL review:
+
+- 0045 grants category INSERT/UPDATE only; permanent category DELETE is not granted or exposed by its new policy. Deactivation through `is_active` is the supported operation.
+- 0046 removes DELETE privileges and Admin DELETE policies from vehicle brand scopes, vehicle types, models, generations, and variants. These master records are to be deactivated rather than physically deleted; the `ON DELETE CASCADE` foreign keys remain relevant only to privileged database maintenance and must not be exposed by application APIs.
+- 0047 revokes `service_role` as well as public/API/runtime roles from the renamed unchecked checkout implementation and the trigger helper. Only the guarded checkout wrapper is executable by `exgarasi_app`.
+- 0048 explicitly revokes execution of the SECURITY DEFINER trigger helper from `service_role` as well as API/runtime roles.
+- 0049 validates the complete image-key replacement list before changing image rows, uses `[.]` in the extension regex, treats an empty image list as preserve-existing, avoids rewriting an identical gallery (preserving alt text/timestamps), and preserves the current brand when the CSV brand field is blank.
+- 0050 explicitly revokes the obsolete seller-application RPC from `service_role` as well as public/API/runtime roles, consistent with invite-only Seller onboarding.
+
+Read-only verification also confirmed the existing `products_product_type_check` permits `cars`, `motorcycles`, `bicycles`, `scooters`, `parts`, `diecast`, `accessory`, `lifestyle`, and `other`, which are the product types selected by migration 0049. These revisions are source-only. They have not been applied to Supabase Production.

@@ -4,6 +4,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { getDatabase } from "@/db";
 import { authSchemaTables } from "@/db/auth-schema";
 import { isResendQuotaOrRateLimit } from "@/lib/email-errors";
+import { resolveAuthHostConfig } from "@/lib/auth-host-config";
 
 type EmailMessage = {
   to: string;
@@ -180,8 +181,10 @@ export async function sendSellerInvitationEmail(to: string, acceptUrl: string, e
 export async function getAuth() {
   const { env } = getCloudflareContext();
   const runtimeEnv = env as unknown as Record<string, string | undefined>;
+  // Cloudflare runtime bindings are authoritative; build-time process.env
+  // must not override environment-specific Preview/Production values.
   const readEnv = (key: string) =>
-    process.env[key]?.trim() || runtimeEnv[key]?.trim() || "";
+    runtimeEnv[key]?.trim() || process.env[key]?.trim() || "";
   const secret = readEnv("AUTH_SECRET");
   if (!secret || secret.length < 32) {
     throw new Error("AUTH_SECRET must be configured with at least 32 characters.");
@@ -192,23 +195,25 @@ export async function getAuth() {
   const googleCredentialsAvailable = Boolean(googleClientId && googleClientSecret);
   console.info("[auth] Google OAuth credentials available:", googleCredentialsAvailable);
 
+  const deploymentEnvironment = (
+    readEnv("AUTH_DEPLOYMENT_ENV") ||
+    (process.env.NODE_ENV === "production" ? "production" : "development")
+  ) as "production" | "preview" | "development";
+  const hostConfig = resolveAuthHostConfig(
+    deploymentEnvironment,
+    readEnv("AUTH_ALLOWED_HOSTS"),
+  );
+  const production = deploymentEnvironment === "production";
+  const secureCookies = deploymentEnvironment !== "development";
   const database = await getDatabase();
-  const production = process.env.NODE_ENV === "production";
   const auth = betterAuth({
     appName: "EXGARASI",
     secret,
     baseURL: {
-      allowedHosts: [
-        "exgarasi.id",
-        "www.exgarasi.id",
-      ],
-      protocol: "auto",
-      fallback: "https://exgarasi.id",
+      allowedHosts: hostConfig.allowedHosts,
+      protocol: hostConfig.protocol,
     },
-    trustedOrigins: [
-      "https://exgarasi.id",
-      "https://www.exgarasi.id",
-    ],
+    trustedOrigins: hostConfig.trustedOrigins,
     database: drizzleAdapter(database.db, { provider: "pg", schema: authSchemaTables }),
     ...(googleCredentialsAvailable
       ? {
@@ -242,8 +247,16 @@ export async function getAuth() {
       cookieCache: { enabled: true, maxAge: 60 * 5 },
     },
     advanced: {
-      useSecureCookies: production,
-      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: production },
+      useSecureCookies: secureCookies,
+      ...(production
+        ? {
+            crossSubDomainCookies: {
+              enabled: true,
+              domain: ".exgarasi.id",
+            },
+          }
+        : {}),
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: secureCookies },
     },
   });
 
