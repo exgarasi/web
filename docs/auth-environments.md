@@ -17,6 +17,7 @@ Configure these as Preview Worker variables before testing Preview authenticatio
 - `AUTH_ALLOWED_HOSTS`: comma-separated exact Preview hostname(s), without scheme, path, wildcard or port.
 - Use the Preview Worker origin(s) only. Do not include any Production portal hostname.
 - Keep Preview `AUTH_SECRET` and database credentials isolated from Production. Do not reuse Production secrets or the Production database for Preview auth tests.
+- **Current infrastructure warning:** the checked-in `wrangler.jsonc` binds Hyperdrive to the existing database ID and R2 to `exgarasi-media`. A Preview deployment inheriting those bindings can still reach Production data/storage even though its auth host allowlist is isolated. Do not run live Preview sign-up, login, email, OAuth or marketplace writes until separate non-production Hyperdrive/database credentials and an isolated R2 bucket are configured and verified.
 - Preview cookies remain host-only; they are not scoped to `.exgarasi.id`.
 
 If Preview variables are missing or malformed, authentication must fail closed. Never add a wildcard such as `*.workers.dev`.
@@ -27,4 +28,4 @@ The default non-production environment accepts only `localhost` and `127.0.0.1` 
 
 ## Release verification
 
-Test sign-in, sign-out, email verification, password reset and Google OAuth callbacks separately in Preview and Production. Confirm Preview callback URLs and cookies never reference Production. These tests must be completed before PR #52 is marked ready for review.
+Test sign-in, sign-out, email verification, password reset and Google OAuth callbacks separately in an isolated Preview environment and Production. Verify Preview database and R2 bindings are non-production before any live Preview test. Confirm Preview callback URLs and cookies never reference Production. These tests must be completed before PR #52 is marked ready for review.
