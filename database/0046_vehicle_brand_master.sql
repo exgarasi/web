@@ -146,7 +146,6 @@ revoke all on public.brand_catalog_scopes, public.brand_vehicle_types,
 grant select, insert, update on public.brand_catalog_scopes,
   public.brand_vehicle_types, public.vehicle_models,
   public.vehicle_generations, public.vehicle_variants to exgarasi_app;
-grant delete on public.brand_vehicle_types to exgarasi_app;
 
 create policy brand_catalog_scopes_app_read on public.brand_catalog_scopes
   for select to exgarasi_app using (true);
@@ -163,8 +162,6 @@ create policy brand_vehicle_types_admin_insert on public.brand_vehicle_types
 create policy brand_vehicle_types_admin_update on public.brand_vehicle_types
   for update to exgarasi_app using (public.app_is_admin())
   with check (public.app_is_admin());
-create policy brand_vehicle_types_admin_delete on public.brand_vehicle_types
-  for delete to exgarasi_app using (public.app_is_admin());
 
 create policy vehicle_models_app_read on public.vehicle_models
   for select to exgarasi_app using (true);
