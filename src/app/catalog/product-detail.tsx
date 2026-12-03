@@ -9,6 +9,7 @@ type Product = {
   id: string; sku: string; title: string; description: string | null;
   priceAmount: number; currency: string; condition: string; productType: string;
   categoryName: string | null; brandName: string | null; storeName: string;
+  storeSlug: string; storeType: string; storeVerified: boolean;
   storeDescription: string | null; stock: number;
   images: { key: string; alt: string | null }[];
   attributes: Record<string, unknown>;
@@ -75,7 +76,7 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
-          <p className="mt-2 text-sm font-semibold">{product.storeName}</p>
+          <p className="mt-2 text-sm font-semibold">{product.storeType === "partner" && product.storeVerified ? <Link href={`/stores/${product.storeSlug}`} className="text-sky-700 hover:underline">{product.storeName} ↗</Link> : product.storeName}</p>
           {product.storeDescription ? <p className="mt-1 text-sm leading-6 text-gray-500">{product.storeDescription}</p> : null}
         </div>
         {isVehicle ? (
