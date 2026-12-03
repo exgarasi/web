@@ -4,6 +4,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { getDatabase } from "@/db";
 import { authSchemaTables } from "@/db/auth-schema";
 import { isResendQuotaOrRateLimit } from "@/lib/email-errors";
+import { resolveAuthHostConfig } from "@/lib/auth-host-config";
 
 type EmailMessage = {
   to: string;
@@ -193,26 +194,24 @@ export async function getAuth() {
   console.info("[auth] Google OAuth credentials available:", googleCredentialsAvailable);
 
   const database = await getDatabase();
-  const production = process.env.NODE_ENV === "production";
+  const deploymentEnvironment = (
+    readEnv("AUTH_DEPLOYMENT_ENV") ||
+    (process.env.NODE_ENV === "production" ? "production" : "development")
+  ) as "production" | "preview" | "development";
+  const hostConfig = resolveAuthHostConfig(
+    deploymentEnvironment,
+    readEnv("AUTH_ALLOWED_HOSTS"),
+  );
+  const production = deploymentEnvironment === "production";
+  const secureCookies = deploymentEnvironment !== "development";
   const auth = betterAuth({
     appName: "EXGARASI",
     secret,
     baseURL: {
-      allowedHosts: [
-        "exgarasi.id",
-        "www.exgarasi.id",
-        "seller.exgarasi.id",
-        "admin.exgarasi.id",
-      ],
-      protocol: "https",
-      fallback: "https://exgarasi.id",
+      allowedHosts: hostConfig.allowedHosts,
+      protocol: hostConfig.protocol,
     },
-    trustedOrigins: [
-      "https://exgarasi.id",
-      "https://www.exgarasi.id",
-      "https://seller.exgarasi.id",
-      "https://admin.exgarasi.id",
-    ],
+    trustedOrigins: hostConfig.trustedOrigins,
     database: drizzleAdapter(database.db, { provider: "pg", schema: authSchemaTables }),
     ...(googleCredentialsAvailable
       ? {
@@ -246,12 +245,16 @@ export async function getAuth() {
       cookieCache: { enabled: true, maxAge: 60 * 5 },
     },
     advanced: {
-      useSecureCookies: production,
-      crossSubDomainCookies: {
-        enabled: true,
-        domain: ".exgarasi.id",
-      },
-      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: production },
+      useSecureCookies: secureCookies,
+      ...(production
+        ? {
+            crossSubDomainCookies: {
+              enabled: true,
+              domain: ".exgarasi.id",
+            },
+          }
+        : {}),
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: secureCookies },
     },
   });
 
