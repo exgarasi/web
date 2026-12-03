@@ -187,12 +187,12 @@ export default async function AdminDashboard() {
                 <span className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700">Roadmap</span>
               </div>
               <div className="mt-5 divide-y divide-gray-100">
-                {[
+                {([
                   ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU", "/admin/catalog", true],
                   ["02", "Inventaris", "Stok tersedia, stok dipesan, dan ringkasan stok", "/admin/inventory", true],
                   ["03", "Penjualan & pesanan", "Ringkasan transaksi, pembayaran, dan riwayat pelanggan", "/admin/sales", true],
                   ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi", null, false],
-                ].map(([number, title, description, href, available]) => (
+                ] as const).map(([number, title, description, href, available]) => (
                   <div key={number} className="flex items-start gap-4 py-4">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-xs font-bold text-gray-400">{number}</span>
                     <div className="min-w-0 flex-1">
