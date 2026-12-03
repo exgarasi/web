@@ -34,7 +34,7 @@ export default async function AdminSalesPage() {
       <p className="mt-2 text-sm text-gray-500">Ringkasan nilai pesanan yang sudah dibayar dan masih dalam pemenuhan atau telah selesai. Bukan laporan akuntansi payout.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border bg-white p-5"><p className="text-xs text-gray-500">Pesanan terbayar / diproses</p><p className="mt-2 text-2xl font-black">{count.toLocaleString("id-ID")}</p></div>
-        <div className="rounded-2xl border bg-white p-5"><p className="text-xs text-gray-500">Nilai bruto tercatat</p><p className="mt-2 text-2xl font-black">{currencies.length===1 ? new Intl.NumberFormat("id-ID",{style:"currency",currency:currencies[0],maximumFractionDigits:0}).format(gross) : gross.toLocaleString("id-ID")}</p><p className="mt-1 text-[11px] text-gray-400">{currencies.length===1?currencies[0]:"Gabungan mata uang — lihat rincian"}</p></div>
+        <div className="rounded-2xl border bg-white p-5"><p className="text-xs text-gray-500">Nilai bruto tercatat</p><p className="mt-2 text-sm font-black">{totalsLabel}</p><p className="mt-1 text-[11px] text-gray-400">Dikelompokkan per mata uang</p></div>
         <div className="rounded-2xl border bg-white p-5"><p className="text-xs text-gray-500">Status yang dihitung</p><p className="mt-2 text-sm font-bold">Paid · Processing · Shipped · Completed</p></div>
       </div>
       <div className="mt-6 overflow-x-auto rounded-2xl border bg-white">
