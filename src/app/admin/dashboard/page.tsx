@@ -25,11 +25,11 @@ export const dynamic = "force-dynamic";
 const navigation = [
   { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
-  { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
-  { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
+  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes },
+  { label: "Penjualan", labelEn: "Sales", href: "/admin/sales", icon: ShoppingBag },
   { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
-  { label: "Pelanggan", labelEn: "Customers", icon: Users, soon: true },
+  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users },
   { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
 ];
 
@@ -75,6 +75,7 @@ export default async function AdminDashboard() {
   const canReadSellers = roles.some((role) => roleHasPermission(role, "sellers.read"));
   const canReadCatalog = roles.some((role) => roleHasPermission(role, "catalog.read"));
   const canReadOrders = roles.some((role) => roleHasPermission(role, "orders.read"));
+  const canReadCustomers = roles.some((role) => roleHasPermission(role, "customers.read"));
   const canInviteSellers = roles.some((role) => roleHasPermission(role, "sellers.invite"));
   const canAdminSellers = roles.some((role) => roleHasPermission(role, "sellers.admin"));
   const canVerifyPayments = roles.some((role) => roleHasPermission(role, "payments.verify"));
@@ -96,7 +97,10 @@ export default async function AdminDashboard() {
     || (item.href === "/admin/catalog" && canReadCatalog)
     || (item.href === "/admin/seller-verifications" && canAdminSellers)
     || (item.href === "/admin/payments" && canVerifyPayments)
-    || (item.href === "/admin/orders" && canReadOrders),
+    || (item.href === "/admin/orders" && canReadOrders)
+    || (item.href === "/admin/inventory" && canReadCatalog)
+    || (item.href === "/admin/sales" && canReadOrders)
+    || (item.href === "/admin/customers" && canReadCustomers),
   );
 
   return (
