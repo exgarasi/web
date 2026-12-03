@@ -188,18 +188,22 @@ export default async function AdminDashboard() {
               </div>
               <div className="mt-5 divide-y divide-gray-100">
                 {[
-                  ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU"],
-                  ["02", "Inventaris", "Stok tersedia, stok dipesan, dan mutasi barang"],
-                  ["03", "Penjualan & invoice", "Transaksi, pembayaran, dan riwayat pelanggan"],
-                  ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi"],
-                ].map(([number, title, description]) => (
+                  ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU", "/admin/catalog", true],
+                  ["02", "Inventaris", "Stok tersedia, stok dipesan, dan ringkasan stok", "/admin/inventory", true],
+                  ["03", "Penjualan & pesanan", "Ringkasan transaksi, pembayaran, dan riwayat pelanggan", "/admin/sales", true],
+                  ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi", null, false],
+                ].map(([number, title, description, href, available]) => (
                   <div key={number} className="flex items-start gap-4 py-4">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-xs font-bold text-gray-400">{number}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold">{title}</p>
                       <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
                     </div>
-                    <span className="mt-1 rounded-full bg-gray-100 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-500">Planned</span>
+                    {available && href ? (
+                      <a href={href} className="mt-1 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 hover:bg-emerald-100">Tersedia</a>
+                    ) : (
+                      <span className="mt-1 rounded-full bg-gray-100 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-500">Direncanakan</span>
+                    )}
                   </div>
                 ))}
               </div>
