@@ -201,13 +201,17 @@ export async function getAuth() {
       allowedHosts: [
         "exgarasi.id",
         "www.exgarasi.id",
+        "seller.exgarasi.id",
+        "admin.exgarasi.id",
       ],
-      protocol: "auto",
+      protocol: "https",
       fallback: "https://exgarasi.id",
     },
     trustedOrigins: [
       "https://exgarasi.id",
       "https://www.exgarasi.id",
+      "https://seller.exgarasi.id",
+      "https://admin.exgarasi.id",
     ],
     database: drizzleAdapter(database.db, { provider: "pg", schema: authSchemaTables }),
     ...(googleCredentialsAvailable
@@ -243,6 +247,10 @@ export async function getAuth() {
     },
     advanced: {
       useSecureCookies: production,
+      crossSubDomainCookies: {
+        enabled: true,
+        domain: ".exgarasi.id",
+      },
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: production },
     },
   });
