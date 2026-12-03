@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { getAdminAccess } from "@/lib/admin-permissions";
+import { getCurrentUser } from "@/lib/current-user";
 import { roleHasPermission } from "@/lib/admin-role-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
@@ -64,8 +65,12 @@ function MetricCard({
 }
 
 export default async function AdminDashboard() {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.status !== "active") {
+    redirect("/sign-in?callbackURL=%2Fadmin%2Fdashboard");
+  }
   const access = await getAdminAccess("dashboard.read");
-  if (!access) redirect("/");
+  if (!access) redirect("https://exgarasi.id/account/dashboard");
   const { user, roles, activeRole: activeAdminRole } = access;
   const canReadSellers = roles.some((role) => roleHasPermission(role, "sellers.read"));
   const canReadCatalog = roles.some((role) => roleHasPermission(role, "catalog.read"));
