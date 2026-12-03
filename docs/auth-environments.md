@@ -28,4 +28,4 @@ The default non-production environment accepts only `localhost` and `127.0.0.1` 
 
 ## Release verification
 
-Test sign-in, sign-out, email verification, password reset and Google OAuth callbacks separately in an isolated Preview environment and Production. Verify Preview database and R2 bindings are non-production before any live Preview test. Confirm Preview callback URLs and cookies never reference Production. These tests must be completed before PR #52 is marked ready for review.
+Test sign-in, sign-out, email verification, password reset and Google OAuth callbacks separately in an isolated Preview environment and Production. Verify Preview database and R2 bindings are non-production before any live Preview test. Confirm Preview callback URLs and cookies never reference Production. These tests must be completed before the release PR is marked ready for review.
