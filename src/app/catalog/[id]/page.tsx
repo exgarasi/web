@@ -28,11 +28,15 @@ export default async function ProductPage({ params }: Props) {
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
         p.product_type, p.attributes as product_attributes, l.attributes as listing_attributes,
         c.name as category_name, b.name as brand_name, s.name as store_name,
-        s.description as store_description, s.support_phone as seller_phone,
+        s.description as store_description, s.store_type,
+        case when s.store_type = 'official' then s.support_phone
+          when owner.whatsapp_verified_at is not null then owner.whatsapp_verified_phone
+          else null end as seller_phone,
         coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
       from public.listings l
       join public.products p on p.id = l.product_id
       join public.stores s on s.id = l.store_id
+      left join public.users owner on owner.id = s.owner_user_id
       left join public.categories c on c.id = p.category_id
       left join public.brands b on b.id = p.brand_id
       left join public.inventories i on i.listing_id = l.id
