@@ -50,6 +50,7 @@
 - [x] Buyer registration, sign-in and initial order-history dashboard
 - [x] Seller invitation acceptance and initial store dashboard
 - [x] Admin dashboard metrics and seller invitation form
+- [x] Public partner seller profiles with profile photo, verified-ID badge, WhatsApp contact, and approved active listings
 - [ ] Full buyer account, checkout and order tracking
 - [ ] Seller products, inventory, orders and finance management
 - [ ] Admin seller verification, moderation, order operations and reports
