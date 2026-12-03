@@ -32,10 +32,11 @@ test("checkout blocks mixed vehicle carts and explains how to continue", () => {
 });
 
 test("vehicle detail uses direct seller WhatsApp contact instead of cart CTA", () => {
-  assert.match(detailPage, /support_phone as seller_phone/);
-  assert.match(detail, /Hubungi Seller \/ Negosiasi/);
-  assert.match(detail, /https:\/\/wa\.me\//);
-  assert.match(detail, /isVehicle \? \(/);
+  assert.match(detailPage, /store_type = 'official'/);
+  assert.match(detailPage, /whatsapp_verified_phone/);
+  assert.match(detail, /buildProductWhatsAppHref/);
+  assert.match(detail, /Tanya via WhatsApp/);
+  assert.match(detail, /isVehicle/);
   assert.match(detail, /tidak menggunakan cart, checkout, pembayaran marketplace, atau komisi marketplace/);
 });
 

@@ -20,6 +20,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const id = locale === "id";
   const isVehicle = ["cars", "motorcycles", "bicycles", "scooters"].includes(product.productType);
   const categoryLabels: Record<string,[string,string]> = { Mobil:["Mobil","Cars"], Motor:["Motor","Motorcycles"], Sepeda:["Sepeda","Bicycles"], Skuter:["Skuter","Scooters"], Diecast:["Diecast","Diecast"], "Suku Cadang":["Suku Cadang","Parts"], "Aksesori Otomotif":["Aksesori Otomotif","Automotive accessories"] };
@@ -61,13 +62,25 @@ export function ProductDetail({ product }: { product: Product }) {
   return (
     <section className="mx-auto grid max-w-7xl gap-8 px-5 py-8 md:grid-cols-2 md:py-14">
       <div>
-        <div className="grid aspect-square place-items-center overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-gray-100 to-gray-200">
-          {imageUrls[0] ? (
-            // The listing image key must be a public URL to render without the configured R2 public domain.
-            <div role="img" aria-label={imageUrls[0].alt ?? product.title} className="h-full w-full bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${imageUrls[0].key}")` }} />
+        <div className="relative grid aspect-square place-items-center overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-gray-100 to-gray-200">
+          {imageUrls[selectedImageIndex] ? (
+            <div role="img" aria-label={imageUrls[selectedImageIndex].alt ?? product.title} className="h-full w-full bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${imageUrls[selectedImageIndex].key}")` }} />
           ) : <span className="text-6xl font-black tracking-[.2em] text-gray-300">EXGARASI</span>}
+          {imageUrls.length > 1 ? (
+            <>
+              <button type="button" aria-label={id ? "Foto sebelumnya" : "Previous photo"} onClick={() => setSelectedImageIndex((current) => (current - 1 + imageUrls.length) % imageUrls.length)} className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/90 text-xl shadow-sm hover:bg-white">‹</button>
+              <button type="button" aria-label={id ? "Foto berikutnya" : "Next photo"} onClick={() => setSelectedImageIndex((current) => (current + 1) % imageUrls.length)} className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/90 text-xl shadow-sm hover:bg-white">›</button>
+              <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-3 py-1 text-xs font-semibold text-white">{selectedImageIndex + 1} / {imageUrls.length}</span>
+            </>
+          ) : null}
         </div>
-        {imageUrls.length > 1 ? <div className="mt-3 grid grid-cols-4 gap-3">{imageUrls.slice(1, 5).map((image) => <div key={image.key} role="img" aria-label={image.alt ?? product.title} className="aspect-square rounded-xl border border-gray-200 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${image.key}")` }} />)}</div> : null}
+        {imageUrls.length > 1 ? (
+          <div className="mt-3 flex gap-3 overflow-x-auto pb-1" aria-label={id ? "Galeri foto produk" : "Product photo gallery"}>
+            {imageUrls.map((image, index) => (
+              <button key={image.key} type="button" aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-pressed={selectedImageIndex === index} onClick={() => setSelectedImageIndex(index)} className={`h-20 w-20 shrink-0 rounded-xl border-2 bg-contain bg-center bg-no-repeat transition ${selectedImageIndex === index ? "border-sky-500 ring-2 ring-sky-100" : "border-gray-200 hover:border-gray-400"}`} style={{ backgroundImage: `url("${image.key}")` }} />
+            ))}
+          </div>
+        ) : null}
         {product.images.length > 0 && imageUrls.length === 0 ? <p className="mt-3 text-xs text-gray-400">{id ? "Foto tersimpan di penyimpanan produk. Domain publik R2 belum dikonfigurasi untuk menampilkannya." : "Product photos are stored, but the public R2 image domain is not configured yet."}</p> : null}
       </div>
       <div className="flex flex-col">

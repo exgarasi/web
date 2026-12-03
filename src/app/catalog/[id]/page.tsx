@@ -32,14 +32,13 @@ export default async function ProductPage({ params }: Props) {
         case when s.store_type = 'official' then s.support_phone
           when owner.whatsapp_verified_at is not null then owner.whatsapp_verified_phone
           else null end as seller_phone,
-        coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
+        public.app_public_listing_available_stock(l.id)::int as stock
       from public.listings l
       join public.products p on p.id = l.product_id
       join public.stores s on s.id = l.store_id
       left join public.users owner on owner.id = s.owner_user_id
       left join public.categories c on c.id = p.category_id
       left join public.brands b on b.id = p.brand_id
-      left join public.inventories i on i.listing_id = l.id
       where l.id = ${id}::uuid and l.status = 'active' and s.status = 'active'
         and p.moderation_status = 'approved'
       limit 1

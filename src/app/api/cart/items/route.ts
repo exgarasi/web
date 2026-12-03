@@ -17,11 +17,10 @@ export async function POST(request: Request) {
   try {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
       const listings = await tx`
-        select l.id, p.product_type, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
+        select l.id, p.product_type, public.app_public_listing_available_stock(l.id)::int as stock
         from public.listings l
         join public.products p on p.id=l.product_id
         join public.stores s on s.id=l.store_id
-        left join public.inventories i on i.listing_id=l.id
         where l.id=${listingId}::uuid and l.status='active'
           and s.status='active' and p.moderation_status='approved'
         for update of l
@@ -81,7 +80,7 @@ export async function GET() {
       select ci.id as item_id, ci.quantity, l.id as listing_id, p.product_type,
         coalesce(l.title_override,p.title) as title, l.seller_sku as sku,
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
-        coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
+        public.app_public_listing_available_stock(l.id)::int as stock,
         (select li.object_key from public.listing_images li where li.listing_id=l.id order by li.sort_order,li.created_at limit 1) as image_key,
         s.name as store_name
       from public.carts c
@@ -89,7 +88,6 @@ export async function GET() {
       join public.listings l on l.id=ci.listing_id
       join public.products p on p.id=l.product_id
       join public.stores s on s.id=l.store_id
-      left join public.inventories i on i.listing_id=l.id
       where c.user_id=${appUserId}::uuid and c.status='active'
       order by ci.created_at desc
     `);
@@ -111,7 +109,7 @@ export async function PATCH(request: Request) {
   try {
     await withAuthenticatedDb(async (tx, appUserId) => {
       const rows = await tx`
-        select ci.id, coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock
+        select ci.id, public.app_public_listing_available_stock(l.id)::int as stock
         from public.cart_items ci join public.carts c on c.id=ci.cart_id
         join public.listings l on l.id=ci.listing_id
         left join public.inventories i on i.listing_id=l.id

@@ -33,7 +33,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           l.condition::text as condition, l.attributes as listing_attributes, p.attributes as product_attributes,
           p.product_type, c.name as category_name, c.slug as category_slug,
           b.name as brand_name, s.name as store_name,
-          coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock,
+          public.app_public_listing_available_stock(l.id)::int as stock,
           (select li.object_key from public.listing_images li where li.listing_id = l.id order by li.sort_order asc, li.created_at asc limit 1) as image_url
         from public.listings l
         join public.products p on p.id = l.product_id
