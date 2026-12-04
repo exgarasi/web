@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         await tx`
           insert into public.audit_logs(actor_user_id,action,resource_type,resource_id,metadata)
           values (${access.user.id}::uuid,'order.shipping_confirmed','order',${orderId}::uuid,
-            jsonb_build_object('shipping_amount',${amount}))
+            jsonb_build_object('shipping_amount',${amount}::bigint))
         `;
       });
       return NextResponse.json({ success: true });
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       await tx`
         insert into public.audit_logs(actor_user_id,action,resource_type,resource_id,metadata)
         values (${access.user.id}::uuid,${action === "approve" ? "payment.proof_approved" : "payment.proof_rejected"},
-          'payment_proof',${proofId}::uuid,jsonb_build_object('order_id',${proof.order_id},'note',${note}))
+          'payment_proof',${proofId}::uuid,jsonb_build_object('order_id',${proof.order_id}::uuid,'note',${note}::text))
       `;
     });
     return NextResponse.json({ success: true });
