@@ -14,9 +14,12 @@ test("parses multipart form data within the configured request limit", async () 
 });
 
 test("rejects multipart bodies that exceed the streaming limit", async () => {
-  const form = new FormData();
-  form.append("file", new Blob([new Uint8Array(1024)]), "large.bin");
-  const request = new Request("https://example.test/upload", { method: "POST", body: form });
+  const request = {
+    headers: new Headers({ "content-type": "multipart/form-data; boundary=test-boundary" }),
+    body: new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(1024)); },
+    }),
+  } as Request;
 
   await assert.rejects(
     readMultipartFormDataWithinLimit(request, 256),
@@ -36,3 +39,4 @@ test("rejects non-multipart request bodies", async () => {
     /INVALID_MULTIPART_REQUEST/,
   );
 });
+
