@@ -13,22 +13,23 @@ Base: `main` at `8d38fa27e8605b55d26f3a810d807470621e68eb`
 - Homepage latest and Official sections read active, approved listings from the existing database; the mobile navigation exposes marketplace and account routes.
 - Public store pages now support the seeded EXGARASI Official store and use its dedicated `EXGARASI_OFFICIAL_WHATSAPP` binding; Official product pages link to that store page.
 - Customer checkout hides QRIS for USD orders. This is a presentation guard only; the trusted backend must enforce the final payment-method × currency matrix.
+- Checkout delegates order creation to `create_order_from_cart`; the coordinator read-only verified the active EXGARASI-dev function rejects vehicle orders with `VEHICLE_NOT_PURCHASABLE`. Customer API now maps that response to HTTP 409 and shows a localized recovery message. No duplicate backend or cart guard was added.
+
+## Verified existing backend behavior
+
+The active EXGARASI-dev `create_order_from_cart` function checks the authenticated buyer's active cart before creating a new order and raises `VEHICLE_NOT_PURCHASABLE` for cars, motorcycles, bicycles, and scooters. The Customer Portal checkout calls this function as the authoritative order boundary. Existing retries of previously created idempotent orders are preserved by the function.
+
+The cart API may still contain a vehicle row from a stale or direct request, but that row cannot be converted into a new order. Vehicle detail offers direct seller contact only.
 
 ## Requests requiring coordinator/backend integration
 
-### 1. Keep vehicle listings out of marketplace checkout
-
-The customer UI will not add a vehicle to the cart, but existing customer cart and checkout APIs remain capable of receiving an old or manually constructed vehicle cart. The shared API/backend is outside this workstream's change authority.
-
-Please coordinate an owner-approved change to `src/app/api/cart/items/route.ts`, `src/app/api/checkout/route.ts`, and the existing `create_order_from_cart` database function so vehicle product types (`cars`, `motorcycles`, `bicycles`, `scooters`) are rejected at both cart and atomic order creation. This closes bypasses from stale carts and non-UI clients. No API or migration change was made in this branch.
-
-### 2. Payment-method × currency policy
+### 1. Payment-method × currency policy
 
 The portal now offers manual QRIS only for IDR and keeps bank transfer available for IDR/USD. The shared checkout function and payment-instruction API still do not enforce currency-specific capabilities, and bank-transfer instructions do not declare their settlement currency.
 
 Please confirm whether bank transfer supports USD and expose the approved method/currency capabilities through the trusted backend. Reject unsupported pairs before order/payment creation. DOKU remains a separate deferred integration below.
 
-### 3. DOKU payment contract (deferred)
+### 2. DOKU payment contract (deferred)
 
 The checked-in backend supports manual bank transfer and manual QRIS. `src/lib/payments/provider.ts` describes a future provider boundary but has no DOKU adapter or DOKU webhook verification. Payment environment values are placeholders, and no DOKU contract/specification is present in the repository.
 
@@ -36,17 +37,17 @@ Please provide the approved DOKU contract and sandbox configuration, including p
 
 When DOKU is connected, include supported currencies and method capabilities in the approved DOKU/backend contract.
 
-### 4. Buyer confirms receipt
+### 3. Buyer confirms receipt
 
 The existing schema has `completed` order states, but the current buyer API has no receipt-confirmation route or buyer-authorized transactional function. Direct table updates from the Customer Portal would bypass shared authorization and audit invariants.
 
 Please coordinate the approved transition rules (including whether every seller sub-order must be shipped/delivered, duplicate confirmation semantics, and audit fields) and provide or authorize the shared transactional backend change before a confirmation action is added.
 
-### 5. Official WhatsApp number
+### 4. Official WhatsApp number
 
 Please supply the official WhatsApp number and add it to the existing runtime configuration as `EXGARASI_OFFICIAL_WHATSAPP`. Partner seller numbers are read from `stores.support_phone`; sellers without a configured public contact will show an unavailable-contact message.
 
-### 6. Approved IDR/USD display exchange rate
+### 5. Approved IDR/USD display exchange rate
 
 `src/components/locale-provider.tsx` currently requests IDR/USD display conversion directly from `open.er-api.com` in the browser. This rate is presentation-only and is not used to create or settle orders, but the integration is outside the existing marketplace backend and has no recorded freshness/availability contract.
 

@@ -4,7 +4,7 @@
 
 This plan covers buyer-facing marketplace behavior from discovery through post-purchase tracking. Execute data-changing scenarios only against the coordinated `EXGARASI-dev` environment with dedicated test accounts and disposable listings. Never use Production, real customer accounts, real payment instruments, or real customer contact details for QA.
 
-Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation require backend coordination. The Customer Portal must not treat a UI-only restriction as a security control; the backend remains authoritative for stock, ownership, payment, and order-state transitions.
+Payment-method/currency enforcement, DOKU processing, and buyer receipt confirmation require backend coordination. Vehicle orders are rejected by the active order-creation function. The Customer Portal must not treat a UI-only restriction as a security control; the backend remains authoritative for stock, ownership, payment, and order-state transitions.
 
 ## Current verification snapshot
 
@@ -12,7 +12,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | Full integrated suite 100/100; Customer Portal adds public-session fallback, checkout payment-currency rules, repeated query parameters, and catalog pagination coverage |
+| Unit tests | Pass | Full integrated suite 102/102; Customer Portal adds vehicle checkout error mapping, public-session fallback, payment-currency rules, repeated query parameters, and catalog pagination coverage |
 | Next.js build | Pass | Existing portal build |
 | Cloudflare OpenNext build | Pass | Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
@@ -39,7 +39,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 | P0-03 | Buyer submits another user's address ID at checkout | Order is rejected; no order, payment, or stock reservation is created | Backend E2E required |
 | P0-04 | Two buyers attempt to buy the final unit concurrently | At most one order reserves the unit; the other receives a safe stock conflict | Backend concurrency test required |
 | P0-05 | Buyer retries checkout with the same idempotency key | The same order is returned or safely identified; no duplicate order/payment/reservation | Backend E2E required |
-| P0-06 | Vehicle is added through stale cart or direct API request | Cart/checkout/order creation rejects vehicle types at every backend boundary | Integration request; current server-side guard is missing |
+| P0-06 | Vehicle is added through stale cart or direct API request | Atomic order creation rejects vehicle types; no order or inventory reservation is created | Active EXGARASI-dev function read-only verified; API maps rejection to 409; transactional E2E still needs fixture |
 | P0-07 | Buyer uploads payment proof for another buyer's order/payment | Authorization rejects it and creates no private object or proof record | Not run against backend |
 | P0-08 | Buyer uploads proof while order/payment is not payable or shipping total is unconfirmed | Upload rejected; no orphan storage object remains | Not run against backend |
 
@@ -85,7 +85,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 | P1-24 | Partner listing has a configured `stores.support_phone` | WhatsApp link targets that listing's seller with a safe, encoded message | Helper unit tests pass; browser check needed |
 | P1-25 | Seller contact is missing, malformed, or too short | No invalid WhatsApp link; UI gives a clear unavailable-contact state | Helper unit coverage partial |
 | P1-26 | Official listing and store profile | Official listings link to the Official store page; contact uses the Official runtime binding, never a partner seller number | Official store route implemented; number configuration and browser check needed |
-| P1-27 | Vehicle listing detail | Vehicle attributes and direct-contact path are visible; add-to-cart action is absent | UI implemented; server guard remains required |
+| P1-27 | Vehicle listing detail and stale cart checkout | Vehicle attributes/direct-contact are visible; add-to-cart is absent; atomic order creation rejects stale/direct vehicle carts | UI and live function guard verified; transactional E2E still needs fixture |
 
 ## P2 — localization, currency, accessibility, and resilience
 

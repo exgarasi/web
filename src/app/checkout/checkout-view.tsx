@@ -96,6 +96,11 @@ export function CheckoutView() {
         body: JSON.stringify({ addressId, paymentMethod: selectedMethod, idempotencyKey: idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID()) }),
       });
       const payload = await response.json();
+      if (payload.code === "VEHICLE_NOT_PURCHASABLE") {
+        throw new Error(id
+          ? "Kendaraan tidak dapat dibeli lewat checkout. Hapus kendaraan dari keranjang dan hubungi penjual."
+          : "Vehicles cannot be purchased through checkout. Remove the vehicle from your cart and contact the seller.");
+      }
       if (!response.ok) throw new Error(payload.error || (id ? "Gagal membuat pesanan." : "Could not place order."));
       router.push("/orders/" + payload.order.order_id);
     } catch (err) {
