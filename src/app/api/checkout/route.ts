@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
+import { mapCheckoutFailure } from "@/lib/checkout-errors";
 
 export const runtime = "nodejs";
 
@@ -66,20 +67,10 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ success: true, order: result }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Gagal membuat pesanan.";
-    const known: Record<string, { status: number; message: string }> = {
-      UNAUTHENTICATED: { status: 401, message: "Silakan masuk terlebih dahulu." },
-      ADDRESS_NOT_FOUND: { status: 404, message: "Alamat pengiriman tidak ditemukan." },
-      CART_EMPTY: { status: 400, message: "Keranjang belanja kosong." },
-      CART_EMPTY_OR_UNAVAILABLE: { status: 409, message: "Produk di keranjang sudah tidak tersedia." },
-      INSUFFICIENT_STOCK: { status: 409, message: "Stok produk tidak mencukupi." },
-      MIXED_CURRENCY_CART: { status: 409, message: "Pisahkan produk IDR dan USD menjadi transaksi berbeda." },
-      COMMISSION_RULE_MISSING: { status: 409, message: "Komisi toko belum dikonfigurasi. Hubungi admin EXGARASI." },
-      INVALID_PAYMENT_METHOD: { status: 400, message: "Metode pembayaran tidak valid." },
-      INVALID_IDEMPOTENCY_KEY: { status: 400, message: "Kunci transaksi tidak valid." },
-    };
-    const code = Object.keys(known).find((key) => message.includes(key));
-    const mapped = code ? known[code] : { status: 500, message: "Terjadi kesalahan saat membuat pesanan." };
-    return NextResponse.json({ error: mapped.message }, { status: mapped.status });
+    const mapped = mapCheckoutFailure(error);
+    if (mapped.code === "UNAUTHENTICATED") {
+      return NextResponse.json({ error: publicErrorMessage(error, mapped.message) }, { status: mapped.status });
+    }
+    return NextResponse.json({ error: mapped.message, code: mapped.code }, { status: mapped.status });
   }
 }

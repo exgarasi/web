@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
+import { buildCatalogHref, type CatalogFilters } from "@/lib/catalog-query";
 
 type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
 
-export function CategoryBrowser({ categories, selected }: { categories: Category[]; selected: string }) {
+export function CategoryBrowser({ categories, selected, filters }: { categories: Category[]; selected: string; filters: CatalogFilters }) {
   const router = useRouter();
   const activeSlug = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "";
   const { locale } = useLocale();
@@ -40,11 +41,11 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
       <div className="border-b border-[#dfe5eb] md:border-b-0 md:border-r">
         <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2></div>
         <div className="p-3">
-          <Link href="/catalog" className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] !text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+          <Link href={buildCatalogHref(filters, { category: "" })} className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] !text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
             {locale === "id" ? "Semua kategori" : "All categories"}
           </Link>
           {categories.map((item) => (
-            <button key={item.id} type="button" onClick={() => router.push(`/catalog?category=${encodeURIComponent(item.slug)}`)} aria-pressed={activeSlug === item.slug}
+            <button key={item.id} type="button" onClick={() => router.push(buildCatalogHref(filters, { category: item.slug }))} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
               <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
             </button>
@@ -55,12 +56,12 @@ export function CategoryBrowser({ categories, selected }: { categories: Category
         <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Pilih subkategori" : "Choose a subcategory"}</h2><p className="mt-1 text-xs text-[#8993a1]">{active ? label(active.name) : ""}</p></div>
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
           {children.map((child) => (
-            <Link key={child.id} href={`/catalog?category=${encodeURIComponent(child.slug)}`}
+            <Link key={child.id} href={buildCatalogHref(filters, { category: child.slug })}
               className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
               {label(child.name)}
             </Link>
           ))}
-          {active && <Link href={`/catalog?category=${encodeURIComponent(active.slug)}`} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
+          {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
             {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
           </Link>}
           {!children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}

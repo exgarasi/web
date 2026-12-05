@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
+import { isManualPaymentMethodAvailable } from "@/lib/checkout-payment-methods";
 
 type Address = {
   id: string;
@@ -81,13 +82,25 @@ export function CheckoutView() {
 
   async function placeOrder() {
     if (!addressId) { setError(id ? "Pilih alamat pengiriman terlebih dahulu." : "Select a shipping address first."); return; }
+    const selectedMethod = isManualPaymentMethodAvailable(paymentMethod, data?.cart.currency)
+      ? paymentMethod
+      : "manual_bank_transfer";
+    if (!data?.cart.currency || !isManualPaymentMethodAvailable(selectedMethod, data.cart.currency)) {
+      setError(id ? "Mata uang keranjang belum memiliki metode pembayaran yang tersedia." : "No payment method is available for this cart currency.");
+      return;
+    }
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ addressId, paymentMethod, idempotencyKey: idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID()) }),
+        body: JSON.stringify({ addressId, paymentMethod: selectedMethod, idempotencyKey: idempotencyKey.current || (idempotencyKey.current = crypto.randomUUID()) }),
       });
       const payload = await response.json();
+      if (payload.code === "VEHICLE_NOT_PURCHASABLE") {
+        throw new Error(id
+          ? "Kendaraan tidak dapat dibeli lewat checkout. Hapus kendaraan dari keranjang dan hubungi penjual."
+          : "Vehicles cannot be purchased through checkout. Remove the vehicle from your cart and contact the seller.");
+      }
       if (!response.ok) throw new Error(payload.error || (id ? "Gagal membuat pesanan." : "Could not place order."));
       router.push("/orders/" + payload.order.order_id);
     } catch (err) {
@@ -98,6 +111,9 @@ export function CheckoutView() {
   if (!data) return <div className="rounded-3xl border bg-white p-12 text-center text-sm text-[#667085]">{id ? "Memuat checkout..." : "Loading checkout..."}</div>;
   const currency = data.cart.currency || "IDR";
   const cartReady = data.cart.item_count > 0 && data.cart.currency_count === 1 && data.cart.available;
+  const selectedPaymentMethod = isManualPaymentMethodAvailable(paymentMethod, data.cart.currency)
+    ? paymentMethod
+    : "manual_bank_transfer";
 
   return <main className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
     <div className="col-span-full flex justify-end"><LanguageSwitcher /></div>
@@ -119,8 +135,8 @@ export function CheckoutView() {
       <div className="rounded-3xl border border-[#e5eaf0] bg-white p-6">
         <p className="text-xs font-bold uppercase tracking-[.2em] text-[#168cf0]">02 · {id ? "Pembayaran" : "Payment"}</p><h2 className="mt-2 text-xl font-black">{id ? "Pilih metode pembayaran" : "Choose payment method"}</h2>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <label className={`cursor-pointer rounded-2xl border p-4 ${paymentMethod === "manual_bank_transfer" ? "border-[#168cf0] bg-[#f2f8ff]" : "border-[#e5eaf0]"}`}><input type="radio" name="payment" checked={paymentMethod==="manual_bank_transfer"} onChange={()=>setPaymentMethod("manual_bank_transfer")} /> <strong className="ml-2 text-sm">{id ? "Transfer bank" : "Bank transfer"}</strong><span className="mt-2 block text-xs text-[#667085]">{id ? "Konfirmasi manual oleh admin" : "Manually verified by admin"}</span></label>
-          <label className={`cursor-pointer rounded-2xl border p-4 ${paymentMethod === "manual_qris" ? "border-[#168cf0] bg-[#f2f8ff]" : "border-[#e5eaf0]"}`}><input type="radio" name="payment" checked={paymentMethod==="manual_qris"} onChange={()=>setPaymentMethod("manual_qris")} /> <strong className="ml-2 text-sm">QRIS</strong><span className="mt-2 block text-xs text-[#667085]">{id ? "Konfirmasi manual oleh admin" : "Manually verified by admin"}</span></label>
+          <label className={`cursor-pointer rounded-2xl border p-4 ${selectedPaymentMethod === "manual_bank_transfer" ? "border-[#168cf0] bg-[#f2f8ff]" : "border-[#e5eaf0]"}`}><input type="radio" name="payment" checked={selectedPaymentMethod==="manual_bank_transfer"} onChange={()=>setPaymentMethod("manual_bank_transfer")} /> <strong className="ml-2 text-sm">{id ? "Transfer bank" : "Bank transfer"}</strong><span className="mt-2 block text-xs text-[#667085]">{id ? "Konfirmasi manual oleh admin" : "Manually verified by admin"}</span></label>
+          <label className={`cursor-pointer rounded-2xl border p-4 ${selectedPaymentMethod === "manual_qris" ? "border-[#168cf0] bg-[#f2f8ff]" : "border-[#e5eaf0]"} ${currency === "USD" ? "cursor-not-allowed opacity-55" : ""}`}><input type="radio" name="payment" checked={selectedPaymentMethod==="manual_qris"} disabled={currency !== "IDR"} onChange={()=>setPaymentMethod("manual_qris")} /> <strong className="ml-2 text-sm">QRIS</strong><span className="mt-2 block text-xs text-[#667085]">{currency === "USD" ? (id ? "QRIS hanya tersedia untuk pembayaran IDR." : "QRIS is available for IDR payments only.") : (id ? "Konfirmasi manual oleh admin" : "Manually verified by admin")}</span></label>
         </div>
         <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">{id ? "Instruksi rekening dan QRIS hanya akan ditampilkan jika admin telah mengonfigurasi data pembayaran resmi." : "Bank and QRIS instructions appear after admin configures official payment details."}</p>
       </div>
