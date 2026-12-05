@@ -29,4 +29,3 @@ test("completed sales totals use per-sub-order product subtotal only", () => {
 test("order workspace links to the seller sales report", () => {
   assert.match(orders, /href="\/seller\/finance"/);
 });
-

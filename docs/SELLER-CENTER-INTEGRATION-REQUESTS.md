@@ -22,4 +22,3 @@ Audit repository menemukan PR terbuka #39, #50, dan #9 yang sudah memuat pekerja
 5. **Tracking carrier:** konfirmasi provider dan kontrak webhook/event bila status carrier perlu disinkronkan otomatis. Saat ini seller dapat memasukkan resi dan menambahkan event secara manual.
 
 Setelah pemilik integrasi menyediakan kontrak API dan keputusan bisnis di atas, Seller Center dapat menyambungkan halaman operasionalnya tanpa mengubah batas kepemilikan shared backend.
-

@@ -84,4 +84,3 @@ export default async function SellerOrdersPage() {
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
-
