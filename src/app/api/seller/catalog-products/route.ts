@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
 import { readSellerJsonBody } from "@/lib/seller-json";
-import { parseSellerCatalogProduct } from "@/lib/seller-catalog-product";
+import { isSellerCatalogWriteGrantUnavailable, parseSellerCatalogProduct } from "@/lib/seller-catalog-product";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +31,9 @@ export async function POST(request: Request) {
     if (typeof listingId !== "string") throw new Error("LISTING_CREATE_FAILED");
     return NextResponse.json({ listingId, status: "draft", moderationStatus: "pending" }, { status: 201 });
   } catch (error) {
+    if (isSellerCatalogWriteGrantUnavailable(error)) {
+      return NextResponse.json({ error: "Pembuatan produk katalog belum diaktifkan pada lingkungan ini." }, { status: 503 });
+    }
     const message = error instanceof Error ? error.message : "Gagal menyimpan produk.";
     const status = message === "UNAUTHENTICATED" ? 401
       : ["FORBIDDEN", "SELLER_ROLE_REQUIRED"].includes(message) ? 403

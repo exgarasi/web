@@ -61,3 +61,11 @@ export function parseSellerCatalogProduct(value: unknown): SellerCatalogProductI
 
   return input as SellerCatalogProductInput;
 }
+
+export function isSellerCatalogWriteGrantUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const databaseError = error as { code?: unknown; message?: unknown };
+  return databaseError.code === "42501"
+    && typeof databaseError.message === "string"
+    && /permission denied for function (?:public\.)?seller_bulk_upsert_listing/i.test(databaseError.message);
+}
