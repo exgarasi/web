@@ -5,6 +5,7 @@ import { ProductDetail } from "../product-detail";
 import { getCurrentUser } from "@/lib/current-user";
 import { AccountHeader } from "@/components/account-header";
 import { resolvePublicImageUrl } from "@/lib/image-url";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function ProductPage({ params }: Props) {
     priceAmount: number; currency: string; condition: string; productType: string;
     categoryName: string | null; brandName: string | null; storeName: string;
     storeSlug: string; storeType: string; storeVerified: boolean;
-    storeDescription: string | null; stock: number; images: { key: string; alt: string | null }[];
+    storeDescription: string | null; stock: number; whatsappNumber: string | null; images: { key: string; alt: string | null }[];
     attributes: Record<string, unknown>;
   } | null = null;
   try {
@@ -31,7 +32,7 @@ export default async function ProductPage({ params }: Props) {
         c.name as category_name, b.name as brand_name, s.name as store_name,
         s.slug as store_slug, s.store_type::text as store_type,
         (s.approved_at is not null) as store_verified,
-        s.description as store_description,
+        s.description as store_description, s.support_phone,
         coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
       from public.listings l
       join public.products p on p.id = l.product_id
@@ -45,6 +46,10 @@ export default async function ProductPage({ params }: Props) {
     `;
     if (rows.length) {
       const row = rows[0];
+      const runtimeEnv = getCloudflareContext().env as unknown as Record<string, string | undefined>;
+      const officialWhatsapp = process.env.EXGARASI_OFFICIAL_WHATSAPP?.trim()
+        || runtimeEnv.EXGARASI_OFFICIAL_WHATSAPP?.trim()
+        || null;
       const imageRows = await db.sql`
         select object_key, alt_text from public.listing_images
         where listing_id = ${id}::uuid order by sort_order asc, created_at asc
@@ -61,6 +66,9 @@ export default async function ProductPage({ params }: Props) {
         storeType: String(row.store_type),
         storeVerified: Boolean(row.store_verified),
         storeDescription: row.store_description ? String(row.store_description) : null,
+        whatsappNumber: row.store_type === "official"
+          ? officialWhatsapp
+          : (row.support_phone ? String(row.support_phone) : null),
         stock: Number(row.stock ?? 0),
         images: imageRows.map((image) => ({ key: resolvePublicImageUrl(String(image.object_key)) ?? "", alt: image.alt_text ? String(image.alt_text) : null })),
         attributes: { ...(row.product_attributes as Record<string, unknown> ?? {}), ...(row.listing_attributes as Record<string, unknown> ?? {}) },
@@ -88,3 +96,4 @@ export default async function ProductPage({ params }: Props) {
     </main>
   );
 }
+

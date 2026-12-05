@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
+import { buildWhatsappUrl } from "@/lib/whatsapp";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
   priceAmount: number; currency: string; condition: string; productType: string;
   categoryName: string | null; brandName: string | null; storeName: string;
   storeSlug: string; storeType: string; storeVerified: boolean;
-  storeDescription: string | null; stock: number;
+  storeDescription: string | null; stock: number; whatsappNumber: string | null;
   images: { key: string; alt: string | null }[];
   attributes: Record<string, unknown>;
 };
@@ -25,6 +26,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const categoryLabels: Record<string,[string,string]> = { Mobil:["Mobil","Cars"], Motor:["Motor","Motorcycles"], Sepeda:["Sepeda","Bicycles"], Skuter:["Skuter","Scooters"], Diecast:["Diecast","Diecast"], "Suku Cadang":["Suku Cadang","Parts"], "Aksesori Otomotif":["Aksesori Otomotif","Automotive accessories"] };
   const categoryName = product.categoryName ? (categoryLabels[product.categoryName]?.[id?0:1] ?? product.categoryName) : (product.attributes.make ? String(product.attributes.make) : ({cars:id?"Mobil":"Cars",motorcycles:id?"Motor":"Motorcycles",bicycles:id?"Sepeda":"Bicycles",scooters:id?"Skuter":"Scooters"} as Record<string,string>)[product.productType] ?? product.productType);
   const imageUrls = product.images.filter((image) => /^https?:\/\//i.test(image.key));
+  const whatsappUrl = buildWhatsappUrl(product.whatsappNumber, (id ? "Halo, saya tertarik dengan " : "Hello, I am interested in ") + product.title);
   async function addToCart() {
     setAdding(true);
     setCartMessage("");
@@ -108,7 +110,11 @@ export function ProductDetail({ product }: { product: Product }) {
         <h2 className="mt-8 text-sm font-bold">{id ? "Deskripsi produk" : "Product description"}</h2>
         <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-gray-600">{product.description || (id ? "Belum ada deskripsi produk." : "No product description yet.")}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? (id ? "Menambahkan..." : "Adding...") : product.stock < 1 ? (id ? "Stok habis" : "Out of stock") : (id ? "Tambah ke keranjang" : "Add to cart")}</button>
+          {isVehicle ? (
+            whatsappUrl ? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168f58] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#087345]">{id ? "Tanya penjual via WhatsApp" : "Ask seller on WhatsApp"}</a>
+              : <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{id ? "Kontak WhatsApp penjual belum tersedia. Hubungi dukungan EXGARASI untuk bantuan." : "Seller WhatsApp contact is unavailable. Contact EXGARASI support for help."}</p>
+          ) : <button type="button" onClick={addToCart} disabled={adding || product.stock < 1} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#168cf0] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#006fc7] disabled:cursor-not-allowed disabled:bg-gray-300">{adding ? (id ? "Menambahkan..." : "Adding...") : product.stock < 1 ? (id ? "Stok habis" : "Out of stock") : (id ? "Tambah ke keranjang" : "Add to cart")}</button>}
+          {!isVehicle && whatsappUrl ? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#168f58] px-6 py-3 text-sm font-semibold text-[#087345] hover:bg-[#f0fdf4]">{id ? "Tanya via WhatsApp" : "Ask on WhatsApp"}</a> : null}
           <Link href="/catalog" className="inline-flex min-h-12 w-fit items-center rounded-full border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-800 hover:border-sky-500 hover:text-sky-600">{id ? "Jelajahi produk lainnya" : "Browse more listings"}</Link>
         </div>
         {cartMessage ? <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-600">{cartMessage}</p> : null}
@@ -116,3 +122,4 @@ export function ProductDetail({ product }: { product: Product }) {
     </section>
   );
 }
+

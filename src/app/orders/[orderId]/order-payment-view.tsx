@@ -29,6 +29,18 @@ type Instructions = {
   instructions: { method: "manual_bank_transfer" | "manual_qris"; bank?: { name: string; accountName: string; accountNumber: string }; qrisImageUrl?: string };
 };
 
+const statusLabels: Record<string, [string, string]> = {
+  pending_payment: ["Menunggu pembayaran", "Awaiting payment"], paid: ["Dibayar", "Paid"],
+  awaiting_fulfillment: ["Menunggu diproses", "Awaiting fulfillment"], processing: ["Diproses", "Processing"],
+  ready_to_ship: ["Siap dikirim", "Ready to ship"], partially_shipped: ["Sebagian dikirim", "Partially shipped"],
+  shipped: ["Dikirim", "Shipped"], completed: ["Selesai", "Completed"], cancelled: ["Dibatalkan", "Cancelled"],
+  refunded: ["Dikembalikan", "Refunded"], partially_refunded: ["Pengembalian sebagian", "Partially refunded"],
+  pending: ["Menunggu verifikasi", "Pending review"], failed: ["Gagal", "Failed"], expired: ["Kedaluwarsa", "Expired"],
+};
+function statusLabel(value: string, id: boolean) {
+  return statusLabels[value]?.[id ? 0 : 1] ?? value;
+}
+
 
 export function OrderPaymentView({orderId}:{orderId:string}) {
   const router=useRouter();
@@ -81,7 +93,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
       <p className="text-xs font-bold uppercase tracking-[.2em] text-[#168cf0]">{id?"Detail pesanan":"Order details"}</p>
       <h1 className="mt-2 text-2xl font-black">{order.order_number}</h1>
-      <p className="mt-3 text-sm text-[#667085]">{id?"Status pesanan:":"Order status:"} <strong className="text-[#202733]">{order.order_status}</strong></p>
+      <p className="mt-3 text-sm text-[#667085]">{id?"Status pesanan:":"Order status:"} <strong className="text-[#202733]">{statusLabel(order.order_status,id)}</strong></p>
       <div className="mt-5 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
         <p>Ongkos kirim: <strong>{order.shipping_confirmed_at?money(order.shipping_amount,order.currency):id?"Menunggu konfirmasi":"Awaiting confirmation"}</strong></p>
         <p>Total akhir: <strong>{money(order.total_amount,order.currency)}</strong></p>
@@ -94,13 +106,13 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
         {order.fulfillment.map((subOrder) => <div key={subOrder.sub_order_number} className="rounded-2xl bg-slate-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-bold">{subOrder.sub_order_number}</p>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold">{subOrder.status}</span>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold">{statusLabel(subOrder.status,id)}</span>
           </div>
           {subOrder.shipments.length === 0 ? <p className="mt-3 text-xs text-[#667085]">{id ? "Seller sedang menyiapkan pesanan Anda." : "The seller is preparing your order."}</p>
           : subOrder.shipments.map((shipment, index) => <div key={shipment.tracking_number + index} className="mt-3 border-t border-slate-200 pt-3">
             <p className="text-sm font-semibold">{shipment.courier_code.toUpperCase()} {shipment.service_name || ""}</p>
             <p className="mt-1 select-all font-mono text-sm">{shipment.tracking_number}</p>
-            <p className="mt-1 text-xs text-[#667085]">{id ? "Status:" : "Status:"} {shipment.status}</p>
+            <p className="mt-1 text-xs text-[#667085]">{id ? "Status:" : "Status:"} {statusLabel(shipment.status,id)}</p>
             {shipment.events.length ? <ol className="mt-3 space-y-3 border-l-2 border-slate-200 pl-4">
               {shipment.events.map((event, eventIndex) => <li key={event.event_code + event.event_time + eventIndex}>
                 <p className="text-xs font-semibold text-[#344054]">{event.description}</p>
@@ -132,3 +144,4 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     <Link href="/catalog" className="block text-center text-sm font-semibold text-[#667085]">{id?"Kembali ke marketplace":"Back to marketplace"}</Link>
   </main>;
 }
+
