@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
+import { readSellerJsonBody } from "@/lib/seller-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as { storeId?: unknown; verificationType?: unknown } | null;
+  const parsedBody = await readSellerJsonBody(request, 8 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error === "too_large" ? "Permintaan terlalu besar." : "Data verifikasi tidak valid." }, { status: parsedBody.error === "too_large" ? 413 : 400 });
+  const body = parsedBody.value && typeof parsedBody.value === "object" ? parsedBody.value as { storeId?: unknown; verificationType?: unknown } : null;
   const storeId = typeof body?.storeId === "string" ? body.storeId.trim() : "";
   const requestedVerificationType = typeof body?.verificationType === "string" ? body.verificationType.trim() : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storeId)
@@ -80,3 +83,4 @@ export async function POST(request: Request) {
     }) }, { status });
   }
 }
+

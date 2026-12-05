@@ -19,6 +19,7 @@ type SellerOrder = {
   trackingNumber: string;
   shipmentStatus: string;
   shippedAt: string | null;
+  trackingEvents: { description: string; eventTime: string }[];
 };
 
 const NEXT: Record<string, string> = {
@@ -149,6 +150,13 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
           <p className="mt-1">{order.courierCode.toUpperCase()} {order.serviceName}</p>
           <p className="font-mono text-xs">{order.trackingNumber}</p>
           <p className="mt-1 text-xs text-gray-500">Dikirim: {order.shippedAt ? new Date(order.shippedAt).toLocaleString("id-ID") : "—"}</p>
+          {order.trackingEvents.length ? <ol className="mt-4 space-y-3 border-l border-slate-300 pl-4">
+            {order.trackingEvents.map((event, index) => <li key={`${event.eventTime}-${index}`} className="relative text-xs">
+              <span className="absolute -left-[21px] top-1 h-2 w-2 rounded-full bg-sky-600" aria-hidden="true" />
+              <p className="font-medium text-gray-800">{event.description}</p>
+              <time className="mt-1 block text-gray-500" dateTime={event.eventTime}>{event.eventTime ? new Date(event.eventTime).toLocaleString("id-ID") : "—"}</time>
+            </li>)}
+          </ol> : <p className="mt-3 text-xs text-gray-500">Belum ada pembaruan tracking.</p>}
         </div> : null}
         {next || order.status === "shipped" ? <div className="mt-5 border-t pt-4">
           {next === "shipped" || order.status === "shipped" ? <div className="grid gap-3 sm:grid-cols-2">
@@ -181,3 +189,4 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
     })}
   </section>;
 }
+

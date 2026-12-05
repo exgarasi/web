@@ -2,18 +2,21 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
 import { parseSellerFulfillmentInput } from "@/lib/seller-fulfillment";
+import { readSellerJsonBody } from "@/lib/seller-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(length) && length > 16 * 1024) {
-    return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });
+  const body = await readSellerJsonBody(request, 16 * 1024);
+  if (!body.ok) {
+    return NextResponse.json(
+      { error: body.error === "too_large" ? "Permintaan terlalu besar." : "Format permintaan tidak valid." },
+      { status: body.error === "too_large" ? 413 : 400 },
+    );
   }
 
-  const body = await request.json().catch(() => null);
-  const parsed = parseSellerFulfillmentInput(body);
+  const parsed = parseSellerFulfillmentInput(body.value);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   try {
@@ -52,3 +55,4 @@ export async function POST(request: Request) {
     }, { status });
   }
 }
+
