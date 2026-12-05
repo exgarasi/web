@@ -1,0 +1,52 @@
+# Admin Center QA Plan
+
+## Test approach
+
+Use three layers: automated unit/route-policy tests on every change; isolated integration tests against a disposable Supabase development branch; and browser acceptance checks on an authenticated, non-production preview. Do not use production identities, orders, payments, or PII as test fixtures.
+
+## Automated coverage in this branch
+
+- Role and route-policy matrix for Admin, Super Admin, Finance, Moderator, buyer, and unauthenticated requests.
+- Commission resolution priority, no-rule behavior, and explicit rate bounds.
+- Recursive audit metadata redaction, including arrays, nested objects, sensitive key variants, and output size/depth bounds.
+- Repository-wide lint, TypeScript, Next.js build, and Cloudflare OpenNext build.
+
+## Functional acceptance matrix
+
+| Area | Positive cases | Negative / integrity cases |
+| --- | --- | --- |
+| Dashboard | Counts and financial totals match the database query window and currency | Non-platform roles do not receive platform-wide totals; empty datasets render cleanly |
+| Customer management | Search, role visibility, suspend, reactivate, status history | Invalid ID/status, self-suspension, unauthorized role, privileged-account update, and repeat no-op |
+| Seller management | Seller profile and latest verification state are visible | Direct status mutation remains unavailable without the approved database function |
+| Verification and moderation | Approve/reject pending seller or listing through the existing guarded path | Wrong role, unknown ID, already-decided item, invalid decision, and concurrent decision |
+| Categories | Existing categories/subcategories are visible in stable sort order | Until write integration exists, no add/edit/sort/toggle/delete request is exposed; old products, SKUs, and orders remain unchanged |
+| Commission | Seller override, category rule, and global rule; zero and 100% are explicit valid rates | Missing rate has no default; invalid range/precision/scope/target is rejected; unrelated rule stays active; historical order snapshot is unchanged |
+| Finance | Existing orders, payment provider status, payout, ledger, refund, and dispute data are read-only | Finance role is denied platform-wide DB data until RLS/grants permit it; unknown provider is never labeled DOKU |
+| Audit | Sensitive actions produce actor, action, resource, timestamp, and minimal before/after metadata | Sensitive metadata is redacted; audit write failure rolls back the sensitive mutation; unauthorized audit read is denied |
+| Settings | Official contact updates validate and persist through the existing store record | Invalid E.164/email, empty/no-op request, missing official store, and non-admin mutation are rejected or safely reported |
+
+## Security and data-integrity checks
+
+1. For each Admin endpoint, verify the role guard executes before any database read/write. Test both route access and component visibility; hidden controls are not authorization.
+2. Exercise object-level authorization using IDs for another customer, seller, category, listing, order, and official store. Verify only explicitly authorized Admin/Super Admin functions can mutate them.
+3. Verify malformed JSON, primitive JSON, wrong field types, oversized search input, invalid UUIDs, and unsupported enum values fail closed with stable 4xx responses and no database effects.
+4. Verify sensitive updates and their audit record are in one transaction. Force the audit insert to fail in an isolated test database and confirm the business update rolls back.
+5. Run two simultaneous commission updates for the same scope. Confirm serialization, one active rule per scope, complete before/after history, and no effect on pre-existing order/sub-order snapshots.
+6. Test stale sessions, revoked/inactive accounts, role changes, CSRF/origin behavior, and rate limits against a non-production preview using the shared auth owner’s approved test identities.
+7. Review logs and responses for PII, payment credentials, provider secrets, document URLs, SQL text, and internal exception details.
+
+## Browser acceptance
+
+Run on desktop and mobile widths with Admin, Super Admin, Finance, Moderator, and buyer test identities. Check navigation visibility, direct URL access, keyboard and screen-reader labels, loading/empty/error states, form validation, duplicate submit prevention, and successful reload after mutation. Use a disposable fixture set; capture no real customer data in screenshots or test artifacts.
+
+## External prerequisites / not verified here
+
+- An approved disposable Supabase branch with test fixtures, migration history reconciled, and explicit confirmation that it is not Production.
+- Admin identities for each role and confirmed RLS/grants. Current `user_roles` schema does not allow Finance or Moderator even though app permission maps define them.
+- Admin APIs for category writes, seller suspension, active-listing suspension, and customer-report triage.
+- Agreed marketplace settings store/API and DOKU sandbox, webhook/signature, idempotency, refund, and reconciliation contract.
+- Local/preview runtime secrets and trusted host configuration to perform browser E2E. The local smoke test currently fails before render because `AUTH_SECRET` is absent.
+
+## Current known suite issue
+
+The full test suite has one unrelated failure in `tests/request-form-data.test.ts`: the streaming-limit test leaves asynchronous `ReadableStream` activity that rejects after the test ends. Track and fix that in the owner workstream before treating the repository-wide suite as green.
