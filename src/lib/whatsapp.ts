@@ -3,4 +3,3 @@ export function buildWhatsappUrl(phone: string | null | undefined, message: stri
   if (digits.length < 8 || digits.length > 15) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
-

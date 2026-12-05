@@ -144,4 +144,3 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
     <Link href="/catalog" className="block text-center text-sm font-semibold text-[#667085]">{id?"Kembali ke marketplace":"Back to marketplace"}</Link>
   </main>;
 }
-

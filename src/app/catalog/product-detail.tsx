@@ -122,4 +122,3 @@ export function ProductDetail({ product }: { product: Product }) {
     </section>
   );
 }
-

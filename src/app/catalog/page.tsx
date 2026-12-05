@@ -158,4 +158,3 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   );
 }
 
-

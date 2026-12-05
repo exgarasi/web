@@ -38,4 +38,3 @@ Please supply the official WhatsApp number and add it to the existing runtime co
 ## Verification boundary
 
 No database migration, shared API, authentication, Seller Center, Admin Center, or deployment configuration was changed. Database-backed journeys and live payment/receipt flows require coordinator-approved integration and dedicated test identities; no customer transaction was created.
-

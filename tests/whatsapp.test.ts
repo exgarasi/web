@@ -14,4 +14,3 @@ test("rejects phone numbers outside the supported digit length", () => {
   assert.equal(buildWhatsappUrl("+1 (222) 333-4444 555 6666", "Hello"), null);
   assert.equal(buildWhatsappUrl(null, "Hello"), null);
 });
-
