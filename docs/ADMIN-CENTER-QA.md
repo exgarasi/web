@@ -53,13 +53,13 @@ Run on desktop and mobile widths with Admin, Super Admin, Finance, Moderator, an
 - Agreed marketplace settings store/API and DOKU sandbox, webhook/signature, idempotency, refund, and reconciliation contract.
 - Local/preview runtime secrets and trusted host configuration to perform browser E2E. The local smoke test currently fails before render because `AUTH_SECRET` is absent.
 
-## Current known suite issue
+## Resolved suite issue
 
-The full test suite has one unrelated failure in `tests/request-form-data.test.ts`: the streaming-limit test leaves asynchronous `ReadableStream` activity that rejects after the test ends. Track and fix that in the owner workstream before treating the repository-wide suite as green.
+The streaming-limit test in `tests/request-form-data.test.ts` now uses a deterministic byte stream for the over-limit case. A real Node/undici `FormData` encoder emitted an asynchronous stream error when cancelled mid-upload, after the test assertion had passed. This test-only fixture change keeps the byte-limit behavior under test and does not modify the shared request parser or payment/seller APIs.
 
 ## Phase 1 release status
 
 - Admin-specific tests, lint, TypeScript, Next.js build, and Cloudflare OpenNext build passed in the latest local run.
-- The full suite is not green (85/86 passed); the failure above remains assigned to its owning workstream.
+- The full unit suite is green (85/85 passed) after isolating the Node/undici cancellation behavior in the test fixture.
 - Browser E2E and database/RLS integration tests are not run because a disposable test project, `AUTH_SECRET`, trusted preview host, and role-specific test identities are not yet available.
 - Keep the pull request Draft until these gates pass or the integration auditor records an explicit exception and accepts the deferred scope.

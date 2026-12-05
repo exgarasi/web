@@ -61,6 +61,12 @@ The Phase 1 PR must remain Draft until the release QA gates in `docs/ADMIN-CENTE
 - **Current limitation:** the application permission map knows Finance and Moderator, but the schema `user_roles.role` constraint currently only accepts `buyer`, `seller`, `admin`, `super_admin`, and `support`.
 - **Request:** review and coordinate role constraint/RLS/grants before assigning those roles in any environment. No shared auth or schema changes are included in this branch.
 
+## Non-production QA environment
+
+- **Current limitation:** the connected Supabase project returned no development branches, and this checkout contains only environment examples, not a configured local/preview `AUTH_SECRET`, trusted host, database binding, or role fixtures.
+- **Request:** provision/identify a disposable non-production Supabase branch and preview configuration with Admin, Super Admin, Finance, Moderator, and buyer test accounts. Confirm explicitly that the target is not used by Production before any test writes.
+- **Impact:** browser E2E and database/RLS integration tests remain pending. No live database writes were performed.
+
 ## Worktree coexistence
 
 - **Observed concurrent work:** `codex/seller-shipping-origin` had uncommitted seller shipping changes in its checkout. This branch uses an isolated worktree and does not include or modify those files.
