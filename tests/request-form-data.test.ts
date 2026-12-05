@@ -14,9 +14,14 @@ test("parses multipart form data within the configured request limit", async () 
 });
 
 test("rejects multipart bodies that exceed the streaming limit", async () => {
-  const form = new FormData();
-  form.append("file", new Blob([new Uint8Array(1024)]), "large.bin");
-  const request = new Request("https://example.test/upload", { method: "POST", body: form });
+  // This test covers the byte-limit guard before multipart parsing. A real
+  // FormData encoder can emit an unhandled undici stream error when cancelled
+  // mid-upload, which makes node:test report a failure after the assertion.
+  const request = new Request("https://example.test/upload", {
+    method: "POST",
+    headers: { "content-type": "multipart/form-data; boundary=test-boundary" },
+    body: new Uint8Array(1024),
+  });
 
   await assert.rejects(
     readMultipartFormDataWithinLimit(request, 256),
