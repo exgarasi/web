@@ -12,9 +12,10 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | 91 tests, including public-session fallback, repeated query parameters, and catalog pagination links |
+| Unit tests | Pass | 94 tests, including public-session fallback, checkout payment-currency rules, repeated query parameters, and catalog pagination links |
 | Next.js build | Pass | Existing portal build |
 | Cloudflare OpenNext build | Pass | Windows emits a WSL recommendation |
+| Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
 | Customer journey E2E | Not run | Requires coordinated `EXGARASI-dev` buyer/seller fixtures and cleanup plan |
 | DOKU sandbox | Blocked | Contract, credentials, callback configuration, and webhook verification contract are not in the repository |
 | Buyer receipt confirmation | Blocked | No buyer-authorized backend transition endpoint/function exists |
@@ -48,6 +49,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|---|
 | P1-01 | Homepage navigation and category entry points | All links resolve to the intended Customer Portal route; no Seller/Admin route leakage | Manual browser QA needed |
 | P1-01a | Public catalog/product/store page during auth-session service failure | Public content remains browseable as anonymous; protected cart/order APIs still reject unauthenticated requests | Public session fallback unit-tested; browser check needed |
+| P1-01b | Homepage live listing sections and mobile navigation | Latest approved listings and Official listings come from the active backend catalog; mobile menu reaches marketplace, categories, Official store and account actions | Responsive mobile menu verified at 320px/375px; live DB listing check needs configured backend |
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
 | P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query unit tests added; DB E2E needed |
 | P1-04 | Navigate category/subcategory while filters are active | Other filters remain applied; pagination resets to the first page | Covered by catalog-query unit tests; browser check needed |
@@ -66,7 +68,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|---|
 | P1-13 | Save, select, edit, and remove buyer addresses | Only the authenticated buyer can manage their own addresses; invalid required fields are rejected | Backend E2E needed |
 | P1-14 | Place order with manual bank transfer and QRIS | Only configured methods are offered; order uses the selected supported method and source currency | Backend E2E needed |
-| P1-15 | Select a payment method unsupported for the cart currency, or submit DOKU before adapter configuration | Checkout hides/rejects unsupported method-currency pairs; no pending payment is presented as payable | Current method list is not currency-scoped; backend contract required |
+| P1-15 | Select a payment method unsupported for the cart currency, or submit DOKU before adapter configuration | Checkout hides/rejects unsupported method-currency pairs; no pending payment is presented as payable | QRIS is hidden for USD in Customer Portal; backend currency guard and bank-transfer USD support still need confirmation |
 | P1-16 | Payment instructions are missing or partially configured | UI explains unavailable instructions; no fabricated account/QR data is shown | Manual/browser check needed |
 | P1-17 | Upload valid and invalid payment proof (wrong signature, unsupported type, oversized, empty) | Only valid bounded image data is accepted; rejection creates no persistent proof/object | Unit + storage E2E needed |
 | P1-18 | Submit a second proof while one is pending | Duplicate pending proof is rejected and previous proof remains attached | Backend E2E needed |
@@ -82,7 +84,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|---|
 | P1-24 | Partner listing has a configured `stores.support_phone` | WhatsApp link targets that listing's seller with a safe, encoded message | Helper unit tests pass; browser check needed |
 | P1-25 | Seller contact is missing, malformed, or too short | No invalid WhatsApp link; UI gives a clear unavailable-contact state | Helper unit coverage partial |
-| P1-26 | Official listing | Contact uses the Official runtime binding, never a partner seller number | Requires Official number configuration |
+| P1-26 | Official listing and store profile | Official listings link to the Official store page; contact uses the Official runtime binding, never a partner seller number | Official store route implemented; number configuration and browser check needed |
 | P1-27 | Vehicle listing detail | Vehicle attributes and direct-contact path are visible; add-to-cart action is absent | UI implemented; server guard remains required |
 
 ## P2 — localization, currency, accessibility, and resilience

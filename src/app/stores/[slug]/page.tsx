@@ -5,6 +5,7 @@ import { AccountHeader } from "@/components/account-header";
 import { LocaleText } from "@/components/locale-text";
 import { getCurrentUser } from "@/lib/current-user";
 import { getDatabase } from "@/db";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { resolvePublicImageUrl } from "@/lib/image-url";
 import { getPublicViewer } from "@/lib/public-viewer";
 import { CatalogGrid, type CatalogProduct } from "@/app/catalog/catalog-grid";
@@ -28,25 +29,33 @@ function toWhatsAppHref(phone: string | null) {
 export default async function PublicStoreProfile({ params }: Props) {
   const [{ slug }, user] = await Promise.all([params, getPublicViewer(getCurrentUser)]);
   const db = await getDatabase();
-  let store: { id: string; name: string; slug: string; description: string | null; photoUrl: string | null; supportPhone: string | null; verified: boolean } | null = null;
+  let store: { id: string; name: string; slug: string; storeType: string; description: string | null; photoUrl: string | null; supportPhone: string | null; verified: boolean } | null = null;
   let products: CatalogProduct[] = [];
   try {
     const stores = await db.sql`
-      select id, name, slug, description, logo_object_key, support_phone, approved_at
+      select id, name, slug, store_type::text as store_type, description, logo_object_key, support_phone, approved_at
       from public.stores
-      where slug=${slug} and store_type='partner' and status='active' and approved_at is not null
+      where slug=${slug} and status='active'
+        and ((store_type='official' and slug='exgarasi-official')
+          or (store_type='partner' and approved_at is not null))
       limit 1
     `;
     if (stores.length) {
       const row = stores[0];
+      const runtimeEnv = getCloudflareContext().env as unknown as Record<string, string | undefined>;
+      const storeType = String(row.store_type);
+      const officialWhatsapp = process.env.EXGARASI_OFFICIAL_WHATSAPP?.trim()
+        || runtimeEnv.EXGARASI_OFFICIAL_WHATSAPP?.trim()
+        || null;
       store = {
         id: String(row.id),
         name: String(row.name),
         slug: String(row.slug),
+        storeType,
         description: row.description ? String(row.description) : null,
         photoUrl: resolvePublicImageUrl(row.logo_object_key ? String(row.logo_object_key) : null),
-        supportPhone: row.support_phone ? String(row.support_phone) : null,
-        verified: row.approved_at !== null,
+        supportPhone: storeType === "official" ? officialWhatsapp : row.support_phone ? String(row.support_phone) : null,
+        verified: storeType === "official" || row.approved_at !== null,
       };
       const listings = await db.sql`
         select l.id, l.seller_sku, coalesce(l.title_override, p.title) as title,
@@ -99,7 +108,7 @@ export default async function PublicStoreProfile({ params }: Props) {
             {store.photoUrl ? <div role="img" aria-label={`Foto profil ${store.name}`} className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url("${store.photoUrl}")` }} /> : <Store size={42} aria-hidden="true" />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold tracking-[.22em] text-sky-600">EXGARASI / SELLER</p>
+            <p className="text-[10px] font-bold tracking-[.22em] text-sky-600">{store.storeType === "official" ? "EXGARASI / OFFICIAL STORE" : "EXGARASI / SELLER"}</p>
             <h1 className="mt-2 break-words text-3xl font-black tracking-tight sm:text-4xl">{store.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {store.verified ? <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700"><BadgeCheck size={15} fill="currentColor" className="text-blue-600"/><span className="text-blue-700"><LocaleText id="ID terverifikasi" en="ID verified" /></span></span> : null}
