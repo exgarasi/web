@@ -1,5 +1,11 @@
 # Admin Center QA Plan
 
+## Agreed Phase 1 release boundary
+
+The requester approved a narrowed Phase 1 scope. The shipped phase covers existing-data dashboard, customer status management, seller overview and existing verification, pending listing moderation, commission configuration, read-only financial monitoring, redacted audit history, and official-store contact fields. The deferred feature list is maintained in `docs/INTEGRATION-REQUEST-ADMIN-CENTER.md`; Phase 1 must not be described as completion of the original full Admin Center Definition of Done.
+
+Before merge, require: repository CI green; full unit suite green or a documented, owner-approved exception; authenticated browser acceptance on a non-production preview; and an integration audit that accepts the Phase 1 boundary and deferred work. A successful compile or GitHub mergeability status alone is not release approval.
+
 ## Test approach
 
 Use three layers: automated unit/route-policy tests on every change; isolated integration tests against a disposable Supabase development branch; and browser acceptance checks on an authenticated, non-production preview. Do not use production identities, orders, payments, or PII as test fixtures.
@@ -50,3 +56,10 @@ Run on desktop and mobile widths with Admin, Super Admin, Finance, Moderator, an
 ## Current known suite issue
 
 The full test suite has one unrelated failure in `tests/request-form-data.test.ts`: the streaming-limit test leaves asynchronous `ReadableStream` activity that rejects after the test ends. Track and fix that in the owner workstream before treating the repository-wide suite as green.
+
+## Phase 1 release status
+
+- Admin-specific tests, lint, TypeScript, Next.js build, and Cloudflare OpenNext build passed in the latest local run.
+- The full suite is not green (85/86 passed); the failure above remains assigned to its owning workstream.
+- Browser E2E and database/RLS integration tests are not run because a disposable test project, `AUTH_SECRET`, trusted preview host, and role-specific test identities are not yet available.
+- Keep the pull request Draft until these gates pass or the integration auditor records an explicit exception and accepts the deferred scope.

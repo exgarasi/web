@@ -1,6 +1,33 @@
 # Integration Request — Admin Center
 
-Base checked: `origin/main` at `4df23e1` (PR #48). The Admin Center work is isolated on `codex/admin-center`.
+Base checked: `main` at `4e4da251` (after PR #48 and four subsequent commits). The Admin Center work is isolated on `codex/admin-center`.
+
+## Phase 1 scope agreement
+
+The requester agreed to ship a narrowed Phase 1 and record the remaining capabilities as deferred. This is a scope reduction from the original Definition of Done; it does not claim that every Admin Center capability is complete.
+
+### Included in Phase 1
+
+- Marketplace dashboard using currently available seller, listing, order, customer, revenue, and commission records.
+- Customer search, role/status visibility, and activate/suspend controls with audit history.
+- Seller overview and the existing guarded seller-verification flow.
+- Pending product approval/rejection through the existing moderation path.
+- Global, category, and seller commission controls using the existing checkout priority (seller → category → global), explicit rates, audit history, and existing order snapshots.
+- Read-only transaction/financial views for payment, payout, ledger, refund, and dispute records already present in the database. This does not claim a DOKU integration.
+- Read-only audit history with sensitive metadata filtered from display.
+- Official store support email and WhatsApp contact fields only.
+
+### Explicitly deferred to Phase 2 / integration work
+
+- Category create/edit/reparent/reorder/activate/deactivate controls.
+- Seller suspension/reactivation and suspension of active listings.
+- Product/customer report queue and moderation-history backend for those actions.
+- Marketplace-wide operational settings beyond the existing official-store contact fields.
+- Finance and Moderator database role/RLS/grant alignment and safe role assignment.
+- DOKU provider integration, webhook/signature handling, reconciliation, refunds, and sandbox validation.
+- Live database/RLS integration testing and authenticated browser E2E until an approved disposable environment and role fixtures are provided.
+
+The Phase 1 PR must remain Draft until the release QA gates in `docs/ADMIN-CENTER-QA.md` pass and the integration audit confirms that the deferred list is understood. The full original Definition of Done remains outstanding for Phase 2.
 
 ## Category management writes
 
