@@ -54,7 +54,10 @@ export default async function SellerListingsPage() {
       <Link href="/seller/dashboard" className="text-xs font-semibold text-sky-700 hover:underline">← Seller Center</Link>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold tracking-[.2em] text-sky-600">SELLER / INVENTORY</p><h1 className="mt-2 text-3xl font-black">Produk & stok</h1><p className="mt-2 text-sm text-gray-500">Kelola listing, pantau moderasi, dan lihat stok tersedia.</p></div>
-        {activeStores.length ? <Link href="/seller/listings/new" className="rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white">+ Tambah listing</Link> : null}
+        {activeStores.length ? <div className="flex flex-wrap gap-2">
+          <Link href="/seller/catalog-products/new" className="rounded-xl border border-[#d0d5dd] bg-white px-5 py-3 text-xs font-bold text-[#111318]">+ Produk katalog</Link>
+          <Link href="/seller/listings/new" className="rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white">+ Listing kendaraan</Link>
+        </div> : null}
       </div>
       {rows.length===0 ? <div className="mt-8 rounded-2xl border bg-white p-10 text-center text-sm text-gray-500">Belum ada listing untuk toko Anda.</div> : <div className="mt-8 space-y-3">
         {rows.map(row=><article key={String(row.id)} className="rounded-2xl border bg-white p-5">
@@ -76,4 +79,3 @@ export default async function SellerListingsPage() {
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
-

@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AccountHeader } from "@/components/account-header";
+import { WorkspaceFooter } from "@/components/workspace-footer";
+import { getCurrentUser } from "@/lib/current-user";
+import { withAuthenticatedDb } from "@/lib/db-context";
+import { SellerCatalogProductForm, type CatalogOption, type StoreOption } from "./product-form";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export default async function NewSellerCatalogProductPage() {
+  const user = await getCurrentUser();
+  if (!user || user.status !== "active") redirect("/sign-in");
+  if (!Array.isArray(user.roles) || !user.roles.includes("seller")) redirect("/account/dashboard");
+
+  const data = await withAuthenticatedDb(async (tx) => {
+    const stores = await tx`
+      select s.id, s.name from public.stores s
+      where s.status = 'active'
+        and (s.owner_user_id = ${user.id}::uuid or exists (
+          select 1 from public.store_members sm where sm.store_id=s.id
+            and sm.user_id=${user.id}::uuid and sm.member_role in ('owner','manager','catalog')
+        )) order by s.name
+    `;
+    const categories = await tx`
+      select c.name, count(*) over (partition by lower(c.name)) as name_count
+      from public.categories c
+      left join public.categories root on root.id=c.parent_id
+      where c.is_active and (
+        (c.parent_id is null and c.slug like 'catalog-%')
+        or (c.parent_id is not null and root.parent_id is null and root.is_active and root.slug like 'catalog-%')
+      ) order by c.sort_order, c.name
+    `;
+    const brands = await tx`select name from public.brands order by name limit 500`;
+    return { stores, categories, brands };
+  });
+
+  const stores: StoreOption[] = data.stores.map((row) => ({ id: String(row.id), name: String(row.name) }));
+  const categories: CatalogOption[] = data.categories
+    .filter((row) => Number(row.name_count) === 1)
+    .map((row) => ({ value: String(row.name), label: String(row.name) }));
+  const brands = data.brands.map((row) => String(row.name));
+
+  return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
+    <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
+    <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 lg:py-12">
+      <Link href="/seller/listings" className="text-xs font-semibold text-[#667085] hover:text-sky-600">← Kembali ke produk & stok</Link>
+      <div className="mt-5"><p className="text-[10px] font-bold tracking-[.2em] text-sky-600">EXGARASI / SELLER CENTER</p><h1 className="mt-2 text-3xl font-black tracking-tight">Tambah produk katalog</h1><p className="mt-2 text-sm text-gray-500">Produk disimpan sebagai draft dan menunggu moderasi Admin sebelum ditampilkan.</p></div>
+      {stores.length && categories.length ? <SellerCatalogProductForm stores={stores} categories={categories} brands={brands} /> : <section className="mt-8 rounded-2xl border bg-white p-7"><h2 className="font-bold">Toko atau kategori belum siap</h2><p className="mt-2 text-sm text-gray-500">Pastikan toko sudah aktif dan Admin mengaktifkan kategori katalog terlebih dahulu.</p></section>}
+    </div>
+    <WorkspaceFooter workspace="Seller" />
+  </main>;
+}
