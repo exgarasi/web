@@ -63,3 +63,15 @@ The streaming-limit test in `tests/request-form-data.test.ts` now uses a determi
 - The full unit suite is green (85/85 passed) after isolating the Node/undici cancellation behavior in the test fixture.
 - Browser E2E and database/RLS integration tests are not run because a disposable test project, `AUTH_SECRET`, trusted preview host, and role-specific test identities are not yet available.
 - Keep the pull request Draft until these gates pass or the integration auditor records an explicit exception and accepts the deferred scope.
+
+## Production read-only smoke test
+
+Checked on 2026-12-05 using unauthenticated GET requests only; no customer data was printed and no write/mutation request was sent.
+
+- `GET https://admin.exgarasi.id/`: HTTP 200.
+- `GET https://admin.exgarasi.id/api/health/db`: HTTP 200; database connected and least-privilege runtime role active.
+- `GET https://admin.exgarasi.id/admin/dashboard`: HTTP 307 to sign-in without a session.
+- Anonymous GET to existing seller-verification and payment admin APIs: HTTP 403 Forbidden.
+- Anonymous GET to the Phase 1 customer, commission, and seller APIs: HTTP 404, confirming those branch routes are not deployed to Production.
+
+This confirms the current Production Worker and database are serving requests. It is a smoke/security check of the currently deployed version, not an E2E test of the Draft PR. Do not create test data or exercise mutating Admin controls against Production as part of this check.
