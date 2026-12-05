@@ -13,6 +13,7 @@ type StoreProfile = {
   status: string;
   storeType: string;
   approvedAt: string | null;
+  description: string;
   supportPhone: string;
   photoUrl: string | null;
   canManageProfile: boolean;
@@ -22,6 +23,7 @@ function StoreProfileForm({ store }: { store: StoreProfile }) {
   const router = useRouter();
   const { locale } = useLocale();
   const id = locale === "id";
+  const [description, setDescription] = useState(store.description);
   const [phone, setPhone] = useState(store.supportPhone);
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ function StoreProfileForm({ store }: { store: StoreProfile }) {
     try {
       const body = new FormData();
       body.set("storeId", store.id);
+      body.set("description", description);
       body.set("supportPhone", phone);
       if (photo) body.set("photo", photo);
       const response = await fetch("/api/seller/stores/profile", { method: "POST", body });
@@ -69,6 +72,11 @@ function StoreProfileForm({ store }: { store: StoreProfile }) {
     </div>
     {store.canManageProfile ? <form onSubmit={save} className="mt-5 space-y-4 border-t border-gray-100 pt-5">
       <label className="block text-xs font-semibold text-gray-600">
+        {id ? "Deskripsi toko" : "Store description"}
+        <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={4} placeholder={id ? "Ceritakan tentang toko dan produk Anda" : "Tell buyers about your store and products"} className="mt-2 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100" />
+        <span className="mt-1 block font-normal text-gray-400">{id ? "Maksimal 2.000 karakter. Deskripsi tampil di profil publik toko." : "Up to 2,000 characters. This appears on your public store profile."}</span>
+      </label>
+      <label className="block text-xs font-semibold text-gray-600">
         {id ? "Nomor WhatsApp toko" : "Store WhatsApp number"}
         <input type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+62 812 3456 7890" className="mt-2 h-11 w-full rounded-xl border border-gray-200 px-3 text-sm text-gray-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
         <span className="mt-1 block font-normal text-gray-400">{id ? "Nomor ini tampil di profil publik dan dapat dihubungi melalui WhatsApp." : "This number appears on your public profile and can be contacted on WhatsApp."}</span>
@@ -98,3 +106,4 @@ export function StoreProfileManager({ stores }: { stores: StoreProfile[] }) {
     <div className="grid gap-4 lg:grid-cols-2">{stores.map((store) => <StoreProfileForm key={store.id} store={store} />)}</div>
   </section>;
 }
+

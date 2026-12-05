@@ -36,7 +36,14 @@ export default async function SellerOrdersPage() {
       sh.service_name,
       sh.tracking_number,
       sh.status as shipment_status,
-      sh.shipped_at
+      sh.shipped_at,
+      coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'description', te.description,
+          'eventTime', te.event_time
+        ) order by te.event_time desc)
+        from public.tracking_events te where te.shipment_id=sh.id
+      ), '[]'::jsonb) as tracking_events
     from public.sub_orders so
     join public.orders o on o.id = so.order_id
     join public.stores s on s.id = so.store_id
@@ -70,6 +77,10 @@ export default async function SellerOrdersPage() {
     trackingNumber: row.tracking_number == null ? "" : String(row.tracking_number),
     shipmentStatus: row.shipment_status == null ? "" : String(row.shipment_status),
     shippedAt: row.shipped_at == null ? null : new Date(String(row.shipped_at)).toISOString(),
+    trackingEvents: Array.isArray(row.tracking_events) ? row.tracking_events.map((event) => {
+      const item = event as { description?: unknown; eventTime?: unknown };
+      return { description: String(item.description ?? ""), eventTime: String(item.eventTime ?? "") };
+    }) : [],
   }));
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
@@ -84,3 +95,4 @@ export default async function SellerOrdersPage() {
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
+

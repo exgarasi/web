@@ -4,6 +4,7 @@ import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { ListingDeactivate } from "./listing-deactivate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +35,8 @@ export default async function SellerListingsPage() {
       p.moderation_status, s.name as store_name,
       coalesce(i.physical_stock,0)::int as physical_stock,
       coalesce(i.reserved_stock,0)::int as reserved_stock,
-      coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as available_stock
+      coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as available_stock,
+      (s.owner_user_id=${user.id}::uuid or sm.member_role in ('owner','manager','catalog')) as can_manage_listing
     from public.listings l
     join public.products p on p.id=l.product_id
     join public.stores s on s.id=l.store_id
@@ -67,9 +69,11 @@ export default async function SellerListingsPage() {
             <div><p className="text-gray-500">Tersedia</p><p className="mt-1 font-bold">{Number(row.available_stock)}</p></div>
           </div>
           <p className="mt-3 text-xs text-gray-500">Status moderasi: {String(row.moderation_status)}</p>
+          {Boolean(row.can_manage_listing) && String(row.status) !== "archived" ? <div className="mt-4 border-t border-gray-100 pt-4"><ListingDeactivate listingId={String(row.id)} title={String(row.title)} /></div> : null}
         </article>)}
       </div>}
     </section>
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
+
