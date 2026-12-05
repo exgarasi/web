@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,11 +76,7 @@ function safeImageUrl(value: string): boolean {
 
 export async function POST(request: Request) {
   try {
-    const contentLength = Number(request.headers.get("content-length") ?? 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_FILE_BYTES + 128 * 1024)
-      return NextResponse.json({ error: "Ukuran permintaan terlalu besar. CSV maksimal 2 MB." }, { status: 413 });
-
-    const form = await request.formData();
+    const form = await readMultipartFormDataWithinLimit(request, MAX_FILE_BYTES + 128 * 1024);
     const file = form.get("file");
     const storeId = String(form.get("storeId") ?? "");
     if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".csv"))
@@ -179,7 +176,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Validasi CSV gagal.";
+    if (message === "REQUEST_BODY_TOO_LARGE") return NextResponse.json({ error: "Ukuran permintaan terlalu besar. CSV maksimal 2 MB." }, { status: 413 });
+    if (message === "INVALID_MULTIPART_REQUEST") return NextResponse.json({ error: "Formulir CSV tidak valid." }, { status: 400 });
     const status = message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : message === "STORE_NOT_ACTIVE" ? 409 : 500;
     return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message }, { status });
   }
 }
+
