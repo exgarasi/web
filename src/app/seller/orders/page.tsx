@@ -75,7 +75,7 @@ export default async function SellerOrdersPage() {
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <Link href="/seller/dashboard" className="text-sm font-semibold text-sky-700 hover:underline">← Kembali ke Seller Center</Link>
+      <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/seller/dashboard" className="text-sm font-semibold text-sky-700 hover:underline">← Kembali ke Seller Center</Link><Link href="/seller/finance" className="rounded-full border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500">Laporan penjualan</Link></div>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center</p>
       <h1 className="mt-2 text-3xl font-black">Pesanan & Pengiriman</h1>
       <p className="mt-2 text-sm text-gray-500">Proses pesanan yang sudah lunas, masukkan kurir dan nomor resi, lalu tambahkan pembaruan tracking.</p>
@@ -84,3 +84,4 @@ export default async function SellerOrdersPage() {
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
+
