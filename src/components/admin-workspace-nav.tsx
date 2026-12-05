@@ -2,24 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, LayoutDashboard, Package, Store, ClipboardList } from "lucide-react";
+import { Activity, LayoutDashboard, Package, Store, ClipboardList, Users, Tags, Percent, ScrollText, Settings2, Wallet } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { roleHasPermission } from "@/lib/admin-role-permissions";
 
 const navigation = [
-  { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
-  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
-  { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
-  { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
-];
+  { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, permission: "dashboard.read" },
+  { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package, permission: "catalog.read" },
+  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList, permission: "orders.read" },
+  { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity, permission: "payments.verify" },
+  { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/sellers", icon: Store, permission: "sellers.read" },
+  { label: "Verifikasi seller", labelEn: "Seller verification", href: "/admin/seller-verifications", icon: Store, permission: "sellers.admin" },
+  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users, permission: "users.manage" },
+  { label: "Kategori", labelEn: "Categories", href: "/admin/categories", icon: Tags, permission: "catalog.read" },
+  { label: "Komisi", labelEn: "Commissions", href: "/admin/commissions", icon: Percent, permission: "commission.manage" },
+  { label: "Keuangan", labelEn: "Finance", href: "/admin/finance", icon: Wallet, permission: "finance.read" },
+  { label: "Audit", labelEn: "Audit history", href: "/admin/audit", icon: ScrollText, permission: "audit.read" },
+  { label: "Pengaturan", labelEn: "Settings", href: "/admin/settings", icon: Settings2, permission: "settings.manage" },
+] as const;
 
-export function AdminWorkspaceNav() {
+export function AdminWorkspaceNav({ roles = [] }: { roles?: string[] }) {
   const pathname = usePathname();
   const {locale}=useLocale(); const id=locale==="id";
   return (
     <nav aria-label="Navigasi Admin" className="border-b border-gray-200 bg-white">
       <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
-        {navigation.map((item) => {
+        {navigation.filter((item) => roles.some((role) => roleHasPermission(role, item.permission))).map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
           const Icon = item.icon;
           return (

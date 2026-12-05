@@ -13,9 +13,7 @@ test("parses multipart form data within the configured request limit", async () 
   assert.equal((parsed.get("file") as File).name, "proof.png");
 });
 
-test("rejects multipart bodies that exceed the streaming limit", async () => {
-  // A native Request with an explicit multipart content type keeps this test
-  // deterministic while exercising the over-limit guard before form parsing.
+test("rejects a native over-limit multipart request before parsing", async () => {
   const request = new Request("https://example.test/upload", {
     method: "POST",
     headers: { "content-type": "multipart/form-data; boundary=test-boundary" },
@@ -28,7 +26,7 @@ test("rejects multipart bodies that exceed the streaming limit", async () => {
   );
 });
 
-test("rejects chunked multipart bodies that exceed the streaming limit without Content-Length", async () => {
+test("rejects chunked multipart bodies over the limit without Content-Length", async () => {
   const request = {
     headers: new Headers({ "content-type": "multipart/form-data; boundary=test-boundary" }),
     body: new ReadableStream<Uint8Array>({
@@ -36,6 +34,7 @@ test("rejects chunked multipart bodies that exceed the streaming limit without C
     }),
   } as Request;
 
+  assert.equal(request.headers.get("content-length"), null);
   await assert.rejects(
     readMultipartFormDataWithinLimit(request, 256),
     /REQUEST_BODY_TOO_LARGE/,
@@ -54,4 +53,3 @@ test("rejects non-multipart request bodies", async () => {
     /INVALID_MULTIPART_REQUEST/,
   );
 });
-

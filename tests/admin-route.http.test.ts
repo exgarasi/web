@@ -46,3 +46,25 @@ test("seller invitation POST guard: Admin and Super Admin pass; others fail clos
     assert.equal(reachedHandler, false);
   }
 });
+
+test("new Admin Center routes use least-privilege role gates", async () => {
+  const cases: { permission: AdminPermission; allowed: readonly Role[] }[] = [
+    { permission: "users.manage", allowed: ["admin", "super_admin"] },
+    { permission: "commission.manage", allowed: ["admin", "super_admin"] },
+    { permission: "settings.manage", allowed: ["admin", "super_admin"] },
+    { permission: "audit.read", allowed: ["admin", "super_admin"] },
+    { permission: "sellers.read", allowed: ["admin", "super_admin", "moderator"] },
+    { permission: "finance.read", allowed: ["admin", "super_admin", "finance"] },
+  ];
+
+  for (const { permission, allowed } of cases) {
+    for (const role of ["super_admin", "admin", "finance", "moderator", "buyer"] as const) {
+      const { response, reachedHandler } = await invoke(role, permission, "GET");
+      assert.equal(response.status, allowed.includes(role) ? 200 : 403, `${role} on ${permission}`);
+      assert.equal(reachedHandler, allowed.includes(role), `${role} handler on ${permission}`);
+    }
+    const { response, reachedHandler } = await invoke(null, permission, "GET");
+    assert.equal(response.status, 403, `unauthenticated on ${permission}`);
+    assert.equal(reachedHandler, false, `unauthenticated handler on ${permission}`);
+  }
+});

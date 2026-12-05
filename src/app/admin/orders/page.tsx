@@ -46,7 +46,7 @@ export default async function AdminOrdersPage() {
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={access.user.full_name || "Administrator"} email={access.user.email} roles={access.roles} active="admin" />
-    <AdminWorkspaceNav />
+    <AdminWorkspaceNav roles={access.roles} />
     <section className="mx-auto max-w-7xl px-5 py-8">
       <Link href="/admin/dashboard" className="text-xs font-semibold text-sky-700 hover:underline">← Dashboard Admin</Link>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">OPERATIONS / ORDERS</p>

@@ -15,7 +15,7 @@ export default async function AdminPaymentsPage() {
   if (!access) redirect("/admin/dashboard");
   return <div className="min-h-screen bg-[#f7f9fc] text-gray-950">
     <AccountHeader name={access.user.full_name || "Administrator"} email={access.user.email} roles={access.roles} active="admin" />
-    <AdminWorkspaceNav />
+    <AdminWorkspaceNav roles={access.roles} />
     <div className="mx-auto max-w-7xl px-5 py-8"><PaymentsReviewView /></div>
     <WorkspaceFooter workspace="Admin" />
   </div>;
