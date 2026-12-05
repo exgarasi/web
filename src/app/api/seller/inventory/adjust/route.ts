@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
 import { parseInventoryAdjustmentInput } from "@/lib/inventory-adjustment";
+import { readSellerJsonBody } from "@/lib/seller-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,12 +10,12 @@ export const dynamic = "force-dynamic";
 const ALLOWED_MEMBER_ROLES = new Set(["owner", "manager", "catalog", "fulfillment"]);
 
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(contentLength) && contentLength > 16 * 1024) {
-    return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });
+  const parsedBody = await readSellerJsonBody(request, 16 * 1024);
+  if (!parsedBody.ok) {
+    return NextResponse.json({ error: parsedBody.error === "too_large" ? "Permintaan terlalu besar." : "Data penyesuaian stok tidak valid." }, { status: parsedBody.error === "too_large" ? 413 : 400 });
   }
 
-  const body = await request.json().catch(() => null) as {
+  const body = parsedBody.value as {
     listingId?: unknown;
     quantityDelta?: unknown;
     note?: unknown;
@@ -95,3 +96,4 @@ export async function POST(request: Request) {
     }, { status });
   }
 }
+
