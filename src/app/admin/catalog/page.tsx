@@ -31,7 +31,7 @@ export default async function AdminCatalogPage() {
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-gray-950">
       <AccountHeader name={user.full_name || "Administrator"} email={user.email} roles={roles} active="admin" />
-      <AdminWorkspaceNav />
+      <AdminWorkspaceNav roles={access.roles} />
       <header className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
           <Link href="/admin/dashboard" className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-sky-600"><ArrowLeft size={16}/> <LocaleText id="Dashboard" en="Dashboard" /></Link>
