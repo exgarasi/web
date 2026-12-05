@@ -14,6 +14,8 @@ test("parses multipart form data within the configured request limit", async () 
 });
 
 test("rejects multipart bodies that exceed the streaming limit", async () => {
+  // Use a controlled stream so byte-limit cancellation is observable without
+  // depending on an encoder's behavior after the request is aborted.
   let cancelled = false;
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {

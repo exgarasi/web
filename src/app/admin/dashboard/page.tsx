@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   Boxes,
+  CircleDollarSign,
   ClipboardList,
   LayoutDashboard,
   Package,
@@ -27,9 +28,9 @@ const navigation = [
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
   { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
   { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
-  { label: "Pesanan", labelEn: "Orders", icon: ClipboardList, soon: true },
+  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
-  { label: "Pelanggan", labelEn: "Customers", icon: Users, soon: true },
+  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users },
   { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
 ];
 
@@ -78,24 +79,34 @@ export default async function AdminDashboard() {
   const canInviteSellers = roles.some((role) => roleHasPermission(role, "sellers.invite"));
   const canAdminSellers = roles.some((role) => roleHasPermission(role, "sellers.admin"));
   const canVerifyPayments = roles.some((role) => roleHasPermission(role, "payments.verify"));
+  const canReadPlatform = roles.some((role) => role === "admin" || role === "super_admin");
+  const canManageCustomers = roles.some((role) => roleHasPermission(role, "users.manage"));
 
   const metrics = await withAuthenticatedDb(async (tx) => {
-    const [sellers, listings, orders] = await Promise.all([
+    const [sellers, listings, orders, customers, revenue, commission] = await Promise.all([
       canReadSellers ? tx`select count(*)::int as count from public.stores where store_type = 'partner'` : Promise.resolve([]),
       canReadCatalog ? tx`select count(*)::int as count from public.listings` : Promise.resolve([]),
       canReadOrders ? tx`select count(*)::int as count from public.orders` : Promise.resolve([]),
+      canManageCustomers && canReadPlatform ? tx`select count(*)::int as count from public.users u where exists(select 1 from public.user_roles ur where ur.user_id=u.id and ur.role='buyer')` : Promise.resolve([]),
+      canReadPlatform ? tx`select coalesce(sum(total_amount),0)::text as amount from public.orders where currency='IDR' and status in ('paid','processing','partially_shipped','shipped','completed') and placed_at >= date_trunc('month',now())` : Promise.resolve([]),
+      canReadPlatform ? tx`select coalesce(sum(commission_amount),0)::text as amount from public.sub_orders so join public.orders o on o.id=so.order_id where o.currency='IDR' and o.status in ('paid','processing','partially_shipped','shipped','completed') and o.placed_at >= date_trunc('month',now())` : Promise.resolve([]),
     ]);
     return {
       sellers: Number(sellers[0]?.count ?? 0),
       listings: Number(listings[0]?.count ?? 0),
       orders: Number(orders[0]?.count ?? 0),
+      customers: Number(customers[0]?.count ?? 0),
+      revenue: Number(revenue[0]?.amount ?? 0),
+      commission: Number(commission[0]?.amount ?? 0),
     };
   });
   const visibleNavigation = navigation.filter((item) =>
     item.active
     || (item.href === "/admin/catalog" && canReadCatalog)
     || (item.href === "/admin/seller-verifications" && canAdminSellers)
-    || (item.href === "/admin/payments" && canVerifyPayments),
+    || (item.href === "/admin/payments" && canVerifyPayments)
+    || (item.href === "/admin/orders" && canReadOrders && canReadPlatform)
+    || (item.href === "/admin/customers" && canManageCustomers),
   );
 
   return (
@@ -170,6 +181,9 @@ export default async function AdminDashboard() {
             {canReadSellers && <MetricCard label="Mitra penjual" labelEn="Seller partners" value={metrics.sellers} helper="Jumlah toko partner terdaftar" helperEn="Registered partner stores" icon={Store} />}
             {canReadCatalog && <MetricCard label="Daftar produk" labelEn="Product listings" value={metrics.listings} helper="Listing produk yang tercatat" helperEn="Listings recorded in the system" icon={Package} />}
             {canReadOrders && <MetricCard label="Total pesanan" labelEn="Total orders" value={metrics.orders} helper="Pesanan yang tercatat di sistem" helperEn="Orders recorded in the system" icon={ShoppingBag} />}
+            {canManageCustomers && canReadPlatform && <MetricCard label="Pelanggan" labelEn="Customers" value={metrics.customers} helper="Akun dengan role buyer" helperEn="Accounts with buyer role" icon={Users} />}
+            {canReadPlatform && <MetricCard label="Pendapatan bulan ini (IDR)" labelEn="Revenue this month (IDR)" value={metrics.revenue} helper="Pesanan dibayar atau dipenuhi" helperEn="Paid or fulfilled orders" icon={CircleDollarSign} />}
+            {canReadPlatform && <MetricCard label="Komisi bulan ini (IDR)" labelEn="Commission this month (IDR)" value={metrics.commission} helper="Snapshot komisi di sub-pesanan" helperEn="Commission snapshots on sub-orders" icon={CircleDollarSign} />}
           </div>
 
           <div className="mt-7 grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
