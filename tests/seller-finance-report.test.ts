@@ -22,6 +22,7 @@ test("completed sales totals use per-sub-order product subtotal only", () => {
   assert.match(page, /so\.subtotal_amount::text/);
   assert.match(page, /String\(row\.status\) === "completed"/);
   assert.match(page, /current\.completedAmount \+= Number\(row\.subtotal_amount\)/);
+  assert.match(page, /dihitung dari maksimal 100 sub-order terbaru/);
   assert.match(page, /bukan saldo yang dapat dicairkan/);
   assert.doesNotMatch(page, /ledger_entries|payouts/);
 });

@@ -62,11 +62,11 @@ export default async function SellerFinancePage() {
       <Link href="/seller/orders" className="text-xs font-semibold text-sky-700 hover:underline">← Kembali ke pesanan</Link>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center / Keuangan</p>
       <h1 className="mt-2 text-3xl font-black">Laporan penjualan</h1>
-      <p className="mt-2 text-sm text-gray-500">Ringkasan nilai produk pada sub-order toko. Setiap sub-order ditampilkan dan dihitung terpisah.</p>
+      <p className="mt-2 text-sm text-gray-500">Ringkasan dihitung dari maksimal 100 sub-order terbaru. Setiap sub-order toko ditampilkan dan dihitung terpisah.</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {[...totals.entries()].map(([code, total]) => <article key={code} className="rounded-2xl border border-gray-200 bg-white p-6">
-          <p className="text-xs text-gray-500">Nilai produk pada pesanan selesai · {code}</p>
+          <p className="text-xs text-gray-500">Nilai produk pada pesanan selesai dalam 100 sub-order terbaru · {code}</p>
           <p className="mt-2 text-2xl font-black">{currency(total.completedAmount, code)}</p>
           <p className="mt-2 text-xs text-gray-500">{total.completedCount} sub-order dikonfirmasi selesai dari {total.orderCount} sub-order tercatat.</p>
         </article>)}
