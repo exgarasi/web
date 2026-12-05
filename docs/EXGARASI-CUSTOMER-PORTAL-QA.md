@@ -12,7 +12,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | 94 tests, including public-session fallback, checkout payment-currency rules, repeated query parameters, and catalog pagination links |
+| Unit tests | Pass | Full integrated suite 100/100; Customer Portal adds public-session fallback, checkout payment-currency rules, repeated query parameters, and catalog pagination coverage |
 | Next.js build | Pass | Existing portal build |
 | Cloudflare OpenNext build | Pass | Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
