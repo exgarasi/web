@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
+import { readSellerJsonBody } from "@/lib/seller-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,9 @@ const vehicleTypes = {
 } as const;
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  const parsedBody = await readSellerJsonBody(request, 32 * 1024);
+  if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error === "too_large" ? "Permintaan terlalu besar." : "Data listing tidak valid." }, { status: parsedBody.error === "too_large" ? 413 : 400 });
+  const body = parsedBody.value && typeof parsedBody.value === "object" ? parsedBody.value as Record<string, unknown> : null;
   if (!body) return NextResponse.json({ error: "Data listing tidak valid." }, { status: 400 });
 
   const storeId = typeof body.storeId === "string" ? body.storeId.trim() : "";
@@ -94,3 +97,4 @@ export async function POST(request: Request) {
     }) }, { status });
   }
 }
+
