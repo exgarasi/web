@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { AccountHeader } from "@/components/account-header";
 import { resolvePublicImageUrl } from "@/lib/image-url";
 import { buildCatalogHref, catalogPageSize, parseCatalogQuery, type CatalogSearchParams } from "@/lib/catalog-query";
+import { getPublicViewer } from "@/lib/public-viewer";
 import { CategoryBrowser } from "./category-browser";
 
 export const runtime = "nodejs";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 type SearchParams = Promise<CatalogSearchParams>;
 
 export default async function CatalogPage({ searchParams }: { searchParams: SearchParams }) {
-  const [params, user] = await Promise.all([searchParams, getCurrentUser()]);
+  const [params, user] = await Promise.all([searchParams, getPublicViewer(getCurrentUser)]);
   const filters = parseCatalogQuery(params);
   const { q: search, category, type: productType, condition, availability, currency, sort, page } = filters;
   let products: CatalogProduct[] = [];

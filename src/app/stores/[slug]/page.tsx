@@ -6,6 +6,7 @@ import { LocaleText } from "@/components/locale-text";
 import { getCurrentUser } from "@/lib/current-user";
 import { getDatabase } from "@/db";
 import { resolvePublicImageUrl } from "@/lib/image-url";
+import { getPublicViewer } from "@/lib/public-viewer";
 import { CatalogGrid, type CatalogProduct } from "@/app/catalog/catalog-grid";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ function toWhatsAppHref(phone: string | null) {
 }
 
 export default async function PublicStoreProfile({ params }: Props) {
-  const [{ slug }, user] = await Promise.all([params, getCurrentUser()]);
+  const [{ slug }, user] = await Promise.all([params, getPublicViewer(getCurrentUser)]);
   const db = await getDatabase();
   let store: { id: string; name: string; slug: string; description: string | null; photoUrl: string | null; supportPhone: string | null; verified: boolean } | null = null;
   let products: CatalogProduct[] = [];

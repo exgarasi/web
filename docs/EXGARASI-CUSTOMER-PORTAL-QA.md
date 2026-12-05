@@ -12,7 +12,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | 88 tests, including repeated query parameter handling and catalog pagination-link cases |
+| Unit tests | Pass | 91 tests, including public-session fallback, repeated query parameters, and catalog pagination links |
 | Next.js build | Pass | Existing portal build |
 | Cloudflare OpenNext build | Pass | Windows emits a WSL recommendation |
 | Customer journey E2E | Not run | Requires coordinated `EXGARASI-dev` buyer/seller fixtures and cleanup plan |
@@ -47,6 +47,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 | ID | Scenario | Expected result | Status |
 |---|---|---|---|
 | P1-01 | Homepage navigation and category entry points | All links resolve to the intended Customer Portal route; no Seller/Admin route leakage | Manual browser QA needed |
+| P1-01a | Public catalog/product/store page during auth-session service failure | Public content remains browseable as anonymous; protected cart/order APIs still reject unauthenticated requests | Public session fallback unit-tested; browser check needed |
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
 | P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query unit tests added; DB E2E needed |
 | P1-04 | Navigate category/subcategory while filters are active | Other filters remain applied; pagination resets to the first page | Covered by catalog-query unit tests; browser check needed |
@@ -65,7 +66,7 @@ Shared cart/checkout guards, DOKU processing, and buyer receipt confirmation req
 |---|---|---|---|
 | P1-13 | Save, select, edit, and remove buyer addresses | Only the authenticated buyer can manage their own addresses; invalid required fields are rejected | Backend E2E needed |
 | P1-14 | Place order with manual bank transfer and QRIS | Only configured methods are offered; order uses the selected supported method and source currency | Backend E2E needed |
-| P1-15 | Submit unsupported payment method such as DOKU before adapter is configured | Request is rejected safely; no pending payment is presented as payable | Current endpoint accepts only manual methods |
+| P1-15 | Select a payment method unsupported for the cart currency, or submit DOKU before adapter configuration | Checkout hides/rejects unsupported method-currency pairs; no pending payment is presented as payable | Current method list is not currency-scoped; backend contract required |
 | P1-16 | Payment instructions are missing or partially configured | UI explains unavailable instructions; no fabricated account/QR data is shown | Manual/browser check needed |
 | P1-17 | Upload valid and invalid payment proof (wrong signature, unsupported type, oversized, empty) | Only valid bounded image data is accepted; rejection creates no persistent proof/object | Unit + storage E2E needed |
 | P1-18 | Submit a second proof while one is pending | Duplicate pending proof is rejected and previous proof remains attached | Backend E2E needed |

@@ -25,6 +25,8 @@ The checked-in backend supports manual bank transfer and manual QRIS. `src/lib/p
 
 Please provide the approved DOKU contract and sandbox configuration, including payment creation/redirect fields, signature verification, webhook event/state mapping, idempotency/reference rules, IDR/USD support, expiry, refund/reconciliation behavior, and the owner-approved callback URLs. Do not enable real payment traffic until the adapter and callbacks are reviewed against that contract.
 
+The existing manual instructions are not currency-scoped, while checkout offers bank transfer and QRIS for both IDR and USD carts. Please define the supported payment-method × currency matrix (including whether QRIS is IDR-only), expose the approved capabilities to checkout, and reject unsupported combinations in the trusted backend before order/payment creation.
+
 ### 3. Buyer confirms receipt
 
 The existing schema has `completed` order states, but the current buyer API has no receipt-confirmation route or buyer-authorized transactional function. Direct table updates from the Customer Portal would bypass shared authorization and audit invariants.

@@ -5,6 +5,7 @@ import { ProductDetail } from "../product-detail";
 import { getCurrentUser } from "@/lib/current-user";
 import { AccountHeader } from "@/components/account-header";
 import { resolvePublicImageUrl } from "@/lib/image-url";
+import { getPublicViewer } from "@/lib/public-viewer";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const runtime = "nodejs";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
 export default async function ProductPage({ params }: Props) {
-  const [{ id }, user] = await Promise.all([params, getCurrentUser()]);
+  const [{ id }, user] = await Promise.all([params, getPublicViewer(getCurrentUser)]);
   const db = await getDatabase();
   let product: {
     id: string; sku: string; title: string; description: string | null;
