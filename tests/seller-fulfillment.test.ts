@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   isAllowedSellerFulfillmentTransition,
   parseSellerFulfillmentInput,
 } from "../src/lib/seller-fulfillment";
 
 const id = "b4c6a1d2-3e4f-4a5b-8c6d-7e8f90123456";
+const orderPage = readFileSync(new URL("../src/app/seller/orders/page.tsx", import.meta.url), "utf8");
+const fulfillmentUi = readFileSync(new URL("../src/app/seller/orders/seller-fulfillment.tsx", import.meta.url), "utf8");
 
 test("accepts valid processing and ready-to-ship requests", () => {
   assert.equal(parseSellerFulfillmentInput({ subOrderId: id, nextStatus: "processing" }).ok, true);
@@ -44,3 +47,11 @@ test("enforces the one-way seller fulfillment state machine", () => {
   assert.equal(isAllowedSellerFulfillmentTransition("shipped", "shipped"), false);
   assert.equal(isAllowedSellerFulfillmentTransition("cancelled", "processing"), false);
 });
+
+test("seller order workspace reads and displays persisted tracking events", () => {
+  assert.match(orderPage, /from public\.tracking_events te where te\.shipment_id=sh\.id/);
+  assert.match(orderPage, /trackingEvents: Array\.isArray\(row\.tracking_events\)/);
+  assert.match(fulfillmentUi, /order\.trackingEvents\.map/);
+  assert.match(fulfillmentUi, /event\.description/);
+});
+

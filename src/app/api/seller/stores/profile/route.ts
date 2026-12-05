@@ -4,6 +4,7 @@ import { deleteListingImage, uploadListingImage } from "@/lib/listing-image-stor
 import { inspectImageHeader } from "@/lib/image-header";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
 import { publicErrorMessage } from "@/lib/public-error";
+import { parseSellerStoreDescription } from "@/lib/seller-store-profile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function validWhatsAppNumber(value: string) {
 
 async function findManageableStore(storeId: string) {
   const stores = await withAuthenticatedDb((tx) => tx`
-    select s.id, s.logo_object_key
+    select s.id, s.logo_object_key, s.description
     from public.stores s
     where s.id=${storeId}::uuid
       and (
@@ -45,11 +46,16 @@ export async function POST(request: Request) {
   }
 
   const storeId = String(form.get("storeId") ?? "").trim();
+  const descriptionSubmitted = form.has("description");
+  const parsedDescription = descriptionSubmitted ? parseSellerStoreDescription(form.get("description")) : null;
   const phone = String(form.get("supportPhone") ?? "").trim();
   const photoValue = form.get("photo");
   const photo = photoValue instanceof File && photoValue.size > 0 ? photoValue : null;
 
   if (!UUID.test(storeId)) return NextResponse.json({ error: "Toko tidak valid." }, { status: 400 });
+  if (parsedDescription && !parsedDescription.ok) {
+    return NextResponse.json({ error: "Deskripsi toko maksimal 2.000 karakter." }, { status: 400 });
+  }
   if (phone && !validWhatsAppNumber(phone)) {
     return NextResponse.json({ error: "Masukkan nomor WhatsApp dengan 8–15 digit." }, { status: 400 });
   }
@@ -60,6 +66,7 @@ export async function POST(request: Request) {
   try {
     const currentStore = await findManageableStore(storeId);
     if (!currentStore) throw new Error("STORE_PROFILE_FORBIDDEN");
+    const nextDescription = parsedDescription?.ok ? parsedDescription.value : currentStore.description;
 
     if (photo) {
       const bytes = new Uint8Array(await photo.arrayBuffer());
@@ -73,7 +80,7 @@ export async function POST(request: Request) {
       const rows = uploadedKey
         ? await tx`
             update public.stores s
-            set support_phone=${phone || null}, logo_object_key=${uploadedKey}
+            set description=${nextDescription}, support_phone=${phone || null}, logo_object_key=${uploadedKey}
             where s.id=${storeId}::uuid
               and (
                 s.owner_user_id=public.app_current_user_id()
@@ -87,7 +94,7 @@ export async function POST(request: Request) {
           `
         : await tx`
             update public.stores s
-            set support_phone=${phone || null}
+            set description=${nextDescription}, support_phone=${phone || null}
             where s.id=${storeId}::uuid
               and (
                 s.owner_user_id=public.app_current_user_id()
@@ -126,3 +133,4 @@ export async function POST(request: Request) {
     }, { status });
   }
 }
+

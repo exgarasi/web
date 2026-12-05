@@ -25,6 +25,7 @@ export default async function SellerDashboard() {
 
   const stores = await withAuthenticatedDb((tx) => tx`
     select s.id,s.name,s.slug,s.status,s.store_type::text as store_type,s.approved_at,
+      s.description,
       s.logo_object_key,s.support_phone,
       (s.owner_user_id=${user.id}::uuid or exists(
         select 1 from public.store_members sm where sm.store_id=s.id
@@ -45,6 +46,7 @@ export default async function SellerDashboard() {
     {stores.length>0&&<StoreProfileManager stores={stores.map((store)=>({
       id:String(store.id), name:String(store.name), slug:String(store.slug), status:String(store.status),
       storeType:String(store.store_type), approvedAt:store.approved_at ? String(store.approved_at) : null,
+      description:store.description ? String(store.description) : "",
       supportPhone:store.support_phone ? String(store.support_phone) : "",
       photoUrl:resolvePublicImageUrl(store.logo_object_key ? String(store.logo_object_key) : null),
       canManageProfile:Boolean(store.can_manage_profile),
@@ -52,4 +54,5 @@ export default async function SellerDashboard() {
     {stores.length>0&&<SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
   </div><WorkspaceFooter workspace="Seller" /></main>;
 }
+
 

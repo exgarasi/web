@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
+import { readSellerJsonBody } from "@/lib/seller-json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,12 +9,15 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
-  const declaredLength = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declaredLength) && declaredLength > 16 * 1024) {
-    return NextResponse.json({ error: "Permintaan terlalu besar." }, { status: 413 });
+  const parsedBody = await readSellerJsonBody(request, 16 * 1024);
+  if (!parsedBody.ok) {
+    return NextResponse.json(
+      { error: parsedBody.error === "too_large" ? "Permintaan terlalu besar." : "Format permintaan tidak valid." },
+      { status: parsedBody.error === "too_large" ? 413 : 400 },
+    );
   }
 
-  const body = await request.json().catch(() => null) as {
+  const body = parsedBody.value as {
     subOrderId?: unknown;
     description?: unknown;
   } | null;
@@ -54,3 +58,4 @@ export async function POST(request: Request) {
     }, { status });
   }
 }
+
