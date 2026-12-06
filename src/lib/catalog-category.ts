@@ -17,11 +17,20 @@ export function addLegacyDiecastRoot(
   categories: CatalogBrowserCategory[],
   listingCounts: Record<string, number>,
 ): { categories: CatalogBrowserCategory[]; listingCounts: Record<string, number> } {
-  if (categories.some(category => category.slug === "catalog-diecast")) return { categories, listingCounts };
-
   const hobbyRootIndex = categories.findIndex(category => category.slug === "hobi-collectible");
   const diecastChild = categories[hobbyRootIndex]?.children.find(child => child.slug === "diecast");
   if (hobbyRootIndex < 0 || !diecastChild) return { categories, listingCounts };
+
+  const existingLegacyRoot = categories.find(category => category.slug === "catalog-diecast");
+  if (existingLegacyRoot) {
+    return {
+      categories,
+      listingCounts: {
+        ...listingCounts,
+        [existingLegacyRoot.id]: listingCounts[diecastChild.id] ?? 0,
+      },
+    };
+  }
 
   const legacyRootId = "legacy-root:catalog-diecast";
   const legacyRoot: CatalogBrowserCategory = {
@@ -39,3 +48,4 @@ export function addLegacyDiecastRoot(
     listingCounts: { ...listingCounts, [legacyRootId]: listingCounts[diecastChild.id] ?? 0 },
   };
 }
+
