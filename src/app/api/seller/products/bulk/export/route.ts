@@ -32,7 +32,7 @@ export async function GET(request: Request) {
         throw new Error("FORBIDDEN");
 
       return tx`
-        select l.id as listing_id, l.seller_sku as sku,
+        select p.category_id, l.seller_sku as sku,
           coalesce(l.title_override, p.title) as title,
           coalesce(l.description_override, p.description, '') as description,
           coalesce(c.name, '') as category, coalesce(b.name, '') as brand,
@@ -46,23 +46,29 @@ export async function GET(request: Request) {
         from public.listings l
         join public.products p on p.id=l.product_id
         left join public.categories c on c.id=p.category_id
+        left join public.categories root on root.id=c.parent_id
         left join public.brands b on b.id=p.brand_id
         left join public.inventories i on i.listing_id=l.id
         left join public.listing_images li on li.listing_id=l.id
-        where l.store_id=${storeId}::uuid
+        where l.store_id=${storeId}::uuid and l.status <> 'archived'
+          and c.is_active = true and c.vertical = 'automotive' and (
+            (c.parent_id is null and c.slug like 'catalog-%')
+            or (c.parent_id is not null and root.parent_id is null and root.is_active = true and root.vertical = 'automotive' and root.slug like 'catalog-%')
+          )
         group by l.id,p.id,c.id,b.id,i.listing_id,i.available_stock,i.physical_stock
         order by l.created_at desc
+        limit 100
       `;
     });
 
     const base = (process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id").replace(/\/$/, "");
-    const headers = ["listing_id","title","description","details","category","sku","brand","series","model","year","condition","price","currency","stock","image_1","image_2","image_3","image_4","image_5"];
+    const headers = ["title","description","details","category_id","category","sku","brand","series","model","year","condition","price","currency","stock","image_1","image_2","image_3","image_4","image_5"];
     const lines = [headers.join(",")];
     for (const row of rows) {
       const keys = Array.isArray(row.image_keys) ? row.image_keys as string[] : [];
       const images = Array.from({ length: 5 }, (_, index) => keys[index] ? `${base}/${keys[index].split("/").map(encodeURIComponent).join("/")}` : "");
       const values = [
-        row.listing_id,row.title,row.description,row.details,row.category,row.sku,row.brand,
+        row.title,row.description,row.details,row.category_id,row.category,row.sku,row.brand,
         row.series,row.model,row.year,row.condition,row.price,row.currency,row.stock,...images,
       ];
       lines.push(values.map(csvCell).join(","));

@@ -13,8 +13,8 @@ type PreviewResult = {
   rows: PreviewRow[];
   note: string;
 };
-type ImportResult = { total: number; created: number; updated: number; message: string };
-export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: string; status: string }> }) {
+type ImportResult = { total: number; created: number; message: string };
+export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: string; name: string; status: string }>; categories: Array<{ id: string; name: string }> }) {
   const router = useRouter();
   const activeStores = stores.filter((store) => store.status === "active");
   const [storeId, setStoreId] = useState(activeStores[0]?.id ?? "");
@@ -24,6 +24,17 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
+
+  function downloadCategories() {
+    const cell = (value: string) => /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    const csv = ["category_id,category", ...categories.map((category) => [category.id, category.name].map(cell).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "exgarasi-active-categories.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function validate() {
     if (!file || !storeId) return;
@@ -43,10 +54,8 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
 
   async function importCsv() {
     if (!file || !storeId || !preview || preview.summary.total === 0 || preview.summary.invalid > 0 || importResult) return;
-    const updates = preview.rows.filter((row) => row.data.listing_id).length;
-    const creates = preview.summary.total - updates;
     const confirmed = window.confirm(
-      `Impor ${creates} produk baru dan perbarui ${updates} listing? Produk baru dibuat sebagai Draft. Listing yang diperbarui masuk moderasi ulang. Jika satu baris gagal, seluruh impor dibatalkan.`,
+      `Impor ${preview.summary.total} produk baru? Produk dibuat sebagai Draft dan menunggu moderasi Admin. Jika satu baris gagal, seluruh impor dibatalkan.`,
     );
     if (!confirmed) return;
 
@@ -73,9 +82,9 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
       <div>
         <p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600">Katalog produk</p>
         <h2 className="mt-2 text-xl font-bold">CSV Produk — Impor & Ekspor</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Validasi file sebelum impor produk massal, atau ekspor katalog toko untuk diperbarui.</p>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Validasi dan tambah produk baru secara massal. Ekspor katalog tersedia sebagai referensi.</p>
       </div>
-      <div className="flex flex-wrap gap-2"><a href="/templates/exgarasi-products-template.csv" download className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Unduh template CSV</a>{activeStores.length > 0 && <a href={`/api/seller/products/bulk/export?storeId=${storeId}`} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Ekspor produk toko</a>}</div>
+      <div className="flex flex-wrap gap-2"><a href="/templates/exgarasi-products-template.csv" download className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Unduh template CSV</a><button type="button" onClick={downloadCategories} disabled={categories.length===0} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50 disabled:opacity-50">Unduh ID kategori aktif</button>{activeStores.length > 0 && <a href={`/api/seller/products/bulk/export?storeId=${storeId}`} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Ekspor produk toko</a>}</div>
     </div>
     {activeStores.length === 0 ? <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Impor produk akan tersedia setelah toko disetujui dan berstatus aktif.</p> : <>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -90,7 +99,7 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" onClick={validate} disabled={!file || !storeId || busy} className="rounded-xl bg-[#111318] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Memeriksa CSV…" : "Validasi & Preview"}</button>
-        <span className="text-xs text-gray-500">Maksimal 2 MB · 100 produk per file</span>
+        <span className="text-xs text-gray-500">Maksimal 2 MB · 100 produk per file · category_id harus cocok dengan daftar kategori aktif</span>
       </div>
     </>}
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -111,11 +120,10 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Tinjau setiap baris terlebih dahulu. Tombol impor aktif hanya jika semua baris lolos validasi.</p>
+      <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">CSV hanya membuat produk baru. Untuk edit listing, gunakan halaman produk agar stok terpesan dan aturan moderasi tetap terlindungi. Tombol impor aktif hanya jika semua baris lolos validasi.</p>
       {preview.summary.total > 0 && preview.summary.invalid === 0 && !importResult && <button type="button" onClick={importCsv} disabled={importing || busy} className="mt-4 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{importing ? "Mengimpor produk…" : `Impor ${preview.summary.total} produk`}</button>}
     </>}
-    {importResult && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Berhasil mengimpor {importResult.total} baris: {importResult.created} produk baru dan {importResult.updated} listing diperbarui. {importResult.message}</p>}
-    {preview && <p className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Impor atomik: bila satu baris gagal, semua perubahan CSV dibatalkan. Produk baru menjadi Draft; listing yang diperbarui masuk moderasi ulang. Foto hanya dapat dipetakan dari Media EXGARASI untuk toko ini; foto eksternal unggah setelah produk dibuat.</p>}
+    {importResult && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Berhasil mengimpor {importResult.total} produk baru sebagai Draft. {importResult.message}</p>}
+    {preview && <p className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Impor atomik: bila satu baris gagal, semua produk pada CSV dibatalkan. Produk baru menunggu moderasi Admin. Foto hanya dapat dipetakan dari Media EXGARASI untuk toko ini; foto eksternal diunggah setelah produk dibuat.</p>}
   </section>;
 }
-

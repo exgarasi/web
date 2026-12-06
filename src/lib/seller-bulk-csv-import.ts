@@ -2,19 +2,19 @@ import { parseSellerCatalogProduct, type SellerCatalogProductInput } from "./sel
 
 export const SELLER_BULK_CSV_MAX_ROWS = 100;
 export const SELLER_BULK_CSV_MAX_BYTES = 2 * 1024 * 1024;
-export const SELLER_BULK_CSV_REQUIRED_COLUMNS = ["title", "category", "sku", "condition", "price", "currency", "stock"] as const;
+export const SELLER_BULK_CSV_REQUIRED_COLUMNS = ["title", "category_id", "sku", "condition", "price", "currency", "stock"] as const;
 export const SELLER_BULK_CSV_IMAGE_COLUMNS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
 const ALLOWED_COLUMNS = new Set([
-  "listing_id", "title", "description", "details", "category", "sku", "brand", "series",
+  "title", "description", "details", "category_id", "category", "sku", "brand", "series",
   "model", "year", "condition", "price", "currency", "stock", ...SELLER_BULK_CSV_IMAGE_COLUMNS,
 ]);
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const IMAGE_KEY = /^seller-media\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpg|jpeg|png|webp)$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type SellerBulkCsvIssue = { rowNumber?: number; field?: string; message: string };
 export type SellerBulkCsvProduct = {
   rowNumber: number;
-  listingId: string | null;
+  categoryId: string;
   product: SellerCatalogProductInput;
   imageKeys: string[];
 };
@@ -105,7 +105,6 @@ export function parseSellerBulkCsv(
   const issues: SellerBulkCsvIssue[] = [];
   const products: SellerBulkCsvProduct[] = [];
   const seenSkus = new Set<string>();
-  const seenListingIds = new Set<string>();
   for (const [index, values] of parsed.slice(1).entries()) {
     const rowNumber = index + 2;
     const data: Record<string, string> = {};
@@ -114,21 +113,19 @@ export function parseSellerBulkCsv(
       issues.push({ rowNumber, field: "_row", message: `Jumlah kolom tidak sesuai header (ditemukan ${values.length}, seharusnya ${headers.length}).` });
       continue;
     }
-    const listingId = data.listing_id || null;
-    if (listingId && !UUID.test(listingId)) issues.push({ rowNumber, field: "listing_id", message: "ID listing tidak valid." });
-    if (listingId && seenListingIds.has(listingId.toLowerCase())) issues.push({ rowNumber, field: "listing_id", message: "Listing yang sama muncul lebih dari sekali di file." });
-    if (listingId) seenListingIds.add(listingId.toLowerCase());
-
     const skuKey = data.sku?.toLowerCase() ?? "";
     if (skuKey && seenSkus.has(skuKey)) issues.push({ rowNumber, field: "sku", message: "SKU duplikat di dalam file CSV." });
     if (skuKey) seenSkus.add(skuKey);
+
+    const categoryId = data.category_id ?? "";
+    if (categoryId && !UUID.test(categoryId)) issues.push({ rowNumber, field: "category_id", message: "Gunakan ID kategori UUID dari daftar kategori aktif Seller." });
 
     const product = parseSellerCatalogProduct({
       storeId,
       title: data.title ?? "",
       description: data.description ?? "",
       details: data.details ?? "",
-      category: data.category ?? "",
+      category: categoryId,
       sku: data.sku ?? "",
       brand: data.brand ?? "",
       series: data.series ?? "",
@@ -150,9 +147,8 @@ export function parseSellerBulkCsv(
       else imageKeys.push(key);
     }
     if (imageKeys.length > 5) issues.push({ rowNumber, field: "image_1..image_5", message: "Maksimal lima foto per produk." });
-    if (product && (!listingId || UUID.test(listingId))) products.push({ rowNumber, listingId, product, imageKeys });
+    if (product && UUID.test(categoryId)) products.push({ rowNumber, categoryId, product, imageKeys });
   }
   if (issues.length) return { ok: false, issues };
   return { ok: true, products };
 }
-

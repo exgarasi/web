@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = SELLER_BULK_CSV_MAX_ROWS;
-const REQUIRED = ["title", "category", "sku", "condition", "price", "currency", "stock"] as const;
+const REQUIRED = ["title", "category_id", "sku", "condition", "price", "currency", "stock"] as const;
 const IMAGE_COLUMNS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
 const ALLOWED_COLUMNS = new Set([
-  "listing_id", "title", "description", "details", "category", "sku", "brand", "series",
+  "title", "description", "details", "category_id", "category", "sku", "brand", "series",
   "model", "year", "condition", "price", "currency", "stock", ...IMAGE_COLUMNS,
 ]);
 
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
         title: data.title ?? "",
         description: data.description ?? "",
         details: data.details ?? "",
-        category: data.category ?? "",
+        category: data.category_id ?? "",
         sku: data.sku ?? "",
         brand: data.brand ?? "",
         series: data.series ?? "",
@@ -133,22 +133,13 @@ export async function POST(request: Request) {
     });
 
     const skuRows = new Map<string, number[]>();
-    const listingIdRows = new Map<string, number[]>();
     for (const row of rows) {
       const sku = row.data.sku?.toLowerCase();
       if (sku) skuRows.set(sku, [...(skuRows.get(sku) ?? []), row.rowNumber]);
-      const listingId = row.data.listing_id?.toLowerCase();
-      if (listingId) listingIdRows.set(listingId, [...(listingIdRows.get(listingId) ?? []), row.rowNumber]);
     }
     for (const [sku, numbers] of skuRows) if (numbers.length > 1)
       for (const row of rows.filter((r) => r.data.sku?.toLowerCase() === sku))
         row.issues.push({ field: "sku", message: "SKU duplikat di dalam file CSV." });
-    for (const [, numbers] of listingIdRows) if (numbers.length > 1)
-      for (const row of rows.filter((r) => r.data.listing_id && numbers.includes(r.rowNumber)))
-        row.issues.push({ field: "listing_id", message: "Listing yang sama muncul lebih dari sekali di file." });
-    for (const row of rows) if (row.data.listing_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.data.listing_id))
-      row.issues.push({ field: "listing_id", message: "ID listing tidak valid." });
-
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
       const memberships = await tx`
         select s.id, s.status, sm.member_role
@@ -165,18 +156,23 @@ export async function POST(request: Request) {
         throw new Error("FORBIDDEN");
 
       const categories = await tx`
-        select c.name from public.categories c
+        select c.id, c.name, c.vertical, root.vertical as root_vertical,
+          (select count(*)::int from public.categories matching
+           left join public.categories matching_root on matching_root.id=matching.parent_id
+           where matching.is_active and lower(matching.name)=lower(c.name) and (
+             (matching.parent_id is null and matching.slug like 'catalog-%')
+             or (matching.parent_id is not null and matching_root.parent_id is null and matching_root.is_active=true and matching_root.slug like 'catalog-%')
+           )) as rpc_matches
+        from public.categories c
         left join public.categories root on root.id=c.parent_id
-        where c.is_active and (
+        where c.is_active and c.vertical='automotive' and (
           (c.parent_id is null and c.slug like 'catalog-%')
-          or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.slug like 'catalog-%')
+          or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.vertical='automotive' and root.slug like 'catalog-%')
         )
       `;
-      const categoryCounts = new Map<string, number>();
-      for (const category of categories) {
-        const name = String(category.name).trim().toLowerCase();
-        categoryCounts.set(name, (categoryCounts.get(name) ?? 0) + 1);
-      }
+      const categoryById = new Map(categories.map((category) => [String(category.id).toLowerCase(), {
+        name: String(category.name), rpcMatches: Number(category.rpc_matches),
+      }]));
       const brands = await tx`select name from public.brands`;
       const brandNames = new Set(brands.map((b) => String(b.name).trim().toLowerCase()));
       const existing = await tx`select id, seller_sku from public.listings where store_id=${storeId}::uuid`;
@@ -184,14 +180,17 @@ export async function POST(request: Request) {
 
       for (const row of rows) {
         const d = row.data;
-        const categoryCount = categoryCounts.get(d.category.toLowerCase()) ?? 0;
-        if (d.category && categoryCount === 0)
-          row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
-        else if (categoryCount > 1)
-          row.issues.push({ field: "category", message: "Nama kategori belum unik. Pilih kategori lain atau laporkan ke Admin." });
+        const category = categoryById.get(d.category_id.toLowerCase());
+        if (!category)
+          row.issues.push({ field: "category_id", message: "ID kategori tidak ditemukan atau tidak termasuk kategori Buyer automotive yang aktif." });
+        else if (category.rpcMatches !== 1)
+          row.issues.push({ field: "category_id", message: "Kategori memiliki nama ambigu pada RPC katalog. Hubungi Admin untuk menuntaskan duplikasi kategori." });
+        else if (d.category && d.category.toLowerCase() !== category.name.toLowerCase())
+          row.issues.push({ field: "category", message: "Nama kategori tidak sesuai dengan category_id." });
+        else d.category = category.name;
         if (d.brand && !brandNames.has(d.brand.toLowerCase()))
           row.issues.push({ field: "brand", message: "Merek belum terdaftar di katalog EXGARASI." });
-        if (d.sku && existingSkus.has(d.sku.toLowerCase()) && existingSkus.get(d.sku.toLowerCase()) !== d.listing_id)
+        if (d.sku && existingSkus.has(d.sku.toLowerCase()))
           row.issues.push({ field: "sku", message: "SKU sudah digunakan di toko ini." });
       }
       return { storeStatus: String(store.status) };
@@ -212,5 +211,4 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message }, { status });
   }
 }
-
 
