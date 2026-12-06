@@ -12,6 +12,7 @@ import { buildCatalogHref, catalogPageSize, parseCatalogQuery, type CatalogSearc
 import { getPublicViewer } from "@/lib/public-viewer";
 import { CategoryBrowser } from "./category-browser";
 import { aggregateCategoryListingCounts } from "@/lib/catalog-category-counts";
+import { addLegacyDiecastRoot, type CatalogBrowserCategory } from "@/lib/catalog-category";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const filters = parseCatalogQuery(params);
   const { q: search, category, type: productType, condition, availability, currency, sort, page } = filters;
   let products: CatalogProduct[] = [];
-  let categories: { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] }[] = [];
+  let categories: CatalogBrowserCategory[] = [];
   let categoryListingCounts: Record<string, number> = {};
   let catalogUnavailable = false;
   let hasNextPage = false;
@@ -126,6 +127,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       categoryItems,
       categoryCountRows.map(row => ({ categoryId: String(row.category_id), count: Number(row.listing_count) })),
     );
+    const categoryBrowserData = addLegacyDiecastRoot(categories, categoryListingCounts);
+    categories = categoryBrowserData.categories;
+    categoryListingCounts = categoryBrowserData.listingCounts;
   } catch (error) {
     catalogUnavailable = true;
     console.error("EXGARASI catalog query failed", {
