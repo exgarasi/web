@@ -1,8 +1,8 @@
 # Customer Portal — Integration Requests
 
-Branch: `codex/customer-portal`
+Branch: `codex/customer-order-detail-items`
 
-Base: `main` at `8d38fa27e8605b55d26f3a810d807470621e68eb`
+Base: `main` at `c575b4f86bbbfedef1227b193459b9b40ab41abc`
 
 ## Implemented within Customer Portal ownership
 
@@ -52,6 +52,12 @@ Please supply the official WhatsApp number and add it to the existing runtime co
 `src/components/locale-provider.tsx` currently requests IDR/USD display conversion directly from `open.er-api.com` in the browser. This rate is presentation-only and is not used to create or settle orders, but the integration is outside the existing marketplace backend and has no recorded freshness/availability contract.
 
 Please confirm an approved rate source or provide an existing backend endpoint with cache duration, update timestamp, and stale/unavailable fallback behavior. Keep listing, cart, checkout, and payment amounts denominated in the listing/order currency; never use the display conversion rate as the transaction amount.
+
+### 6. Immutable product image in order history
+
+The existing `order_items` rows preserve the product title, SKU, condition, unit price, quantity, and line total at checkout, but do not preserve the listing image key/version. Customer order detail now displays those stored snapshots and, when available, the current image attached to the original listing. That image may change after purchase or become unavailable.
+
+Please coordinate an approved immutable image snapshot contract for future orders (including how long the referenced object must be retained and whether a copied object key or immutable media version should be stored). This requires a shared order-creation/schema change; Customer has not changed migrations, the checkout RPC, or payment backend.
 
 ## Verification boundary
 

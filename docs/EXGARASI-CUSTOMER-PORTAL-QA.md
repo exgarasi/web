@@ -10,11 +10,11 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 
 | Gate | Result | Notes |
 |---|---|---|
-| ESLint | Pass | Source lint only |
-| TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | 176/176 on the local Customer branch, including existing and synthetic Diecast root alias cases, unfiltered versus legacy/canonical category selection, Hobi parent=3 and Diecast child/top-level alias=3 for current catalog fixture, generic parent roll-up, UI bindings, safe unknown category handling, and child-slug SQL predicate; exact combined candidate CI required |
-| Next.js build | Pass | `npm run build` on the isolated customer worktree |
-| Cloudflare OpenNext build | Pass via exact-head CI | GitHub Actions run #1680 on the candidate head passed `npm run cf:build`; local Windows `npm run cf:build` still fails when esbuild spawns its service (`spawn EPERM`) |
+| Unit tests | Pass | 193/193 on isolated `codex/customer-order-detail-items`; adds buyer ownership, order-item snapshot mapping, IDR/USD formatting, image fallback, and recoverable loading/error UI coverage. Existing category and marketplace regression tests also pass. |
+| ESLint | Pass | `npm run lint` on the isolated Customer worktree |
+| TypeScript | Pass | `npm run typecheck -- --tsBuildInfoFile "$env:TEMP\exgarasi-order-detail-items-main.tsbuildinfo"` |
+| Next.js build | Pass | `npm run build` on the isolated Customer worktree |
+| Cloudflare OpenNext build | Pass locally | `npm run cf:build`; Windows compatibility warning remains from OpenNext, but the Worker bundle completed |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
 | Catalog overflow recheck | Pass at checked widths | Read-only browser measurement on 2026-12-06 at 320px and 390px found `scrollWidth === clientWidth` and no element outside the document on the public catalog. At 390px the browser reserves 15px for its vertical scrollbar (`innerWidth=390`, `clientWidth=375`); this is not horizontal overflow. Local catalog fallback also had no horizontal overflow at either width, but has no live cards. |
 | Customer journey E2E | Not run | Requires coordinated `EXGARASI-dev` buyer/seller fixtures and cleanup plan |
@@ -77,6 +77,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P1-18 | Submit a second proof while one is pending | Duplicate pending proof is rejected and previous proof remains attached | Backend E2E needed |
 | P1-19 | Admin marks payment paid or rejected | Buyer sees the persisted payment state after refresh; no client-side state can override it | Coordinated role E2E needed |
 | P1-20 | Seller ships only one seller sub-order | Parent and sibling sub-order states remain accurate; tracking is shown for the shipped parcel only | Multi-seller backend E2E needed |
+| P1-20a | Buyer opens any order detail | Each purchased item shows checkout snapshot title, SKU, condition, quantity, unit price, line total, store, and sub-order. A current listing image is shown when available; missing images have a clear fallback. The endpoint only returns orders owned by the authenticated buyer. | 193/193 tests and local builds pass; authenticated browser/RLS E2E still needs a disposable buyer/order fixture. Historical image snapshot is an integration gap. |
 | P1-21 | Tracking events are absent, duplicated, or out of chronological order | Empty state is clear; persisted events render in chronological order and do not duplicate | Browser/data fixture needed |
 | P1-22 | Buyer confirms receipt | Only allowed after all required sub-orders are delivered; repeated confirmation is idempotent and audited | Blocked on approved backend transition |
 | P1-23 | Cancel, refund, partial refund, expiry, and payment failure | Customer sees only backend-confirmed states and the correct next action | State policy/backend contract required |
@@ -101,7 +102,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P2-05 | Keyboard-only use, focus order, screen reader names, contrast, and reduced motion | All actions are reachable, focus is visible, controls have localized accessible names, and status is not color-only | Accessibility audit needed |
 | P2-06 | Slow network, API 401/409/500, and retry | Loading/error states are understandable; retries do not duplicate orders or proofs | Browser/API E2E needed |
 | P2-07 | Long seller, product, address, and tracking values | Layout remains readable on mobile; long untrusted text does not overflow or execute as markup | Browser/security QA needed |
-| P2-08 | Refresh order detail after payment or tracking updates | Latest server state is shown without stale cache | Browser E2E needed |
+| P2-08 | Refresh order detail after payment or tracking updates | Latest server state is shown without stale cache; initial load and refresh errors include a retry action | Retry/loading states and `no-store` API behavior covered locally; authenticated browser E2E needed |
 | P2-09 | Browse order history beyond the first page and switch Indonesian/English | All orders remain reachable in 20-row pages; dates and amounts use the chosen language while retaining each transaction's original currency | Parser, page-window, and currency formatter unit tests pass; authenticated browser/data E2E needed |
 
 ## Release gate
