@@ -14,6 +14,7 @@ Use three layers: automated unit/route-policy tests on every change; isolated in
 
 - Role and route-policy matrix for Admin, Super Admin, Finance, Moderator, buyer, and unauthenticated requests.
 - Commission resolution priority, no-rule behavior, and explicit rate bounds.
+- Category slug normalization, namespace and parent validation, bounded request body parsing, Admin-only write guard, audit transaction path, and hard-delete rejection.
 - Recursive audit metadata redaction, including arrays, nested objects, sensitive key variants, and output size/depth bounds.
 - Repository-wide lint, TypeScript, Next.js build, and Cloudflare OpenNext build.
 
@@ -25,7 +26,7 @@ Use three layers: automated unit/route-policy tests on every change; isolated in
 | Customer management | Search, role visibility, suspend, reactivate, status history | Invalid ID/status, self-suspension, unauthorized role, privileged-account update, and repeat no-op |
 | Seller management | Seller profile and latest verification state are visible | Direct status mutation remains unavailable without the approved database function |
 | Verification and moderation | Approve/reject pending seller or listing through the existing guarded path | Wrong role, unknown ID, already-decided item, invalid decision, and concurrent decision |
-| Categories | Existing categories/subcategories are visible in stable sort order | Until write integration exists, no add/edit/sort/toggle/delete request is exposed; old products, SKUs, and orders remain unchanged |
+| Categories | Admin/Super Admin can add catalog roots/subcategories, rename, reparent children, reorder, and activate/deactivate; each mutation is audited | Finance/Moderator cannot write; legacy categories and existing slugs are read-only; no hard delete; invalid hierarchy or inactive parents are rejected; product IDs, SKUs, listings, and order snapshots stay unchanged |
 | Commission | Seller override, category rule, and global rule; zero and 100% are explicit valid rates | Missing rate has no default; invalid range/precision/scope/target is rejected; unrelated rule stays active; historical order snapshot is unchanged |
 | Finance | Existing orders, payment provider status, payout, ledger, refund, and dispute data are read-only | Finance role is denied platform-wide DB data until RLS/grants permit it; unknown provider is never labeled DOKU |
 | Audit | Sensitive actions produce actor, action, resource, timestamp, and minimal before/after metadata | Sensitive metadata is redacted; audit write failure rolls back the sensitive mutation; unauthorized audit read is denied |
@@ -47,9 +48,9 @@ Run on desktop and mobile widths with Admin, Super Admin, Finance, Moderator, an
 
 ## External prerequisites / not verified here
 
-- An approved disposable Supabase branch with test fixtures, migration history reconciled, and explicit confirmation that it is not Production.
+- An approved disposable PostgreSQL/Supabase fixture with test identities and explicit confirmation that it is not Production. The connected EXGARASI-dev project is used by the Production Worker and must not be used for write E2E.
 - Admin identities for each role and confirmed RLS/grants. Current `user_roles` schema does not allow Finance or Moderator even though app permission maps define them.
-- Admin APIs for category writes, seller suspension, active-listing suspension, and customer-report triage.
+- Admin APIs for seller suspension, active-listing suspension, and customer-report triage.
 - Agreed marketplace settings store/API and DOKU sandbox, webhook/signature, idempotency, refund, and reconciliation contract.
 - Local/preview runtime secrets and trusted host configuration to perform browser E2E. The local smoke test currently fails before render because `AUTH_SECRET` is absent.
 
@@ -63,6 +64,12 @@ The streaming-limit test in `tests/request-form-data.test.ts` now uses a determi
 - The full unit suite is green (85/85 passed) after isolating the Node/undici cancellation behavior in the test fixture.
 - Browser E2E and database/RLS integration tests are not run because a disposable test project, `AUTH_SECRET`, trusted preview host, and role-specific test identities are not yet available.
 - Keep the pull request Draft until these gates pass or the integration auditor records an explicit exception and accepts the deferred scope.
+
+## Phase 2 category branch status
+
+- Category write policies/grants were verified read-only on the connected database: `exgarasi_app` has category SELECT/INSERT/UPDATE, Admin-checked insert/update policies exist, and app-level DELETE is absent. `audit_logs` supports Admin-checked INSERT.
+- The Admin category route/UI uses the existing policy and writes audit events in the same authenticated database transaction. No migration or category/product data mutation is included.
+- Category changes pass local unit tests, lint, TypeScript, Next.js build, and OpenNext build. Authenticated role/RLS and browser E2E still require an isolated local/non-production database fixture.
 
 ## Production read-only smoke test
 
