@@ -32,6 +32,9 @@ test("dashboard exposes safe stock adjustment and describes payout limitations a
 });
 
 test("inventory adjustment list prioritizes exhausted and low-stock approved listings", () => {
+  assert.match(dashboard, /count\(\*\) filter \(where l\.status='active' and p\.moderation_status='approved' and s\.status='active' and coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\)<=0\)::int as out_of_stock/);
+  assert.match(dashboard, /count\(\*\) filter \(where l\.status='active' and p\.moderation_status='approved' and s\.status='active' and coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\) between 1 and 5\)::int as low_stock/);
   assert.match(dashboard, /where l\.status='active' and p\.moderation_status='approved' and s\.status='active'/);
   assert.match(dashboard, /order by coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\) asc,l\.updated_at desc limit 30/);
 });
+
