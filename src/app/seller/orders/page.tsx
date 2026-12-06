@@ -7,6 +7,7 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { ORDER_HISTORY_PAGE_SIZE, parseOrderHistoryPage, sliceOrderHistoryPage } from "@/lib/order-history";
 import { getSellerOrderStatusLabel, parseSellerOrderStatus, SELLER_ORDER_STATUSES } from "@/lib/seller-order-queue";
 import { SellerFulfillment } from "./seller-fulfillment";
+import { SellerWorkspaceNav } from "../seller-workspace-nav";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,6 +94,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
+    <SellerWorkspaceNav active="orders" />
     <div className="mx-auto max-w-6xl px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/seller/dashboard" className="text-sm font-semibold text-sky-700 hover:underline">← Kembali ke Seller Center</Link><Link href="/seller/finance" className="rounded-full border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500">Laporan penjualan</Link></div>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center</p>
@@ -122,5 +124,3 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
-
-
