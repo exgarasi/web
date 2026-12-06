@@ -12,7 +12,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | Full integrated suite 163/163, including order-history pagination/localization, catalog filter localization, and root listing-count aggregation |
+| Unit tests | Pass | 169/169 on the local Customer branch, including root/child badge counts, category UI bindings, legacy Diecast URL normalization, safe unknown category handling, and child-slug SQL predicate; exact combined candidate CI required |
 | Next.js build | Pass | `npm run build` on the isolated customer worktree |
 | Cloudflare OpenNext build | Pass | `npm run cf:build`; Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
@@ -53,8 +53,8 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P1-01b | Homepage live listing sections and mobile navigation | Latest approved listings and Official listings come from the active backend catalog; mobile menu reaches marketplace, categories, Official store and account actions | Responsive mobile menu verified at 320px/375px; live DB listing check needs configured backend |
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
 | P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query and category-count aggregation unit tests; DB E2E needed |
-| P1-04 | Navigate category/subcategory while filters are active | Other filters remain applied; pagination resets to the first page | Covered by catalog-query unit tests; browser check needed |
-| P1-04a | Root category badge count and category filtering | Badge shows active approved listing count for the root and its active subcategories; selecting the root returns those listings | Local count roll-up unit-tested. Read-only Production observation showed 3 Diecast listings while the currently deployed badge still showed 0; local fix is not yet deployed. |
+| P1-04 | Navigate category/subcategory while filters are active | Other filters are preserved; pagination resets; legacy `catalog-diecast` links resolve to current child slug `diecast` | Alias and filter URL unit-tested; exact candidate CI required |
+| P1-04a | Root/child category badge count and category filtering | Child badge shows its own active approved listings; parent badge rolls up its active descendants; category filters return the matching listings | Regression tests cover actual `hobi-collectible` → `diecast` hierarchy, direct child count 3, and parent roll-up. Read-only EXGARASI-dev query confirmed 3 approved active listings in active Diecast child; exact combined candidate CI required. |
 | P1-05 | Browse more than 48 results | Next/previous navigation exposes all result pages without losing filters | Implemented; DB/browser E2E needed |
 | P1-06 | Price sort without choosing a currency | Sort falls back to newest; prices from IDR and USD are never compared as one numeric scale | Covered by catalog query tests |
 | P1-07 | Unknown filter values and malformed page numbers | Values fall back safely; no SQL error or reflected markup | Covered by catalog query tests |
