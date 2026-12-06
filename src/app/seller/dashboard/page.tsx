@@ -10,6 +10,7 @@ import { resolvePublicImageUrl } from "@/lib/image-url";
 import { SellerInventoryAdjustments } from "./inventory-adjustments";
 import Link from "next/link";
 import { LocaleText } from "@/components/locale-text";
+import { SellerWorkspaceNav } from "../seller-workspace-nav";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -135,14 +136,20 @@ export default async function SellerDashboard() {
     ready_to_ship: "Siap dikirim", shipped: "Dikirim", completed: "Selesai",
     cancelled: "Dibatalkan", refunded: "Dikembalikan",
   };
-  return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]"><AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" /><div className="mx-auto max-w-6xl px-6 py-10">
+  return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]"><AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" /><SellerWorkspaceNav active="dashboard" /><div className="mx-auto max-w-6xl px-6 py-10">
     <p className="text-xs font-bold tracking-[.25em] text-sky-600"><LocaleText id="PUSAT MITRA" en="SELLER CENTER" /></p><h1 className="mt-2 text-3xl font-black"><LocaleText id="Dasbor penjual" en="Seller dashboard" /></h1><p className="mt-2 text-sm text-gray-500"><LocaleText id="Selamat datang" en="Welcome" />, {user.full_name}</p>
-    {stores.some((store)=>store.status==="active") ? <nav aria-label="Seller workspace" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Link href="/seller/listings" className="rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-sky-400 hover:shadow-sm"><span className="text-sm font-bold"><LocaleText id="Produk & stok" en="Products & stock" /></span><span className="mt-1 block text-xs leading-5 text-gray-500"><LocaleText id="Edit produk dan pantau status moderasi." en="Edit products and review moderation status." /></span></Link>
-      <Link href="/seller/catalog-products/new" className="rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-sky-400 hover:shadow-sm"><span className="text-sm font-bold"><LocaleText id="Tambah produk katalog" en="Add catalog product" /></span><span className="mt-1 block text-xs leading-5 text-gray-500"><LocaleText id="Pilih kategori katalog yang aktif." en="Choose an active catalog category." /></span></Link>
-      <Link href="/seller/orders" className="rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-sky-400 hover:shadow-sm"><span className="text-sm font-bold"><LocaleText id="Pesanan & pengiriman" en="Orders & shipping" /></span><span className="mt-1 block text-xs leading-5 text-gray-500"><LocaleText id="Proses pesanan dan kelola nomor resi." en="Fulfill orders and manage tracking numbers." /></span></Link>
-      <Link href="/seller/finance" className="rounded-2xl border border-gray-200 bg-white p-4 transition hover:border-sky-400 hover:shadow-sm"><span className="text-sm font-bold"><LocaleText id="Keuangan & settlement" en="Finance & settlements" /></span><span className="mt-1 block text-xs leading-5 text-gray-500"><LocaleText id="Lihat transaksi, komisi, dan pencairan." en="Review transactions, commission, and payouts." /></span></Link>
-    </nav> : null}
+    {stores.length > 0 ? <section aria-label="Aksi cepat Seller" className="mt-6 rounded-2xl border border-gray-200 bg-white p-4">
+      <h2 className="text-xs font-bold uppercase tracking-wide text-gray-500"><LocaleText id="Aksi cepat" en="Quick actions" /></h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {stores.some((store)=>store.status==="active") ? <>
+          <Link href="/seller/catalog-products/new" className="inline-flex min-h-10 items-center rounded-lg bg-[#111318] px-4 py-2 text-xs font-bold text-white hover:bg-sky-700"><LocaleText id="+ Produk katalog" en="+ Catalog product" /></Link>
+          <Link href="/seller/listings/new" className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500"><LocaleText id="+ Listing kendaraan" en="+ Vehicle listing" /></Link>
+        </> : null}
+        <a href="#seller-bulk-import" className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500"><LocaleText id="Unggah CSV" en="Upload CSV" /></a>
+        <a href="#seller-store-profile" className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500"><LocaleText id="Atur profil toko" en="Store profile" /></a>
+        <a href="#seller-verification" className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500"><LocaleText id="Status verifikasi" en="Verification status" /></a>
+      </div>
+    </section> : null}
     {stores.length>0 ? <>
       <section aria-labelledby="seller-operations-title" className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600">Ringkasan operasional</p><h2 id="seller-operations-title" className="mt-1 text-xl font-black">Yang perlu Anda perhatikan</h2><p className="mt-1 text-sm text-gray-500">Angka berasal dari toko dan listing yang dapat diakses akun Anda.</p></div><Link href="/seller/orders" className="text-sm font-bold text-sky-700 hover:underline">Buka semua pesanan →</Link></div>
@@ -170,19 +177,16 @@ export default async function SellerDashboard() {
       <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{store.name}</h2><p className="mt-1 text-sm text-gray-500">/{store.slug}</p>{store.store_type === "partner" && store.status === "active" && store.approved_at ? <Link href={`/stores/${store.slug}`} className="mt-2 inline-flex text-xs font-semibold text-sky-700 hover:underline"><LocaleText id="Lihat profil publik →" en="View public profile →" /></Link> : null}</div><span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">{storeStatusLabels[String(store.status)]??String(store.status)}</span></div>
       <div className="mt-6 flex gap-8"><div><p className="text-xs text-gray-500"><LocaleText id="Produk" en="Listings" /></p><p className="text-2xl font-black">{store.listing_count}</p></div><div><p className="text-xs text-gray-500"><LocaleText id="Pesanan" en="Orders" /></p><p className="text-2xl font-black">{store.order_count}</p></div></div>
     </section>)}{stores.length===0&&<section className="rounded-2xl border bg-white p-8"><h2 className="font-bold"><LocaleText id="Belum ada toko mitra" en="No partner store yet" /></h2><p className="mt-2 text-sm text-gray-500"><LocaleText id="Akses penjual hanya melalui undangan. Hubungi admin EXGARASI untuk mendapatkan undangan." en="Seller access is invitation-only. Contact EXGARASI admin to receive an invitation." /></p></section>}</div>
-    {stores.length>0&&<StoreProfileManager stores={stores.map((store)=>({
+    {stores.length>0&&<section id="seller-store-profile" className="scroll-mt-24"><StoreProfileManager stores={stores.map((store)=>({
       id:String(store.id), name:String(store.name), slug:String(store.slug), status:String(store.status),
       storeType:String(store.store_type), approvedAt:store.approved_at ? String(store.approved_at) : null,
       description:store.description ? String(store.description) : "",
       supportPhone:store.support_phone ? String(store.support_phone) : "",
       photoUrl:resolvePublicImageUrl(store.logo_object_key ? String(store.logo_object_key) : null),
       canManageProfile:Boolean(store.can_manage_profile),
-    }))}/>}
-    {stores.length>0&&<SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
-    {stores.length>0&&<SellerBulkCsv stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))} categories={catalogCategories.map((category)=>({id:String(category.id),name:String(category.name)}))}/>}
-    {stores.some((store)=>store.status==="active")&&inventoryRows.length>0?<SellerInventoryAdjustments rows={inventoryRows}/>:null}
+    }))}/></section>}
+    {stores.length>0&&<section id="seller-verification" className="scroll-mt-24"><SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/></section>}
+    {stores.length>0&&<section id="seller-bulk-import" className="scroll-mt-24"><SellerBulkCsv stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))} categories={catalogCategories.map((category)=>({id:String(category.id),name:String(category.name)}))}/></section>}
+    {stores.some((store)=>store.status==="active")&&inventoryRows.length>0?<section id="seller-inventory-adjustments" className="scroll-mt-24"><SellerInventoryAdjustments rows={inventoryRows}/></section>:null}
   </div><WorkspaceFooter workspace="Seller" /></main>;
 }
-
-
-
