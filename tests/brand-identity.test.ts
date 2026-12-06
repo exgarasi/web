@@ -16,9 +16,9 @@ test("official light and dark EXGARASI wordmarks are checked in as PNG assets", 
 });
 
 test("approved palette and logo variants are exposed through shared brand tokens", () => {
-  assert.match(globals, /--brand-primary:\\s*#001424/i);
-  assert.match(globals, /--brand:\\s*#008EFF/i);
-  assert.match(globals, /--brand-soft:\\s*#D7EDFF/i);
+  assert.ok(globals.includes("--brand-primary: #001424"));
+  assert.ok(globals.includes("--brand: #008EFF"));
+  assert.ok(globals.includes("--brand-soft: #D7EDFF"));
   assert.ok(logoComponent.includes('light: "/brand/exgarasi-wordmark-light.png"'));
   assert.ok(logoComponent.includes('dark: "/brand/exgarasi-wordmark-dark.png"'));
   assert.match(logoComponent, /object-cover object-center/);
