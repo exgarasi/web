@@ -4,6 +4,7 @@ import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { SellerWorkspaceNav } from "../seller-workspace-nav";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -111,6 +112,7 @@ export default async function SellerFinancePage() {
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
+    <SellerWorkspaceNav active="finance" />
     <section className="mx-auto max-w-6xl px-5 py-10">
       <Link href="/seller/orders" className="text-xs font-semibold text-sky-700 hover:underline">← Kembali ke pesanan</Link>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center / Keuangan</p>
@@ -202,4 +204,3 @@ export default async function SellerFinancePage() {
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
-
