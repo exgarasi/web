@@ -57,8 +57,8 @@ export function CategoryBrowser({ categories, selected, filters, listingCounts }
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
           {children.map((child) => (
             <Link key={child.id} href={buildCatalogHref(filters, { category: child.slug })}
-              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
-              {label(child.name)}
+              className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
+              <span>{label(child.name)}</span><span aria-label={`${listingCounts[child.id] ?? 0} ${locale === "id" ? "produk" : "listings"}`} className="text-xs text-[#98a2b3]">{listingCounts[child.id] ?? 0}</span>
             </Link>
           ))}
           {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
