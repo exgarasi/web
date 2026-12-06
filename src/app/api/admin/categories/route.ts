@@ -79,8 +79,8 @@ export async function POST(request: Request) {
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'admin.category.created', 'category', ${rows[0].id}::uuid,
           jsonb_build_object('after', jsonb_build_object(
-            'name', ${rows[0].name}, 'slug', ${rows[0].slug}, 'parent_id', ${rows[0].parent_id}::uuid,
-            'vertical', ${rows[0].vertical}, 'sort_order', ${rows[0].sort_order}, 'is_active', ${rows[0].is_active}
+            'name', ${rows[0].name}::text, 'slug', ${rows[0].slug}::text, 'parent_id', ${rows[0].parent_id}::uuid,
+            'vertical', ${rows[0].vertical}::text, 'sort_order', ${rows[0].sort_order}::integer, 'is_active', ${rows[0].is_active}::boolean
           )))
       `;
       return rows[0];
@@ -161,10 +161,10 @@ export async function PATCH(request: Request) {
         insert into public.audit_logs(actor_user_id, action, resource_type, resource_id, metadata)
         values (${userId}::uuid, 'admin.category.updated', 'category', ${parsed.value.id}::uuid,
           jsonb_build_object(
-            'before', jsonb_build_object('name', ${before.name}, 'slug', ${before.slug},
-              'parent_id', ${before.parent_id}::uuid, 'sort_order', ${before.sort_order}, 'is_active', ${before.is_active}),
-            'after', jsonb_build_object('name', ${after.name}, 'slug', ${after.slug},
-              'parent_id', ${after.parent_id}::uuid, 'sort_order', ${after.sort_order}, 'is_active', ${after.is_active})
+            'before', jsonb_build_object('name', ${before.name}::text, 'slug', ${before.slug}::text,
+              'parent_id', ${before.parent_id}::uuid, 'sort_order', ${before.sort_order}::integer, 'is_active', ${before.is_active}::boolean),
+            'after', jsonb_build_object('name', ${after.name}::text, 'slug', ${after.slug}::text,
+              'parent_id', ${after.parent_id}::uuid, 'sort_order', ${after.sort_order}::integer, 'is_active', ${after.is_active}::boolean)
           ))
       `;
       return after;
@@ -180,3 +180,4 @@ export async function PATCH(request: Request) {
 export async function DELETE() {
   return NextResponse.json({ error: "Kategori tidak dihapus permanen. Nonaktifkan kategori agar produk dan riwayat lama tetap aman." }, { status: 405 });
 }
+
