@@ -19,8 +19,8 @@ test("approved palette and logo variants are exposed through shared brand tokens
   assert.match(globals, /--brand-primary:\\s*#001424/i);
   assert.match(globals, /--brand:\\s*#008EFF/i);
   assert.match(globals, /--brand-soft:\\s*#D7EDFF/i);
-  assert.match(logoComponent, /light: "\\/brand\\/exgarasi-wordmark-light\\.png"/);
-  assert.match(logoComponent, /dark: "\\/brand\\/exgarasi-wordmark-dark\\.png"/);
+  assert.ok(logoComponent.includes('light: "/brand/exgarasi-wordmark-light.png"'));
+  assert.ok(logoComponent.includes('dark: "/brand/exgarasi-wordmark-dark.png"'));
   assert.match(logoComponent, /object-cover object-center/);
 });
 
