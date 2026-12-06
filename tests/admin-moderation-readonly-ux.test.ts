@@ -48,3 +48,12 @@ test("moderation audit links are permission-gated and audit history stays read-o
   assert.doesNotMatch(auditPage, /\b(insert|update|delete)\s+into\s+public\./i);
   assert.doesNotMatch(moderationUi, /decision: "suspended"|decision: "restored"/);
 });
+
+test("audit history filters stay usable on narrow screens and disclose the result cap", () => {
+  assert.match(auditPage, /flex flex-col gap-3[^\"]*sm:flex-row/);
+  assert.match(auditPage, /w-full min-w-0 flex-1[^\"]*sm:min-w-64/);
+  assert.match(auditPage, /maxLength=\{36\}/);
+  assert.match(auditPage, /rows\.length === 300/);
+  assert.match(auditPage, /maksimum 300 entri terbaru/i);
+  assert.match(auditPage, /<time dateTime=\{String\(row\.created_at\)\}/);
+});
