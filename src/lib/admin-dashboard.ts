@@ -26,3 +26,15 @@ export function parseAdminOrderFilters(query: { q?: string | string[]; status?: 
   return { search, status };
 }
 
+export const ADMIN_STORE_STATUSES = ["invited", "pending_review", "active", "suspended", "closed"] as const;
+
+export type AdminStoreStatus = typeof ADMIN_STORE_STATUSES[number];
+
+export function parseAdminSellerFilters(query: { q?: string | string[]; status?: string | string[] }): { search: string; status: AdminStoreStatus | "" } {
+  const search = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "";
+  const status = typeof query.status === "string" && ADMIN_STORE_STATUSES.includes(query.status as AdminStoreStatus)
+    ? query.status as AdminStoreStatus
+    : "";
+  return { search, status };
+}
+
