@@ -11,3 +11,18 @@ export function orderBarHeight(count: number, maximum: number): number {
   return Math.min(100, Math.max(8, Math.round((count / maximum) * 100)));
 }
 
+export const ADMIN_ORDER_STATUSES = [
+  "pending_payment", "paid", "processing", "partially_shipped", "shipped",
+  "completed", "cancelled", "refunded", "partially_refunded",
+] as const;
+
+export type AdminOrderStatus = typeof ADMIN_ORDER_STATUSES[number];
+
+export function parseAdminOrderFilters(query: { q?: string | string[]; status?: string | string[] }): { search: string; status: AdminOrderStatus | "" } {
+  const search = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "";
+  const status = typeof query.status === "string" && ADMIN_ORDER_STATUSES.includes(query.status as AdminOrderStatus)
+    ? query.status as AdminOrderStatus
+    : "";
+  return { search, status };
+}
+

@@ -5,6 +5,7 @@ import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { parseAdminOrderFilters } from "@/lib/admin-dashboard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,10 +16,14 @@ const labels: Record<string,string> = {
   cancelled:"Dibatalkan", refunded:"Dikembalikan", partially_refunded:"Pengembalian sebagian",
 };
 
-export default async function AdminOrdersPage() {
+type SearchParams = { q?: string | string[]; status?: string | string[] };
+
+export default async function AdminOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const access = await getAdminAccess("orders.read");
   if (!access) redirect("/");
   const canViewOrderDetails = access.roles.some((role) => role === "admin" || role === "super_admin");
+  const filters = parseAdminOrderFilters(await searchParams);
+  const searchPattern = filters.search ? `%${filters.search}%` : null;
 
   const orders = await withAuthenticatedDb(tx => tx`
     select o.id, o.order_number, o.status::text as status, o.total_amount,
@@ -41,6 +46,9 @@ export default async function AdminOrdersPage() {
       ), '[]'::jsonb) as fulfillment
       from public.orders o
     left join public.users u on ${canViewOrderDetails} and u.id=o.buyer_user_id
+    where (${filters.status || null}::text is null or o.status::text = ${filters.status || null}::text)
+      and (${searchPattern}::text is null or o.order_number ilike ${searchPattern}::text
+        or (${canViewOrderDetails} and (u.full_name ilike ${searchPattern}::text or u.email ilike ${searchPattern}::text)))
     order by o.placed_at desc
     limit 200
   `);
@@ -53,8 +61,21 @@ export default async function AdminOrdersPage() {
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">OPERATIONS / ORDERS</p>
       <h1 className="mt-2 text-3xl font-black">Pengawasan pesanan</h1>
       <p className="mt-2 text-sm text-gray-500">Pantau pembayaran, status pemenuhan Seller, dan nomor tracking. Halaman ini bersifat read-only.</p>
+      <form method="get" className="mt-6 grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto_auto] sm:items-end">
+        <label className="grid gap-1 text-xs font-semibold text-gray-600" htmlFor="order-search">Cari order{canViewOrderDetails ? ", nama, atau email pembeli" : " berdasarkan nomor order"}
+          <input id="order-search" name="q" type="search" maxLength={80} defaultValue={filters.search} placeholder="Nomor order" className="min-w-0 rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold text-gray-600" htmlFor="order-status">Status
+          <select id="order-status" name="status" defaultValue={filters.status} className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600">
+            <option value="">Semua status</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <button className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Terapkan filter</button>
+        <Link href="/admin/orders" className="rounded-lg border border-gray-300 px-4 py-2.5 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Reset</Link>
+      </form>
+      <p className="mt-3 text-xs text-gray-500">{filters.search || filters.status ? `Hasil: ${orders.length} · ` : ""}Menampilkan maksimal 200 order terbaru yang cocok. Persempit filter jika hasil yang dicari belum terlihat.</p>
       <div className="mt-7 space-y-3">
-        {orders.length===0 ? <div className="rounded-2xl border bg-white p-10 text-center text-sm text-gray-500">Belum ada pesanan.</div> : orders.map(order => {
+        {orders.length===0 ? <div className="rounded-2xl border bg-white p-10 text-center text-sm text-gray-500">{filters.search || filters.status ? "Tidak ada order yang cocok dengan filter ini." : "Belum ada pesanan."}</div> : orders.map(order => {
           const fulfillment = Array.isArray(order.fulfillment) ? order.fulfillment as {number:string;status:string;store:string;tracking:string|null;courier:string|null}[] : [];
           return <article key={String(order.id)} className="rounded-2xl border border-gray-200 bg-white p-5">
             <div className="flex flex-wrap justify-between gap-3">
