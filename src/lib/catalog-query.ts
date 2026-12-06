@@ -1,3 +1,5 @@
+import { normalizeCatalogCategorySlug } from "@/lib/catalog-category";
+
 export const catalogPageSize = 48;
 
 export type CatalogFilters = {
@@ -34,11 +36,11 @@ export function parseCatalogQuery(params: CatalogSearchParams): CatalogQueryPara
   const requestedSort = safeChoice(params.sort, sorts);
   const requestedPage = Number(firstValue(params.page));
   const search = firstValue(params.q);
-  const category = firstValue(params.category);
+  const category = normalizeCatalogCategorySlug(firstValue(params.category));
 
   return {
     q: search.trim().slice(0, 80),
-    category: category.trim().slice(0, 80),
+    category,
     type: safeChoice(params.type, productTypes),
     condition: safeChoice(params.condition, conditions),
     availability: safeChoice(params.availability, availabilities) || "all",
