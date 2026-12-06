@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
-      // Serialize cart creation per user so concurrent first adds cannot race the one-active-cart unique index.
+      // Serialize every cart write per buyer to prevent checkout/mutation races.
       await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
       const listings = await tx`
         select l.id, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
@@ -116,7 +116,11 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const body = await request.json().catch(() => null) as { itemId?: unknown; quantity?: unknown } | null;
+  const parsedBody = await readBoundedJsonBody(request, 8 * 1024);
+  if (!parsedBody.ok) {
+    return NextResponse.json({ error: parsedBody.status === 413 ? "Permintaan terlalu besar." : "Item keranjang tidak valid." }, { status: parsedBody.status });
+  }
+  const body = parsedBody.value as { itemId?: unknown; quantity?: unknown } | null;
   const itemId = typeof body?.itemId === "string" ? body.itemId : "";
   const quantity = Number(body?.quantity);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId)
@@ -125,6 +129,7 @@ export async function PATCH(request: Request) {
   }
   try {
     await withAuthenticatedDb(async (tx, appUserId) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
       const rows = await tx`
         select ci.id, coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock
         from public.cart_items ci join public.carts c on c.id=ci.cart_id
@@ -156,12 +161,15 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Item tidak valid." }, { status: 400 });
   }
   try {
-    const removed = await withAuthenticatedDb(async (tx, appUserId) => tx`
-      delete from public.cart_items ci using public.carts c
-      where ci.cart_id=c.id and ci.id=${itemId}::uuid
-        and c.user_id=${appUserId}::uuid and c.status='active'
-      returning ci.id
-    `);
+    const removed = await withAuthenticatedDb(async (tx, appUserId) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
+      return tx`
+        delete from public.cart_items ci using public.carts c
+        where ci.cart_id=c.id and ci.id=${itemId}::uuid
+          and c.user_id=${appUserId}::uuid and c.status='active'
+        returning ci.id
+      `;
+    });
     if (!removed.length) return NextResponse.json({ error: "Item tidak ditemukan." }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {
