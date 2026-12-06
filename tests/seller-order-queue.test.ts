@@ -28,4 +28,3 @@ test("paid fulfillment statuses retain the existing one-way seller actions", () 
   assert.equal(getNextSellerFulfillmentStatus("shipped"), null);
 });
 
-
