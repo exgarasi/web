@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dashboardNavigationForRoles, orderBarHeight, parseAdminOrderFilters, parseAdminSellerFilters } from "../src/lib/admin-dashboard";
+import { dashboardNavigationForRoles, orderBarHeight, parseAdminCustomerFilters, parseAdminOrderFilters, parseAdminSellerFilters } from "../src/lib/admin-dashboard";
 
 const navigation = [
   { href: "/admin/dashboard", permission: "dashboard.read" },
@@ -54,5 +54,18 @@ test("seller management limits owner contact joins and rendering to platform adm
   assert.match(sellersPage, /canViewSellerContacts \? <p[^>]*>\{String\(seller\.owner_name\)\} · \{String\(seller\.owner_email\)\}<\/p>/);
   assert.match(sellersPage, /name="q" type="search"/);
   assert.match(sellersPage, /s\.name ilike \$\{searchPattern\}::text or s\.slug ilike \$\{searchPattern\}::text/);
+});
+
+test("customer filters bound search text and accept only account statuses", () => {
+  assert.deepEqual(parseAdminCustomerFilters({ q: "  buyer@example.test ", status: "suspended" }), { search: "buyer@example.test", status: "suspended" });
+  assert.equal(parseAdminCustomerFilters({ q: "x".repeat(100) }).search.length, 80);
+  assert.deepEqual(parseAdminCustomerFilters({ q: ["one", "two"], status: "disabled" }), { search: "", status: "" });
+});
+
+test("customer management uses bounded text search and a distinct filtered empty state", () => {
+  const customersPage = readFileSync(new URL("../src/app/admin/customers/page.tsx", import.meta.url), "utf8");
+  assert.match(customersPage, /u\.full_name ilike \$\{searchPattern\}::text or u\.email ilike \$\{searchPattern\}::text/);
+  assert.match(customersPage, /name="q" type="search"/);
+  assert.match(customersPage, /Tidak ada akun yang cocok dengan filter ini\./);
 });
 
