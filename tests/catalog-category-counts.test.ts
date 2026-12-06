@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { aggregateCategoryListingCounts } from "../src/lib/catalog-category-counts";
 
 const categoryBrowser = readFileSync(new URL("../src/app/catalog/category-browser.tsx", import.meta.url), "utf8");
+const catalogPage = readFileSync(new URL("../src/app/catalog/page.tsx", import.meta.url), "utf8");
 
 test("Hobi & Koleksi parent badge rolls up 5 while Diecast child badge shows 3", () => {
   const counts = aggregateCategoryListingCounts(
@@ -46,8 +47,13 @@ test("actual EXGARASI Diecast child badge is 3 and Hobi root rolls it up", () =>
 test("catalog browser binds root and child badges to their respective category IDs", () => {
   assert.match(categoryBrowser, /listingCounts\[item\.id\]\s*\?\?\s*0/);
   assert.match(categoryBrowser, /listingCounts\[child\.id\]\s*\?\?\s*0/);
-  assert.match(categoryBrowser, /normalizeCatalogCategorySlug\(item\.slug\)\s*===\s*selected/);
+  assert.match(categoryBrowser, /resolveActiveCatalogRootSlug\(categories, rawCategory, selected\)/);
   assert.match(categoryBrowser, /buildCatalogHref\(filters, \{ category: item\.slug \}\)/);
+});
+
+test("catalog page passes the raw category slug separately from normalized query filters", () => {
+  assert.match(catalogPage, /const rawCategory = Array\.isArray\(params\.category\)/);
+  assert.match(catalogPage, /selected=\{category\} rawCategory=\{rawCategory\}/);
 });
 
 test("inactive or unknown categories do not affect visible root counts", () => {
@@ -62,3 +68,4 @@ test("inactive or unknown categories do not affect visible root counts", () => {
 
   assert.deepEqual(counts, { hobby: 0 });
 });
+
