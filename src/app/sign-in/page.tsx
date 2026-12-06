@@ -6,13 +6,15 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
 import { signIn } from "@/lib/auth-client";
+import { resolveSignInCallbackURL } from "@/lib/sign-in-callback";
 
-function getPortalCallbackURL() {
+function getSignInCallbackURL() {
   if (typeof window === "undefined") return "/account/dashboard";
-  const host = window.location.hostname.toLowerCase();
-  if (host === "seller.exgarasi.id") return "/seller/dashboard";
-  if (host === "admin.exgarasi.id") return "/admin/dashboard";
-  return "/account/dashboard";
+  return resolveSignInCallbackURL(
+    new URLSearchParams(window.location.search).get("callbackURL"),
+    window.location.origin,
+    window.location.hostname,
+  );
 }
 
 export default function SignInPage() {
@@ -29,7 +31,7 @@ export default function SignInPage() {
     setGoogleBusy(true);
     setError("");
     try {
-      const result = await signIn.social({ provider: "google", callbackURL: getPortalCallbackURL() });
+      const result = await signIn.social({ provider: "google", callbackURL: getSignInCallbackURL() });
       if (result.error) setError(result.error.message ?? (id ? "Gagal masuk dengan Google. Silakan coba lagi." : "Unable to sign in with Google. Please try again."));
     } catch {
       setError(id ? "Tidak dapat menghubungi Google Sign In. Silakan coba lagi." : "Unable to start Google Sign In. Please try again.");
@@ -43,7 +45,7 @@ export default function SignInPage() {
     setBusy(true);
     setError("");
     try {
-      const callbackURL = getPortalCallbackURL();
+      const callbackURL = getSignInCallbackURL();
       const result = await signIn.email({ email, password, callbackURL });
       if (result.error) setError(result.error.message ?? (id ? "Gagal masuk. Periksa kembali data Anda." : "Unable to sign in. Please check your details."));
       else router.push(callbackURL);
