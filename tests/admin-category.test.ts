@@ -78,8 +78,12 @@ test("category write routes use Admin authorization and never delete category da
   assert.match(route, /admin\.category\.created/);
   assert.match(route, /admin\.category\.updated/);
   assert.match(route, /returning id, parent_id, name, slug, vertical, sort_order, is_active/);
+  assert.match(route, /'name', \$\{before\.name\}::text/);
+  assert.match(route, /'sort_order', \$\{before\.sort_order\}::integer/);
+  assert.match(route, /'is_active', \$\{after\.is_active\}::boolean/);
   assert.doesNotMatch(route, /delete\s+from\s+public\.categories/i);
   assert.match(route, /Kategori tidak dihapus permanen[\s\S]+status: 405/);
   assert.match(categoryUi, /Referensi produk dan riwayat transaksi tetap memakai ID yang sama/);
   assert.match(page, /AdminCategoryManagement/);
 });
+
