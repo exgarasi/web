@@ -5,6 +5,7 @@ import { SellerVerificationForm } from "./verification-form";
 import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { StoreProfileManager } from "./store-profile-manager";
+import { SellerBulkCsv } from "./bulk-csv";
 import { resolvePublicImageUrl } from "@/lib/image-url";
 import Link from "next/link";
 import { LocaleText } from "@/components/locale-text";
@@ -52,7 +53,9 @@ export default async function SellerDashboard() {
       canManageProfile:Boolean(store.can_manage_profile),
     }))}/>}
     {stores.length>0&&<SellerVerificationForm stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
+    {stores.length>0&&<SellerBulkCsv stores={stores.map((store)=>({id:String(store.id),name:String(store.name),status:String(store.status)}))}/>}
   </div><WorkspaceFooter workspace="Seller" /></main>;
 }
+
 
 

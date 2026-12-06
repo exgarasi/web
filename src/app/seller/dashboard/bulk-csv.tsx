@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 type PreviewRow = {
   rowNumber: number;
@@ -12,17 +13,21 @@ type PreviewResult = {
   rows: PreviewRow[];
   note: string;
 };
+type ImportResult = { total: number; created: number; updated: number; message: string };
 export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: string; status: string }> }) {
+  const router = useRouter();
   const activeStores = stores.filter((store) => store.status === "active");
   const [storeId, setStoreId] = useState(activeStores[0]?.id ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
 
   async function validate() {
     if (!file || !storeId) return;
-    setBusy(true); setError(""); setPreview(null);
+    setBusy(true); setError(""); setPreview(null); setImportResult(null);
     try {
       const body = new FormData();
       body.set("file", file);
@@ -36,29 +41,56 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
     } finally { setBusy(false); }
   }
 
+  async function importCsv() {
+    if (!file || !storeId || !preview || preview.summary.total === 0 || preview.summary.invalid > 0 || importResult) return;
+    const updates = preview.rows.filter((row) => row.data.listing_id).length;
+    const creates = preview.summary.total - updates;
+    const confirmed = window.confirm(
+      `Impor ${creates} produk baru dan perbarui ${updates} listing? Produk baru dibuat sebagai Draft. Listing yang diperbarui masuk moderasi ulang. Jika satu baris gagal, seluruh impor dibatalkan.`,
+    );
+    if (!confirmed) return;
+
+    setImporting(true); setError("");
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      body.set("storeId", storeId);
+      const response = await fetch("/api/seller/products/bulk/import", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) {
+        const row = typeof data.rowNumber === "number" ? ` (baris ${data.rowNumber})` : "";
+        throw new Error(`${data.error ?? "Impor CSV gagal."}${row}`);
+      }
+      setImportResult(data as ImportResult);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impor CSV gagal.");
+    } finally { setImporting(false); }
+  }
+
   return <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <p className="text-xs font-bold uppercase tracking-[.18em] text-sky-600">Katalog produk</p>
-        <h2 className="mt-2 text-xl font-bold">CSV Produk — Validasi & Ekspor</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Periksa data produk dari file CSV atau ekspor katalog toko. Tahap ini belum menyimpan perubahan produk atau mengunggah foto.</p>
+        <h2 className="mt-2 text-xl font-bold">CSV Produk — Impor & Ekspor</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">Validasi file sebelum impor produk massal, atau ekspor katalog toko untuk diperbarui.</p>
       </div>
       <div className="flex flex-wrap gap-2"><a href="/templates/exgarasi-products-template.csv" download className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Unduh template CSV</a>{activeStores.length > 0 && <a href={`/api/seller/products/bulk/export?storeId=${storeId}`} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50">Ekspor produk toko</a>}</div>
     </div>
     {activeStores.length === 0 ? <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Impor produk akan tersedia setelah toko disetujui dan berstatus aktif.</p> : <>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="text-xs font-semibold text-gray-600">Toko tujuan
-          <select value={storeId} onChange={(e) => { setStoreId(e.target.value); setPreview(null); }} className="mt-2 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm">
+          <select value={storeId} onChange={(e) => { setStoreId(e.target.value); setPreview(null); setImportResult(null); setError(""); }} className="mt-2 h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm">
             {activeStores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
           </select>
         </label>
         <label className="text-xs font-semibold text-gray-600">File CSV
-          <input type="file" accept=".csv,text/csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
+          <input type="file" accept=".csv,text/csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setImportResult(null); setError(""); }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" onClick={validate} disabled={!file || !storeId || busy} className="rounded-xl bg-[#111318] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Memeriksa CSV…" : "Validasi & Preview"}</button>
-        <span className="text-xs text-gray-500">Maksimal 2 MB · 500 produk per file</span>
+        <span className="text-xs text-gray-500">Maksimal 2 MB · 100 produk per file</span>
       </div>
     </>}
     {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -79,7 +111,11 @@ export function SellerBulkCsv({ stores }: { stores: Array<{ id: string; name: st
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="mt-4 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Tahap ini hanya memvalidasi CSV dan mengekspor data produk. Penyimpanan produk massal dan impor foto belum diaktifkan.</p>
+      <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">Tinjau setiap baris terlebih dahulu. Tombol impor aktif hanya jika semua baris lolos validasi.</p>
+      {preview.summary.total > 0 && preview.summary.invalid === 0 && !importResult && <button type="button" onClick={importCsv} disabled={importing || busy} className="mt-4 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{importing ? "Mengimpor produk…" : `Impor ${preview.summary.total} produk`}</button>}
     </>}
+    {importResult && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Berhasil mengimpor {importResult.total} baris: {importResult.created} produk baru dan {importResult.updated} listing diperbarui. {importResult.message}</p>}
+    {preview && <p className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Impor atomik: bila satu baris gagal, semua perubahan CSV dibatalkan. Produk baru menjadi Draft; listing yang diperbarui masuk moderasi ulang. Foto hanya dapat dipetakan dari Media EXGARASI untuk toko ini; foto eksternal unggah setelah produk dibuat.</p>}
   </section>;
 }
+

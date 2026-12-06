@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
+import { sellerBulkCsvImageKey, SELLER_BULK_CSV_MAX_ROWS } from "@/lib/seller-bulk-csv-import";
+import { parseSellerCatalogProduct } from "@/lib/seller-catalog-product";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const MAX_ROWS = 500;
+const MAX_ROWS = SELLER_BULK_CSV_MAX_ROWS;
 const REQUIRED = ["title", "category", "sku", "condition", "price", "currency", "stock"] as const;
 const IMAGE_COLUMNS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
 const ALLOWED_COLUMNS = new Set([
@@ -62,18 +64,6 @@ function parseCsv(input: string): string[][] {
   return rows;
 }
 
-function safeImageUrl(value: string): boolean {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || !url.hostname) return false;
-    const host = url.hostname.toLowerCase();
-    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return false;
-    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(host) || host.includes(":")) return false;
-    return true;
-  } catch { return false; }
-}
-
 export async function POST(request: Request) {
   try {
     const form = await readMultipartFormDataWithinLimit(request, MAX_FILE_BYTES + 128 * 1024);
@@ -116,22 +106,48 @@ export async function POST(request: Request) {
         issues.push({ field: "price", message: "Harga harus bilangan bulat positif." });
       if (data.stock && (!/^\d+$/.test(data.stock) || !Number.isSafeInteger(Number(data.stock))))
         issues.push({ field: "stock", message: "Stok harus bilangan bulat nol atau lebih." });
-      for (const field of IMAGE_COLUMNS) if (data[field] && !safeImageUrl(data[field]))
-        issues.push({ field, message: "Gunakan URL HTTPS publik yang valid; URL privat/IP tidak diterima." });
+      for (const field of IMAGE_COLUMNS) if (data[field] && !sellerBulkCsvImageKey(
+        data[field], storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id",
+      )) issues.push({ field, message: "CSV menerima foto yang sudah ada di Media EXGARASI untuk toko ini; URL/foto eksternal perlu diunggah melalui halaman produk." });
       if (data.title && data.title.length > 180) issues.push({ field: "title", message: "Judul maksimal 180 karakter." });
       if (data.description && data.description.length > 5000) issues.push({ field: "description", message: "Deskripsi maksimal 5.000 karakter." });
       if (data.sku && data.sku.length > 100) issues.push({ field: "sku", message: "SKU maksimal 100 karakter." });
+      const product = parseSellerCatalogProduct({
+        storeId,
+        title: data.title ?? "",
+        description: data.description ?? "",
+        details: data.details ?? "",
+        category: data.category ?? "",
+        sku: data.sku ?? "",
+        brand: data.brand ?? "",
+        series: data.series ?? "",
+        model: data.model ?? "",
+        year: data.year ?? "",
+        condition: (data.condition ?? "").toLowerCase(),
+        price: data.price ?? "",
+        currency: (data.currency ?? "").toUpperCase(),
+        stock: data.stock ?? "",
+      });
+      if (!product) issues.push({ field: "product", message: "Data tidak memenuhi batas produk katalog. SKU 1–64 karakter; stok maksimal 100.000; tahun harus empat digit." });
       return { rowNumber: index + 2, data, issues };
     });
 
     const skuRows = new Map<string, number[]>();
+    const listingIdRows = new Map<string, number[]>();
     for (const row of rows) {
       const sku = row.data.sku?.toLowerCase();
       if (sku) skuRows.set(sku, [...(skuRows.get(sku) ?? []), row.rowNumber]);
+      const listingId = row.data.listing_id?.toLowerCase();
+      if (listingId) listingIdRows.set(listingId, [...(listingIdRows.get(listingId) ?? []), row.rowNumber]);
     }
     for (const [sku, numbers] of skuRows) if (numbers.length > 1)
       for (const row of rows.filter((r) => r.data.sku?.toLowerCase() === sku))
         row.issues.push({ field: "sku", message: "SKU duplikat di dalam file CSV." });
+    for (const [, numbers] of listingIdRows) if (numbers.length > 1)
+      for (const row of rows.filter((r) => r.data.listing_id && numbers.includes(r.rowNumber)))
+        row.issues.push({ field: "listing_id", message: "Listing yang sama muncul lebih dari sekali di file." });
+    for (const row of rows) if (row.data.listing_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.data.listing_id))
+      row.issues.push({ field: "listing_id", message: "ID listing tidak valid." });
 
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
       const memberships = await tx`
@@ -148,8 +164,19 @@ export async function POST(request: Request) {
       if (store.member_role && !["owner", "manager", "catalog"].includes(String(store.member_role)))
         throw new Error("FORBIDDEN");
 
-      const categories = await tx`select name from public.categories where is_active=true`;
-      const categoryNames = new Set(categories.map((c) => String(c.name).trim().toLowerCase()));
+      const categories = await tx`
+        select c.name from public.categories c
+        left join public.categories root on root.id=c.parent_id
+        where c.is_active and (
+          (c.parent_id is null and c.slug like 'catalog-%')
+          or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.slug like 'catalog-%')
+        )
+      `;
+      const categoryCounts = new Map<string, number>();
+      for (const category of categories) {
+        const name = String(category.name).trim().toLowerCase();
+        categoryCounts.set(name, (categoryCounts.get(name) ?? 0) + 1);
+      }
       const brands = await tx`select name from public.brands`;
       const brandNames = new Set(brands.map((b) => String(b.name).trim().toLowerCase()));
       const existing = await tx`select id, seller_sku from public.listings where store_id=${storeId}::uuid`;
@@ -157,8 +184,11 @@ export async function POST(request: Request) {
 
       for (const row of rows) {
         const d = row.data;
-        if (d.category && !categoryNames.has(d.category.toLowerCase()))
+        const categoryCount = categoryCounts.get(d.category.toLowerCase()) ?? 0;
+        if (d.category && categoryCount === 0)
           row.issues.push({ field: "category", message: "Kategori tidak ditemukan atau tidak aktif di EXGARASI." });
+        else if (categoryCount > 1)
+          row.issues.push({ field: "category", message: "Nama kategori belum unik. Pilih kategori lain atau laporkan ke Admin." });
         if (d.brand && !brandNames.has(d.brand.toLowerCase()))
           row.issues.push({ field: "brand", message: "Merek belum terdaftar di katalog EXGARASI." });
         if (d.sku && existingSkus.has(d.sku.toLowerCase()) && existingSkus.get(d.sku.toLowerCase()) !== d.listing_id)
@@ -182,4 +212,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message }, { status });
   }
 }
+
 
