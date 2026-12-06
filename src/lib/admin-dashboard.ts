@@ -38,3 +38,15 @@ export function parseAdminSellerFilters(query: { q?: string | string[]; status?:
   return { search, status };
 }
 
+export const ADMIN_CUSTOMER_STATUSES = ["active", "suspended", "pending"] as const;
+
+export type AdminCustomerStatus = typeof ADMIN_CUSTOMER_STATUSES[number];
+
+export function parseAdminCustomerFilters(query: { q?: string | string[]; status?: string | string[] }): { search: string; status: AdminCustomerStatus | "" } {
+  const search = typeof query.q === "string" ? query.q.trim().slice(0, 80) : "";
+  const status = typeof query.status === "string" && ADMIN_CUSTOMER_STATUSES.includes(query.status as AdminCustomerStatus)
+    ? query.status as AdminCustomerStatus
+    : "";
+  return { search, status };
+}
+
