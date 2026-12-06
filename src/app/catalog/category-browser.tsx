@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import { buildCatalogHref, type CatalogFilters } from "@/lib/catalog-query";
+import { normalizeCatalogCategorySlug } from "@/lib/catalog-category";
 
 type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
 
 export function CategoryBrowser({ categories, selected, filters, listingCounts }: { categories: Category[]; selected: string; filters: CatalogFilters; listingCounts: Record<string, number> }) {
   const router = useRouter();
-  const activeSlug = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "";
+  const activeSlug = categories.find((item) => normalizeCatalogCategorySlug(item.slug) === selected)?.slug
+    ?? categories.find((item) => item.children.some((child) => child.slug === selected))?.slug
+    ?? categories[0]?.slug
+    ?? "";
   const { locale } = useLocale();
 
   const visibleChildren: Record<string, string[]> = {
@@ -64,7 +68,7 @@ export function CategoryBrowser({ categories, selected, filters, listingCounts }
           {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
             {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
           </Link>}
-          {!children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
+          {!children.length && active?.slug !== "catalog-diecast" && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
         </div>
       </div>
     </section>
