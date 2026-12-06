@@ -28,13 +28,13 @@ export function AdminWorkspaceNav({ roles = [] }: { roles?: string[] }) {
   const {locale}=useLocale(); const id=locale==="id";
   return (
     <nav aria-label="Navigasi Admin" className="border-b border-gray-200 bg-white">
-      <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+      <div role="group" tabIndex={0} aria-label={id ? "Tautan navigasi Admin. Gunakan tombol panah untuk menggulir bila menu tidak muat." : "Admin navigation links. Use arrow keys to scroll when the menu does not fit."} className="mx-auto flex max-w-7xl flex-nowrap gap-1 overflow-x-auto px-4 py-2 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-sky-600 sm:px-6 lg:flex-wrap lg:overflow-x-visible lg:px-8">
         {navigation.filter((item) => roles.some((role) => roleHasPermission(role, item.permission))).map((item) => {
           const active = pathname === item.href || pathname.startsWith(item.href + "/");
           const Icon = item.icon;
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${active ? "bg-sky-50 text-sky-700 ring-1 ring-sky-100" : "text-gray-600 hover:bg-gray-50 hover:text-gray-950"}`}>
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition focus-visible:scroll-mx-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${active ? "bg-sky-50 text-sky-700 ring-1 ring-sky-100" : "text-gray-600 hover:bg-gray-50 hover:text-gray-950"}`}>
               <Icon size={16} />{id?item.label:item.labelEn}
               {active && <span className="sr-only">{id?"Halaman aktif":"Current page"}</span>}
             </Link>
