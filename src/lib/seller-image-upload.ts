@@ -4,6 +4,26 @@ export const SELLER_IMAGE_MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+export type SellerImageUploadOutcome =
+  | { kind: "success"; uploaded: number }
+  | { kind: "failure"; message: string }
+  | { kind: "unknown" };
+
+export function classifySellerImageUploadOutcome(input: {
+  status: number | null;
+  bodyParsed: boolean;
+  ok: boolean;
+  uploaded?: number;
+  error?: string;
+}): SellerImageUploadOutcome {
+  if (input.status === null || !input.bodyParsed) return { kind: "unknown" };
+  if (input.ok && Number.isInteger(input.uploaded) && Number(input.uploaded) > 0) {
+    return { kind: "success", uploaded: Number(input.uploaded) };
+  }
+  if (input.ok) return { kind: "unknown" };
+  return { kind: "failure", message: input.error || "Foto gagal diunggah. Periksa pilihan lalu coba lagi." };
+}
+
 export function validateSellerImageSelection(files: readonly Pick<File, "size" | "type">[], existingCount: number): string | null {
   if (!Number.isInteger(existingCount) || existingCount < 0 || existingCount > SELLER_IMAGE_MAX_COUNT) {
     return "Jumlah foto galeri tidak valid. Muat ulang halaman sebelum mencoba lagi.";
