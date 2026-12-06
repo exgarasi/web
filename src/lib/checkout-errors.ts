@@ -7,6 +7,7 @@ const knownFailures: Record<string, Omit<CheckoutFailure, "code">> = {
   CART_EMPTY_OR_UNAVAILABLE: { status: 409, message: "Produk di keranjang sudah tidak tersedia." },
   INSUFFICIENT_STOCK: { status: 409, message: "Stok produk tidak mencukupi." },
   MIXED_CURRENCY_CART: { status: 409, message: "Pisahkan produk IDR dan USD menjadi transaksi berbeda." },
+  PAYMENT_METHOD_CURRENCY_UNSUPPORTED: { status: 400, message: "QRIS hanya dapat digunakan untuk transaksi IDR." },
   COMMISSION_RULE_MISSING: { status: 409, message: "Komisi toko belum dikonfigurasi. Hubungi admin EXGARASI." },
   INVALID_PAYMENT_METHOD: { status: 400, message: "Metode pembayaran tidak valid." },
   INVALID_IDEMPOTENCY_KEY: { status: 400, message: "Kunci transaksi tidak valid." },

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { publicErrorMessage } from "@/lib/public-error";
 import { mapCheckoutFailure } from "@/lib/checkout-errors";
+import { readBoundedJsonBody } from "@/lib/bounded-json";
+import { checkoutPaymentCurrencyError } from "@/lib/checkout-payment-policy";
 
 export const runtime = "nodejs";
 
@@ -40,11 +42,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null) as {
-    addressId?: unknown;
-    paymentMethod?: unknown;
-    idempotencyKey?: unknown;
-  } | null;
+  const parsedBody = await readBoundedJsonBody(request, 8 * 1024);
+  if (!parsedBody.ok) {
+    return NextResponse.json({ error: parsedBody.status === 413 ? "Permintaan terlalu besar." : "Data checkout tidak valid." }, { status: parsedBody.status });
+  }
+  const body = parsedBody.value && typeof parsedBody.value === "object" && !Array.isArray(parsedBody.value)
+    ? parsedBody.value as { addressId?: unknown; paymentMethod?: unknown; idempotencyKey?: unknown }
+    : null;
   const addressId = typeof body?.addressId === "string" ? body.addressId : "";
   const paymentMethod = body?.paymentMethod === "manual_qris" ? "manual_qris"
     : body?.paymentMethod === "manual_bank_transfer" ? "manual_bank_transfer" : "";
@@ -55,7 +59,46 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await withAuthenticatedDb(async (tx) => {
+    const result = await withAuthenticatedDb(async (tx, appUserId) => {
+      // Serialize checkout with all cart item mutations for this buyer.
+      await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
+
+      // Preserve idempotent retries: the database RPC returns the original order
+      // before looking at the buyer's current cart.
+      const existingOrder = await tx`
+        select id from public.orders
+        where buyer_user_id = ${appUserId}::uuid
+          and idempotency_key = ${idempotencyKey}::text
+        limit 1
+      `;
+
+      if (!existingOrder.length) {
+        const cartCurrency = await tx`
+          select
+            (select count(*)::int
+             from public.carts c0
+             join public.cart_items ci0 on ci0.cart_id = c0.id
+             where c0.user_id = ${appUserId}::uuid and c0.status = 'active') as cart_item_count,
+            count(ci.id)::int as eligible_item_count,
+            count(distinct l.currency)::int as currency_count,
+            min(l.currency)::text as currency
+          from public.carts c
+          join public.cart_items ci on ci.cart_id = c.id
+          join public.listings l on l.id = ci.listing_id and l.status = 'active'
+          join public.products p on p.id = l.product_id and p.moderation_status = 'approved'
+          join public.stores s on s.id = l.store_id and s.status = 'active'
+          join public.inventories i on i.listing_id = l.id
+          where c.user_id = ${appUserId}::uuid and c.status = 'active'
+        `;
+        const cart = cartCurrency[0];
+        const eligibleCount = Number(cart?.eligible_item_count ?? 0);
+        const totalCount = Number(cart?.cart_item_count ?? 0);
+        if (eligibleCount > 0 && eligibleCount === totalCount && Number(cart?.currency_count) === 1) {
+          const currencyError = checkoutPaymentCurrencyError(paymentMethod, [String(cart.currency)]);
+          if (currencyError) throw new Error(currencyError);
+        }
+      }
+
       const rows = await tx`
         select public.create_order_from_cart(
           ${addressId}::uuid,
