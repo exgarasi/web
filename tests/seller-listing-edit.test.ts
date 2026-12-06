@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseSellerListingEditInput } from "../src/lib/seller-listing-edit";
-import { validateSellerImageSelection } from "../src/lib/seller-image-upload";
+import { classifySellerImageUploadOutcome, validateSellerImageSelection } from "../src/lib/seller-image-upload";
 import { listingImageSortOrders } from "../src/lib/listing-image-order";
 
 const listingsPage = readFileSync(new URL("../src/app/seller/listings/page.tsx", import.meta.url), "utf8");
@@ -35,6 +35,8 @@ test("seller listings expose edit only to listing managers", () => {
   assert.match(listingsPage, /Boolean\(row\.can_manage_listing\)/);
   assert.match(editPage, /sm\.member_role in \('owner','manager','catalog'\)/);
   assert.match(editPage, /s\.owner_user_id=/);
+  assert.match(editPage, /from public\.listing_images li/);
+  assert.match(editPage, /resolvePublicImageUrl/);
 });
 
 test("edit API uses the existing ownership-checked RPC and maps reserved-stock conflicts", () => {
@@ -73,6 +75,19 @@ test("photo upload sort order is allocated from the count rechecked under the li
   assert.equal(listingImageSortOrders(4, 2), null);
   assert.equal(listingImageSortOrders(-1, 1), null);
   assert.equal(listingImageSortOrders(0, 0), null);
+});
+
+test("unknown upload outcomes require reconciliation while parsed HTTP failures remain actionable", () => {
+  assert.deepEqual(classifySellerImageUploadOutcome({ status: null, bodyParsed: false, ok: false }), { kind: "unknown" });
+  assert.deepEqual(classifySellerImageUploadOutcome({ status: 201, bodyParsed: false, ok: true }), { kind: "unknown" });
+  assert.deepEqual(classifySellerImageUploadOutcome({ status: 201, bodyParsed: true, ok: true }), { kind: "unknown" });
+  assert.deepEqual(classifySellerImageUploadOutcome({ status: 409, bodyParsed: true, ok: false, error: "Galeri penuh" }), { kind: "failure", message: "Galeri penuh" });
+  assert.deepEqual(classifySellerImageUploadOutcome({ status: 201, bodyParsed: true, ok: true, uploaded: 2 }), { kind: "success", uploaded: 2 });
+  const form = readFileSync(new URL("../src/app/seller/listings/[listingId]/edit/seller-listing-edit-form.tsx", import.meta.url), "utf8");
+  assert.match(form, /setUploadOutcomeUnknown\(true\)/);
+  assert.match(form, /Muat ulang halaman dan periksa galeri/);
+  assert.match(form, /disabled=\{busy !== null \|\| uploadOutcomeUnknown/);
+  assert.match(form, /window\.location\.reload\(\)/);
 });
 
 test("listing save and image upload can be retried independently with clear pending states", () => {
