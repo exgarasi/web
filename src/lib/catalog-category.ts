@@ -1,6 +1,41 @@
 const legacyCategoryAliases = new Map([["catalog-diecast", "diecast"]]);
 
+export type CatalogBrowserCategory = {
+  id: string;
+  parentId: string | null;
+  name: string;
+  slug: string;
+  children: { id: string; name: string; slug: string }[];
+};
+
 export function normalizeCatalogCategorySlug(value: string): string {
   const slug = value.trim().toLowerCase().slice(0, 80);
   return legacyCategoryAliases.get(slug) ?? slug;
+}
+
+export function addLegacyDiecastRoot(
+  categories: CatalogBrowserCategory[],
+  listingCounts: Record<string, number>,
+): { categories: CatalogBrowserCategory[]; listingCounts: Record<string, number> } {
+  if (categories.some(category => category.slug === "catalog-diecast")) return { categories, listingCounts };
+
+  const hobbyRootIndex = categories.findIndex(category => category.slug === "hobi-collectible");
+  const diecastChild = categories[hobbyRootIndex]?.children.find(child => child.slug === "diecast");
+  if (hobbyRootIndex < 0 || !diecastChild) return { categories, listingCounts };
+
+  const legacyRootId = "legacy-root:catalog-diecast";
+  const legacyRoot: CatalogBrowserCategory = {
+    id: legacyRootId,
+    parentId: null,
+    name: "Diecast",
+    slug: "catalog-diecast",
+    children: [],
+  };
+  const nextCategories = [...categories];
+  nextCategories.splice(hobbyRootIndex + 1, 0, legacyRoot);
+
+  return {
+    categories: nextCategories,
+    listingCounts: { ...listingCounts, [legacyRootId]: listingCounts[diecastChild.id] ?? 0 },
+  };
 }
