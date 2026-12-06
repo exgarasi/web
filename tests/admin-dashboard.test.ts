@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dashboardNavigationForRoles, orderBarHeight } from "../src/lib/admin-dashboard";
+import { dashboardNavigationForRoles, orderBarHeight, parseAdminOrderFilters } from "../src/lib/admin-dashboard";
 
 const navigation = [
   { href: "/admin/dashboard", permission: "dashboard.read" },
@@ -31,5 +31,14 @@ test("finance order monitoring does not join or render buyer identity", () => {
   const orderPage = readFileSync(new URL("../src/app/admin/orders/page.tsx", import.meta.url), "utf8");
   assert.match(orderPage, /left join public\.users u on \$\{canViewOrderDetails\} and u\.id=o\.buyer_user_id/);
   assert.match(orderPage, /canViewOrderDetails \? <p[^>]*>\{String\(order\.buyer_name\)\} · \{String\(order\.buyer_email\)\}<\/p> : null/);
+  assert.match(orderPage, /name="q" type="search"/);
+  assert.match(orderPage, /u\.full_name ilike \$\{searchPattern\}::text or u\.email ilike \$\{searchPattern\}::text/);
+});
+
+test("order filters trim and cap searches and reject duplicate or unknown statuses", () => {
+  assert.deepEqual(parseAdminOrderFilters({ q: "  ABC  ", status: "paid" }), { search: "ABC", status: "paid" });
+  assert.equal(parseAdminOrderFilters({ q: "x".repeat(100) }).search.length, 80);
+  assert.deepEqual(parseAdminOrderFilters({ q: ["first", "second"], status: ["paid"] }), { search: "", status: "" });
+  assert.deepEqual(parseAdminOrderFilters({ status: "unrecognized" }), { search: "", status: "" });
 });
 
