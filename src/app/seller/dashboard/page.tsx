@@ -57,12 +57,12 @@ export default async function SellerDashboard() {
   `), withAuthenticatedDb(async (tx) => {
     const listings = await tx`
       select count(*)::int as total,
-        count(*) filter (where l.status='active' and p.moderation_status='approved')::int as active,
+        count(*) filter (where l.status='active' and p.moderation_status='approved' and s.status='active')::int as active,
         count(*) filter (where l.status='draft')::int as draft,
         count(*) filter (where l.status='pending_review' or p.moderation_status in ('pending','pending_review'))::int as pending,
         count(*) filter (where l.status='rejected' or p.moderation_status='rejected')::int as rejected,
-        count(*) filter (where l.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)<=0)::int as out_of_stock,
-        count(*) filter (where l.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0) between 1 and 5)::int as low_stock
+        count(*) filter (where l.status='active' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)<=0)::int as out_of_stock,
+        count(*) filter (where l.status='active' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0) between 1 and 5)::int as low_stock
       from public.listings l
       join public.products p on p.id=l.product_id
       join public.stores s on s.id=l.store_id
@@ -74,7 +74,8 @@ export default async function SellerDashboard() {
       select count(*) filter (where so.status='awaiting_fulfillment')::int as awaiting,
         count(*) filter (where so.status='processing')::int as processing,
         count(*) filter (where so.status='ready_to_ship')::int as ready_to_ship,
-        count(*) filter (where so.status='shipped')::int as shipped
+        count(*) filter (where so.status='shipped')::int as shipped,
+        count(*) filter (where so.status='completed')::int as completed
       from public.sub_orders so
       join public.orders o on o.id=so.order_id
       join public.stores s on s.id=so.store_id
@@ -113,7 +114,7 @@ export default async function SellerDashboard() {
       left join public.inventories i on i.listing_id=l.id
       where l.status='active' and p.moderation_status='approved' and s.status='active'
         and (s.owner_user_id=${user.id}::uuid or sm.member_role in ('owner','manager','catalog','fulfillment'))
-      order by l.updated_at desc limit 30
+      order by coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0) asc,l.updated_at desc limit 30
     `;
     return { listing: listings[0], order: orders[0], recentOrders, payout: payouts[0], inventoryRows };
   })]);
@@ -155,7 +156,7 @@ export default async function SellerDashboard() {
       </section>
       <section className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><div><h2 className="font-bold">Pesanan terbaru</h2><p className="mt-1 text-xs text-gray-500">Menampilkan maksimal 5 sub-order terbaru yang dapat Anda tangani.</p></div><Link href="/seller/orders" className="text-xs font-bold text-sky-700 hover:underline">Semua pesanan</Link></div>
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><div><h2 className="font-bold">Pesanan terbaru</h2><p className="mt-1 text-xs text-gray-500">Menampilkan maksimal 5 sub-order terbaru yang dapat Anda tangani.</p><p className="mt-1 text-xs text-gray-500">Dikirim: {Number(orderStats?.shipped??0)} · Selesai setelah konfirmasi pelanggan: {Number(orderStats?.completed??0)}</p></div><Link href="/seller/orders" className="text-xs font-bold text-sky-700 hover:underline">Semua pesanan</Link></div>
           {operations.recentOrders.length===0 ? <div className="px-5 py-10 text-center"><p className="text-sm font-semibold">Belum ada pesanan</p><p className="mt-1 text-xs text-gray-500">Pesanan pelanggan akan muncul di sini setelah masuk.</p></div> : <ul className="divide-y divide-gray-100">{operations.recentOrders.map((order)=><li key={String(order.id)}><Link href="/seller/orders" className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-gray-50"><div><p className="text-sm font-bold">{String(order.sub_order_number)} <span className="font-normal text-gray-500">· {String(order.order_number)}</span></p><p className="mt-1 text-xs text-gray-500">{String(order.store_name)} · {new Date(String(order.placed_at)).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{orderStatusLabels[String(order.status)]??String(order.status)}{order.status==="shipped"&&order.tracking_number?` · ${String(order.tracking_number)}`:""}</span></Link></li>)}</ul>}
         </div>
         <div className="rounded-2xl border border-gray-200 bg-white p-5"><div className="flex items-center justify-between gap-3"><div><h2 className="font-bold">Produk & moderasi</h2><p className="mt-1 text-xs text-gray-500">Pantau kelayakan katalog dan stok yang tersedia.</p></div><Link href="/seller/listings" className="text-xs font-bold text-sky-700 hover:underline">Kelola</Link></div><dl className="mt-5 space-y-3 text-sm"><div className="flex justify-between"><dt className="text-gray-500">Draft</dt><dd className="font-bold">{Number(listingStats?.draft??0)}</dd></div><div className="flex justify-between"><dt className="text-gray-500">Menunggu moderasi</dt><dd className="font-bold">{Number(listingStats?.pending??0)}</dd></div><div className="flex justify-between"><dt className="text-gray-500">Stok habis</dt><dd className="font-bold">{Number(listingStats?.out_of_stock??0)}</dd></div><div className="flex justify-between"><dt className="text-gray-500">Stok rendah (1–5)</dt><dd className="font-bold">{Number(listingStats?.low_stock??0)}</dd></div></dl><Link href="/seller/catalog-products/new" className="mt-5 inline-flex rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white">+ Tambah produk katalog</Link></div>
