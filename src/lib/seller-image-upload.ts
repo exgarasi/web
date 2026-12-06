@@ -1,0 +1,26 @@
+export const SELLER_IMAGE_MAX_COUNT = 5;
+export const SELLER_IMAGE_MAX_FILE_BYTES = 8 * 1024 * 1024;
+export const SELLER_IMAGE_MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export function validateSellerImageSelection(files: readonly Pick<File, "size" | "type">[], existingCount: number): string | null {
+  if (!Number.isInteger(existingCount) || existingCount < 0 || existingCount > SELLER_IMAGE_MAX_COUNT) {
+    return "Jumlah foto galeri tidak valid. Muat ulang halaman sebelum mencoba lagi.";
+  }
+  if (existingCount >= SELLER_IMAGE_MAX_COUNT) return "Galeri sudah mencapai batas 5 foto.";
+  if (files.length === 0) return null;
+  if (files.length > SELLER_IMAGE_MAX_COUNT - existingCount) {
+    return `Pilih maksimal ${SELLER_IMAGE_MAX_COUNT - existingCount} foto lagi.`;
+  }
+  if (files.some((file) => file.size <= 0 || file.size > SELLER_IMAGE_MAX_FILE_BYTES)) {
+    return "Setiap foto harus berukuran lebih dari 0 dan maksimal 8 MB.";
+  }
+  if (files.some((file) => !ALLOWED_IMAGE_TYPES.has(file.type))) {
+    return "Pilih foto JPG, PNG, atau WebP.";
+  }
+  if (files.reduce((total, file) => total + file.size, 0) > SELLER_IMAGE_MAX_TOTAL_BYTES) {
+    return "Total ukuran foto maksimal 20 MB per unggahan.";
+  }
+  return null;
+}

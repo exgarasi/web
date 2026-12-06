@@ -4,6 +4,7 @@ import { deleteListingImage, uploadListingImage } from "@/lib/listing-image-stor
 import { publicErrorMessage } from "@/lib/public-error";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
 import { inspectImageHeader } from "@/lib/image-header";
+import { listingImageSortOrders } from "@/lib/listing-image-order";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `Galeri maksimal ${MAX_FILES} foto. Hapus atau ganti foto lama sebelum menambah lagi.` }, { status: 409 });
     }
 
-    const uploaded: Array<{ key: string; alt: string; sort: number }> = [];
+    const uploaded: Array<{ key: string; alt: string }> = [];
     try {
       for (let index = 0; index < files.length; index++) {
         const file = files[index];
@@ -93,7 +94,6 @@ export async function POST(request: Request) {
         uploaded.push({
           key,
           alt: file.name.replace(/[<>]/g, "").slice(0, 160) || "Vehicle photo",
-          sort: Number(listing[0].image_count) + index,
         });
       }
 
@@ -111,11 +111,12 @@ export async function POST(request: Request) {
         `;
         if (!locked.length) throw new Error("LISTING_NOT_FOUND");
         const countRows = await tx`select count(*)::int as count from public.listing_images where listing_id=${listingId}::uuid`;
-        if (Number(countRows[0]?.count ?? 0) + uploaded.length > MAX_FILES) throw new Error("TOO_MANY_LISTING_IMAGES");
-        for (const item of uploaded) {
+        const sortOrders = listingImageSortOrders(Number(countRows[0]?.count ?? 0), uploaded.length);
+        if (!sortOrders) throw new Error("TOO_MANY_LISTING_IMAGES");
+        for (const [index, item] of uploaded.entries()) {
           await tx`
             insert into public.listing_images (listing_id, object_key, alt_text, sort_order)
-            values (${listingId}::uuid, ${item.key}, ${item.alt}, ${item.sort})
+            values (${listingId}::uuid, ${item.key}, ${item.alt}, ${sortOrders[index]})
           `;
         }
       });
