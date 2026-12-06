@@ -12,7 +12,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | 170/170 on the local Customer branch, including Hobi parent=5, Diecast child/top-level alias=3, UI bindings, legacy URL normalization, safe unknown category handling, and child-slug SQL predicate; exact combined candidate CI required |
+| Unit tests | Pass | 171/171 on the local Customer branch, including existing and synthetic Diecast root alias cases, Hobi parent=5, Diecast child/top-level alias=3, UI bindings, legacy URL normalization, safe unknown category handling, and child-slug SQL predicate; exact combined candidate CI required |
 | Next.js build | Pass | `npm run build` on the isolated customer worktree |
 | Cloudflare OpenNext build | Pass | `npm run cf:build`; Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
@@ -54,7 +54,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
 | P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query and category-count aggregation unit tests; DB E2E needed |
 | P1-04 | Navigate category/subcategory while filters are active | Other filters are preserved; pagination resets; legacy `catalog-diecast` links resolve to current child slug `diecast` | Alias and filter URL unit-tested; exact candidate CI required |
-| P1-04a | Root/child category badge count and category filtering | Child and top-level compatibility badges show matching active approved listings; parent badge rolls up its active descendants; category filters return the matching listings | Regression tests cover actual `hobi-collectible` → `diecast` hierarchy, Hobi parent=5, child/top-level Diecast=3, and `catalog-diecast` alias. Read-only EXGARASI-dev query confirmed 3 approved active listings in active Diecast child; exact combined candidate CI required. |
+| P1-04a | Root/child category badge count and category filtering | Child and top-level compatibility badges show matching active approved listings; parent badge rolls up its active descendants; category filters return the matching listings | Regression tests cover actual `catalog-diecast` and `hobi-collectible` roots plus `diecast` child hierarchy, preserve the real legacy root ID, keep Hobi parent=5, and show child/top-level Diecast=3. Read-only EXGARASI-dev query confirmed 3 approved active listings in active Diecast child; exact combined candidate CI required. |
 | P1-05 | Browse more than 48 results | Next/previous navigation exposes all result pages without losing filters | Implemented; DB/browser E2E needed |
 | P1-06 | Price sort without choosing a currency | Sort falls back to newest; prices from IDR and USD are never compared as one numeric scale | Covered by catalog query tests |
 | P1-07 | Unknown filter values and malformed page numbers | Values fall back safely; no SQL error or reflected markup | Covered by catalog query tests |
@@ -106,3 +106,4 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 ## Release gate
 
 Do not mark the Customer Portal Definition of Done complete until P0 purchase-safety scenarios pass against `EXGARASI-dev`, all customer-owned P1 scenarios pass, approved backend scenarios pass with the coordinating owners, and E2E evidence plus cleanup are recorded. Unit/build success does not certify payment, stock, multi-seller, ownership, or tracking integration.
+
