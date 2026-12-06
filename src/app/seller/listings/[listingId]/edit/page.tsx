@@ -4,6 +4,7 @@ import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { resolvePublicImageUrl } from "@/lib/image-url";
 import { SellerListingEditForm } from "./seller-listing-edit-form";
 
 export const runtime = "nodejs";
@@ -37,6 +38,17 @@ export default async function SellerListingEditPage({ params }: { params: Promis
   `);
   if (!rows.length || String(rows[0].status) === "archived") redirect("/seller/listings");
   const row = rows[0];
+  const galleryRows = await withAuthenticatedDb((tx) => tx`
+    select li.object_key,li.alt_text
+    from public.listing_images li
+    where li.listing_id=${listingId}::uuid
+    order by li.sort_order,li.created_at
+    limit 5
+  `);
+  const existingImages = galleryRows.flatMap((image) => {
+    const url = resolvePublicImageUrl(String(image.object_key));
+    return url ? [{ url, alt: String(image.alt_text || "Foto produk tersimpan") }] : [];
+  });
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
     <section className="mx-auto max-w-4xl px-5 py-8 sm:px-8 lg:py-12">
@@ -49,7 +61,7 @@ export default async function SellerListingEditPage({ params }: { params: Promis
         description: String(row.description ?? ""), condition: String(row.condition),
         priceAmount: String(row.price_amount), currency: String(row.currency).trim(),
         stock: Number(row.physical_stock), reservedStock: Number(row.reserved_stock),
-        imageCount: Number(row.image_count),
+        imageCount: Number(row.image_count), existingImages,
       }} />
     </section>
     <WorkspaceFooter workspace="Seller" />
