@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import { buildCatalogHref, type CatalogFilters } from "@/lib/catalog-query";
+import { resolveActiveCatalogRootSlug } from "@/lib/catalog-category";
 
 type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
 
-export function CategoryBrowser({ categories, selected, filters }: { categories: Category[]; selected: string; filters: CatalogFilters }) {
+export function CategoryBrowser({ categories, selected, rawCategory, filters, listingCounts }: { categories: Category[]; selected: string; rawCategory: string; filters: CatalogFilters; listingCounts: Record<string, number> }) {
   const router = useRouter();
-  const activeSlug = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "";
+  const activeSlug = resolveActiveCatalogRootSlug(categories, rawCategory, selected);
   const { locale } = useLocale();
 
   const visibleChildren: Record<string, string[]> = {
@@ -47,7 +48,7 @@ export function CategoryBrowser({ categories, selected, filters }: { categories:
           {categories.map((item) => (
             <button key={item.id} type="button" onClick={() => router.push(buildCatalogHref(filters, { category: item.slug }))} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
+              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{listingCounts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -57,16 +58,17 @@ export function CategoryBrowser({ categories, selected, filters }: { categories:
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
           {children.map((child) => (
             <Link key={child.id} href={buildCatalogHref(filters, { category: child.slug })}
-              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
-              {label(child.name)}
+              className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
+              <span>{label(child.name)}</span><span aria-label={`${listingCounts[child.id] ?? 0} ${locale === "id" ? "produk" : "listings"}`} className="text-xs text-[#98a2b3]">{listingCounts[child.id] ?? 0}</span>
             </Link>
           ))}
           {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
             {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
           </Link>}
-          {!children.length && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
+          {!children.length && active?.slug !== "catalog-diecast" && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
         </div>
       </div>
     </section>
   );
 }
+
