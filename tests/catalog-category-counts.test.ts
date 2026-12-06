@@ -46,6 +46,8 @@ test("actual EXGARASI Diecast child badge is 3 and Hobi root rolls it up", () =>
 test("catalog browser binds root and child badges to their respective category IDs", () => {
   assert.match(categoryBrowser, /listingCounts\[item\.id\]\s*\?\?\s*0/);
   assert.match(categoryBrowser, /listingCounts\[child\.id\]\s*\?\?\s*0/);
+  assert.match(categoryBrowser, /normalizeCatalogCategorySlug\(item\.slug\)\s*===\s*selected/);
+  assert.match(categoryBrowser, /buildCatalogHref\(filters, \{ category: item\.slug \}\)/);
 });
 
 test("inactive or unknown categories do not affect visible root counts", () => {
