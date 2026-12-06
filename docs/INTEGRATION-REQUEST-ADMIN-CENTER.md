@@ -34,7 +34,7 @@ The Phase 1 PR must remain Draft until the release QA gates in `docs/ADMIN-CENTE
 - **Implementation:** the Admin branch adds `GET/POST/PATCH /api/admin/categories` and a category/subcategory manager. Writes run through the authenticated request transaction and append `audit_logs` in that same transaction. The UI never exposes hard delete; legacy roots remain read-only; existing slugs cannot be edited.
 - **Integrity:** category updates preserve category IDs and only update the `categories` row. They do not update or delete products, SKUs, listings, or order snapshots. Deactivation is non-destructive. The currently verified catalog roots are inactive; this code does not activate or otherwise modify existing category data automatically.
 - **Validation:** unit, lint, typecheck, Next.js, and OpenNext checks are run on this branch. Authenticated database/browser E2E is still outstanding because the available EXGARASI-dev project is also the Production database and no local PostgreSQL fixture is available.
-- **Release status:** code is implemented on `codex/admin-category-phase2`; it is not yet merged or deployed.
+- **Release status:** category-management code was deployed directly to Cloudflare Worker `exgarasi` on 2026-12-06 (version `cc38ff05-7010-49cd-8660-418f27e9597a`) under the requester's explicit Production deployment authorization. PR #62 remains Draft and unmerged pending integration audit. Post-deploy unauthenticated smoke checks returned health 200, category API 403, and Admin page redirect 307. No migration or live category data change was made.
 
 ## Seller suspension, active listing suspension, and reports
 

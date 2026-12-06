@@ -82,3 +82,15 @@ Checked on 2026-12-05 using unauthenticated GET requests only; no customer data 
 - Anonymous GET to the Phase 1 customer, commission, and seller APIs: HTTP 404, confirming those branch routes are not deployed to Production.
 
 This confirms the current Production Worker and database are serving requests. It is a smoke/security check of the currently deployed version, not an E2E test of the Draft PR. Do not create test data or exercise mutating Admin controls against Production as part of this check.
+
+## Category management Production deployment
+
+Deployed on 2026-12-06 to Cloudflare Worker `exgarasi`, version `cc38ff05-7010-49cd-8660-418f27e9597a`, from the Admin Phase 2 branch after local tests, CI, Next.js/OpenNext builds, and Wrangler dry-run passed. No migration or category data changes were performed.
+
+Unauthenticated Production GET smoke checks after deployment:
+
+- `GET /api/health/db`: HTTP 200.
+- `GET /api/admin/categories`: HTTP 403, as expected without an Admin session.
+- `GET /admin/categories`: HTTP 307 to `/`, as expected without a session.
+
+Authenticated category CRUD, audit rollback, and RLS behavior remain unverified in Production; use an isolated non-production fixture for those cases. The catalog roots remain inactive until an Admin explicitly changes them.
