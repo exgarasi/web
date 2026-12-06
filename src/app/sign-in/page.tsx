@@ -6,19 +6,23 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
 import { signIn } from "@/lib/auth-client";
+import { resolveSignInCallbackURL } from "@/lib/sign-in-callback";
+import { getSignInErrorMessage } from "@/lib/sign-in-error-message";
 
-function getPortalCallbackURL() {
+function getSignInCallbackURL() {
   if (typeof window === "undefined") return "/account/dashboard";
-  const host = window.location.hostname.toLowerCase();
-  if (host === "seller.exgarasi.id") return "/seller/dashboard";
-  if (host === "admin.exgarasi.id") return "/admin/dashboard";
-  return "/account/dashboard";
+  return resolveSignInCallbackURL(
+    new URLSearchParams(window.location.search).get("callbackURL"),
+    window.location.origin,
+    window.location.hostname,
+  );
 }
 
 export default function SignInPage() {
   const router = useRouter();
   const { locale } = useLocale();
   const id = locale === "id";
+  const errorLocale = id ? "id" : "en";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,10 +33,10 @@ export default function SignInPage() {
     setGoogleBusy(true);
     setError("");
     try {
-      const result = await signIn.social({ provider: "google", callbackURL: getPortalCallbackURL() });
-      if (result.error) setError(result.error.message ?? (id ? "Gagal masuk dengan Google. Silakan coba lagi." : "Unable to sign in with Google. Please try again."));
+      const result = await signIn.social({ provider: "google", callbackURL: getSignInCallbackURL() });
+      if (result.error) setError(getSignInErrorMessage(result.error.code, errorLocale));
     } catch {
-      setError(id ? "Tidak dapat menghubungi Google Sign In. Silakan coba lagi." : "Unable to start Google Sign In. Please try again.");
+      setError(getSignInErrorMessage(null, errorLocale));
     } finally {
       setGoogleBusy(false);
     }
@@ -43,12 +47,12 @@ export default function SignInPage() {
     setBusy(true);
     setError("");
     try {
-      const callbackURL = getPortalCallbackURL();
+      const callbackURL = getSignInCallbackURL();
       const result = await signIn.email({ email, password, callbackURL });
-      if (result.error) setError(result.error.message ?? (id ? "Gagal masuk. Periksa kembali data Anda." : "Unable to sign in. Please check your details."));
+      if (result.error) setError(getSignInErrorMessage(result.error.code, errorLocale));
       else router.push(callbackURL);
     } catch {
-      setError(id ? "Terjadi gangguan. Silakan coba lagi." : "Something went wrong. Please try again.");
+      setError(getSignInErrorMessage(null, errorLocale));
     } finally {
       setBusy(false);
     }
@@ -78,7 +82,7 @@ export default function SignInPage() {
               <label className="block text-[11px] font-bold text-[#333b48]">{id ? "Kata sandi" : "Password"}<input type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••••" className="mt-2.5 h-12 w-full rounded-xl border border-[#dfe5eb] bg-[#fbfcfd] px-4 text-[13px] font-normal outline-none transition placeholder:text-[#a5aeba] focus:border-[#0099ff] focus:bg-white focus:ring-4 focus:ring-[#0099ff]/10"/></label>
               <div className="mt-2 text-right"><Link href="/forgot-password" className="text-[11px] font-semibold text-[#008fe8] hover:underline">{id ? "Lupa kata sandi?" : "Forgot password?"}</Link></div>
             </div>
-            {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</p>}
+            {error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">{error}</p>}
             <button disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#111318] text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff] disabled:cursor-not-allowed disabled:opacity-50">{busy ? (id ? "Sedang masuk..." : "Signing in...") : (id ? "Masuk ke akun" : "Sign in")}<ArrowRight size={15}/></button>
           </form>
           <p className="mt-7 text-center text-[12px] text-[#818b99]">{id ? "Belum punya akun?" : "New to EXGARASI?"} <Link href="/sign-up" className="font-bold text-[#008fe8] hover:underline">{id ? "Buat akun" : "Create an account"}</Link></p>
