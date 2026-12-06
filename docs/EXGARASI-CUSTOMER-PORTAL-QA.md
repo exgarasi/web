@@ -16,6 +16,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | Next.js build | Pass | `npm run build` on the isolated customer worktree |
 | Cloudflare OpenNext build | Pass | `npm run cf:build`; Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
+| Catalog overflow recheck | Pass at checked widths | Read-only browser measurement on 2026-12-06 at 320px and 390px found `scrollWidth === clientWidth` and no element outside the document on the public catalog. At 390px the browser reserves 15px for its vertical scrollbar (`innerWidth=390`, `clientWidth=375`); this is not horizontal overflow. Local catalog fallback also had no horizontal overflow at either width, but has no live cards. |
 | Customer journey E2E | Not run | Requires coordinated `EXGARASI-dev` buyer/seller fixtures and cleanup plan |
 | DOKU sandbox | Blocked | Contract, credentials, callback configuration, and webhook verification contract are not in the repository |
 | Buyer receipt confirmation | Blocked | No buyer-authorized backend transition endpoint/function exists |
@@ -53,7 +54,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
 | P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query and category-count aggregation unit tests; DB E2E needed |
 | P1-04 | Navigate category/subcategory while filters are active | Other filters remain applied; pagination resets to the first page | Covered by catalog-query unit tests; browser check needed |
-| P1-04a | Root category badge count and category filtering | Badge shows active approved listing count for the root and its active subcategories; selecting the root returns those listings | Count roll-up unit-tested; read-only catalog query/browser recheck needed |
+| P1-04a | Root category badge count and category filtering | Badge shows active approved listing count for the root and its active subcategories; selecting the root returns those listings | Local count roll-up unit-tested. Read-only Production observation showed 3 Diecast listings while the currently deployed badge still showed 0; local fix is not yet deployed. |
 | P1-05 | Browse more than 48 results | Next/previous navigation exposes all result pages without losing filters | Implemented; DB/browser E2E needed |
 | P1-06 | Price sort without choosing a currency | Sort falls back to newest; prices from IDR and USD are never compared as one numeric scale | Covered by catalog query tests |
 | P1-07 | Unknown filter values and malformed page numbers | Values fall back safely; no SQL error or reflected markup | Covered by catalog query tests |
@@ -95,7 +96,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P2-01 | Switch Indonesian/English across home, catalog, product, cart, checkout, orders, and tracking | Labels, errors, empty states, form validation, dates, and navigation use one selected language | Catalog filter labels and accessible names are unit-tested in both locales; full browser audit needed |
 | P2-02 | Display IDR and USD listings and change display currency | Stored order/listing currency is never silently changed; totals and payment instructions use transaction currency | Manual E2E needed |
 | P2-03 | Exchange-rate provider is slow, unavailable, malformed, or stale | Native price remains visible; converted value is clearly unavailable or uses an approved cached backend rate | Current browser calls external rate provider; integration decision needed |
-| P2-04 | View at widths 320, 360, 390, 768, 1024, and 1440 px | No horizontal overflow or obscured primary action; forms and tracking remain usable | Browser/device QA needed |
+| P2-04 | View at widths 320, 360, 390, 768, 1024, and 1440 px | No horizontal overflow or obscured primary action; forms and tracking remain usable | Catalog checked in browser at 320px and 390px on 2026-12-06: no horizontal overflow reproduced on public page or local fallback. 360/768/1024/1440px and forms/tracking still need device/browser QA. |
 | P2-05 | Keyboard-only use, focus order, screen reader names, contrast, and reduced motion | All actions are reachable, focus is visible, controls have localized accessible names, and status is not color-only | Accessibility audit needed |
 | P2-06 | Slow network, API 401/409/500, and retry | Loading/error states are understandable; retries do not duplicate orders or proofs | Browser/API E2E needed |
 | P2-07 | Long seller, product, address, and tracking values | Layout remains readable on mobile; long untrusted text does not overflow or execute as markup | Browser/security QA needed |
