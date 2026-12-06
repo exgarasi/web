@@ -27,8 +27,7 @@ export function SellerCatalogProductForm({ stores, categories, brands }: { store
       let id = listingId;
       if (!id) {
         if (images.length < 1 || images.length > 5) throw new Error("Pilih 1–5 foto produk sebelum menyimpan.");
-        const { category, ...product } = values;
-        const response = await fetch("/api/seller/catalog-products", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...product, categoryId: category }) });
+        const response = await fetch("/api/seller/catalog-products", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(values) });
         const result = await response.json() as { listingId?: string; error?: string };
         if (!response.ok || !result.listingId) throw new Error(result.error || "Gagal menyimpan produk.");
         id = result.listingId; setListingId(id);

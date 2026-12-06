@@ -17,8 +17,9 @@ The requester agreed to ship a narrowed Phase 1 and record the remaining capabil
 - Read-only audit history with sensitive metadata filtered from display.
 - Official store support email and WhatsApp contact fields only.
 
-### Phase 1 deferrals still outstanding
+### Explicitly deferred to Phase 2 / integration work
 
+- Category create/edit/reparent/reorder/activate/deactivate controls.
 - Seller suspension/reactivation and suspension of active listings.
 - Product/customer report queue and moderation-history backend for those actions.
 - Marketplace-wide operational settings beyond the existing official-store contact fields.
@@ -28,13 +29,12 @@ The requester agreed to ship a narrowed Phase 1 and record the remaining capabil
 
 The Phase 1 PR must remain Draft until the release QA gates in `docs/ADMIN-CENTER-QA.md` pass and the integration audit confirms that the deferred list is understood. The full original Definition of Done remains outstanding for Phase 2.
 
-## Category management writes — Phase 2 implementation
+## Category management writes
 
-- **Database contract verified read-only:** Supabase managed history contains `exgarasi_0045_category_admin_write_policy`; current `pg_policies` has Admin-guarded INSERT/UPDATE policies for `exgarasi_app`, and `information_schema.role_table_grants` confirms SELECT/INSERT/UPDATE without DELETE. `audit_logs` permits app INSERT under `app_is_admin()`. This project is used by the Production Worker, so no live data was changed during verification.
-- **Implementation:** the Admin branch adds `GET/POST/PATCH /api/admin/categories` and a category/subcategory manager. Writes run through the authenticated request transaction and append `audit_logs` in that same transaction. The UI never exposes hard delete; legacy roots remain read-only; existing slugs cannot be edited.
-- **Integrity:** category updates preserve category IDs and only update the `categories` row. They do not update or delete products, SKUs, listings, or order snapshots. Deactivation is non-destructive. The currently verified catalog roots are inactive; this code does not activate or otherwise modify existing category data automatically.
-- **Validation:** unit, lint, typecheck, Next.js, and OpenNext checks are run on this branch. Authenticated database/browser E2E is still outstanding because the available EXGARASI-dev project is also the Production database and no local PostgreSQL fixture is available.
-- **Release status:** category-management code was deployed directly to Cloudflare Worker `exgarasi` on 2026-12-06 (version `cc38ff05-7010-49cd-8660-418f27e9597a`) under the requester's explicit Production deployment authorization. PR #62 remains Draft and unmerged pending integration audit. Post-deploy unauthenticated smoke checks returned health 200, category API 403, and Admin page redirect 307. No migration or live category data change was made.
+- **Files affected by integration:** `database/**` policies/grants and a narrowly scoped admin category API/RPC; the local read-only view is `src/app/admin/categories/page.tsx`.
+- **Current limitation:** `categories` only has a read policy in the available migrations. There is no role-authorized write RPC or matching audit contract.
+- **Request:** approve a reviewed, forward-only RLS/grant/RPC design for create, edit, parent/child, sort order, and activation. The write must preserve old category references, product SKUs, and transaction snapshots and atomically append `audit_logs`.
+- **Impact:** category changes are visible read-only until the database integration is approved and released.
 
 ## Seller suspension, active listing suspension, and reports
 

@@ -18,7 +18,6 @@ const labels: Record<string,string> = {
 export default async function AdminOrdersPage() {
   const access = await getAdminAccess("orders.read");
   if (!access) redirect("/");
-  const canViewOrderDetails = access.roles.some((role) => role === "admin" || role === "super_admin");
 
   const orders = await withAuthenticatedDb(tx => tx`
     select o.id, o.order_number, o.status::text as status, o.total_amount,
@@ -58,7 +57,7 @@ export default async function AdminOrdersPage() {
           const fulfillment = Array.isArray(order.fulfillment) ? order.fulfillment as {number:string;status:string;store:string;tracking:string|null;courier:string|null}[] : [];
           return <article key={String(order.id)} className="rounded-2xl border border-gray-200 bg-white p-5">
             <div className="flex flex-wrap justify-between gap-3">
-              <div><h2 className="font-bold">{canViewOrderDetails ? <Link href={`/admin/orders/${String(order.id)}`} className="hover:text-sky-700 hover:underline">{String(order.order_number)}</Link> : String(order.order_number)}</h2><p className="mt-1 text-xs text-gray-500">{String(order.buyer_name)} · {String(order.buyer_email)}</p><p className="mt-1 text-xs text-gray-500">{new Date(String(order.placed_at)).toLocaleString("id-ID")}</p></div>
+              <div><h2 className="font-bold">{String(order.order_number)}</h2><p className="mt-1 text-xs text-gray-500">{String(order.buyer_name)} · {String(order.buyer_email)}</p><p className="mt-1 text-xs text-gray-500">{new Date(String(order.placed_at)).toLocaleString("id-ID")}</p></div>
               <div className="text-right"><span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700">{labels[String(order.status)]??String(order.status)}</span><p className="mt-2 text-sm font-bold">{new Intl.NumberFormat("id-ID",{style:"currency",currency:String(order.currency).trim(),maximumFractionDigits:0}).format(Number(order.total_amount))}</p></div>
             </div>
             {fulfillment.length ? <div className="mt-4 space-y-2 border-t pt-4">

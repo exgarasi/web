@@ -24,19 +24,12 @@ export default async function NewSellerCatalogProductPage() {
         )) order by s.name
     `;
     const categories = await tx`
-      select c.id, c.name, (
-        select count(*)::int from public.categories match
-        left join public.categories match_root on match_root.id=match.parent_id
-        where match.is_active and lower(match.name)=lower(c.name) and (
-          (match.parent_id is null and match.slug like 'catalog-%')
-          or (match.parent_id is not null and match_root.parent_id is null and match_root.is_active and match_root.slug like 'catalog-%')
-        )
-      ) as name_count
+      select c.name, count(*) over (partition by lower(c.name)) as name_count
       from public.categories c
       left join public.categories root on root.id=c.parent_id
-      where c.is_active and c.vertical = 'automotive' and (
+      where c.is_active and (
         (c.parent_id is null and c.slug like 'catalog-%')
-        or (c.parent_id is not null and root.parent_id is null and root.is_active and root.vertical = 'automotive' and root.slug like 'catalog-%')
+        or (c.parent_id is not null and root.parent_id is null and root.is_active and root.slug like 'catalog-%')
       ) order by c.sort_order, c.name
     `;
     const brands = await tx`select name from public.brands order by name limit 500`;
@@ -46,7 +39,7 @@ export default async function NewSellerCatalogProductPage() {
   const stores: StoreOption[] = data.stores.map((row) => ({ id: String(row.id), name: String(row.name) }));
   const categories: CatalogOption[] = data.categories
     .filter((row) => Number(row.name_count) === 1)
-    .map((row) => ({ value: String(row.id), label: String(row.name) }));
+    .map((row) => ({ value: String(row.name), label: String(row.name) }));
   const brands = data.brands.map((row) => String(row.name));
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
@@ -54,9 +47,7 @@ export default async function NewSellerCatalogProductPage() {
     <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 lg:py-12">
       <Link href="/seller/listings" className="text-xs font-semibold text-[#667085] hover:text-sky-600">← Kembali ke produk & stok</Link>
       <div className="mt-5"><p className="text-[10px] font-bold tracking-[.2em] text-sky-600">EXGARASI / SELLER CENTER</p><h1 className="mt-2 text-3xl font-black tracking-tight">Tambah produk katalog</h1><p className="mt-2 text-sm text-gray-500">Produk disimpan sebagai draft dan menunggu moderasi Admin sebelum ditampilkan.</p></div>
-      {!stores.length ? <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-7"><h2 className="font-bold">Toko aktif belum tersedia</h2><p className="mt-2 text-sm text-gray-600">Produk katalog dapat ditambahkan setelah toko aktif dan Anda mendapat akses katalog.</p></section>
-        : !categories.length ? <section className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-7"><h2 className="font-bold">Belum ada kategori katalog aktif</h2><p className="mt-2 text-sm text-gray-600">Admin perlu mengaktifkan kategori di <Link href="https://admin.exgarasi.id/admin/categories" className="font-semibold text-sky-700 underline">Admin Center → Kategori</Link>. Setelah kategori aktif, formulir produk akan muncul di sini. Data produk tidak akan disimpan ke kategori nonaktif.</p></section>
-        : <SellerCatalogProductForm stores={stores} categories={categories} brands={brands} />}
+      {stores.length && categories.length ? <SellerCatalogProductForm stores={stores} categories={categories} brands={brands} /> : <section className="mt-8 rounded-2xl border bg-white p-7"><h2 className="font-bold">Toko atau kategori belum siap</h2><p className="mt-2 text-sm text-gray-500">Pastikan toko sudah aktif dan Admin mengaktifkan kategori katalog terlebih dahulu.</p></section>}
     </div>
     <WorkspaceFooter workspace="Seller" />
   </main>;

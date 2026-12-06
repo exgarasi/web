@@ -72,7 +72,7 @@ export default async function SellerListingsPage() {
             <div><p className="text-gray-500">Tersedia</p><p className="mt-1 font-bold">{Number(row.available_stock)}</p></div>
           </div>
           <p className="mt-3 text-xs text-gray-500">Status moderasi: {String(row.moderation_status)}</p>
-          {Boolean(row.can_manage_listing) && String(row.status) !== "archived" ? <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4"><Link href={`/seller/listings/${row.id}/edit`} className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500 hover:text-sky-700">Edit produk</Link><ListingDeactivate listingId={String(row.id)} title={String(row.title)} /></div> : null}
+          {Boolean(row.can_manage_listing) && String(row.status) !== "archived" ? <div className="mt-4 border-t border-gray-100 pt-4"><ListingDeactivate listingId={String(row.id)} title={String(row.title)} /></div> : null}
         </article>)}
       </div>}
     </section>

@@ -2,29 +2,20 @@ import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { resolvePublicImageUrl } from "@/lib/image-url";
 import { publicErrorMessage } from "@/lib/public-error";
-import { readBoundedJsonBody } from "@/lib/bounded-json";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const parsedBody = await readBoundedJsonBody(request, 8 * 1024);
-  if (!parsedBody.ok) {
-    return NextResponse.json({ error: parsedBody.status === 413 ? "Permintaan terlalu besar." : "Data keranjang tidak valid." }, { status: parsedBody.status });
-  }
-  const body = parsedBody.value as { listingId?: unknown; quantity?: unknown; intent?: unknown } | null;
+  const body = await request.json().catch(() => null) as { listingId?: unknown; quantity?: unknown } | null;
   const listingId = typeof body?.listingId === "string" ? body.listingId : "";
   const quantity = Number(body?.quantity ?? 1);
-  const intent = body?.intent ?? "cart";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(listingId)
-    || !Number.isInteger(quantity) || quantity < 1 || quantity > 20
-    || !["cart", "buy_now"].includes(String(intent))) {
+    || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
     return NextResponse.json({ error: "Produk atau jumlah tidak valid." }, { status: 400 });
   }
 
   try {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
-      // Serialize cart creation per user so concurrent first adds cannot race the one-active-cart unique index.
-      await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
       const listings = await tx`
         select l.id, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
         from public.listings l
@@ -43,17 +34,8 @@ export async function POST(request: Request) {
         select id from public.carts
         where user_id=${appUserId}::uuid
           and status='active'
-        order by created_at desc for update
+        order by created_at desc limit 1 for update
       `;
-      if (intent === "buy_now" && carts.length > 0) {
-        const existingItems = await tx`
-          select ci.id from public.cart_items ci
-          join public.carts c on c.id=ci.cart_id
-          where c.user_id=${appUserId}::uuid and c.status='active'
-          limit 1 for update of ci
-        `;
-        if (existingItems.length) throw new Error("CART_NOT_EMPTY");
-      }
       const cart = carts[0] ?? (await tx`
         insert into public.carts(user_id,status)
         values(public.app_current_user_id(),'active') returning id
@@ -78,13 +60,12 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Gagal menambahkan produk ke keranjang.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "PRODUCT_UNAVAILABLE" ? 404
-      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK", "CART_NOT_EMPTY"].includes(message) ? 409 : 500;
-    return NextResponse.json({ code: message === "CART_NOT_EMPTY" ? message : undefined, error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
+      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK"].includes(message) ? 409 : 500;
+    return NextResponse.json({ error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
       UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
       PRODUCT_UNAVAILABLE: "Produk tidak tersedia.",
       OUT_OF_STOCK: "Stok produk habis.",
       INSUFFICIENT_STOCK: "Jumlah melebihi stok yang tersedia.",
-      CART_NOT_EMPTY: "Keranjang Anda masih berisi produk. Selesaikan dari keranjang, atau kosongkan sebelum memakai Beli sekarang.",
     }) }, { status });
   }
 }

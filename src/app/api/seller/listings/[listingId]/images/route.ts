@@ -50,12 +50,11 @@ export async function POST(request: Request) {
 
   try {
     const listing = await withAuthenticatedDb(async (tx) => tx`
-      select l.id, l.store_id, l.status::text as status,
-        (select count(*)::int from public.listing_images li where li.listing_id=l.id) as image_count
+      select l.id, l.store_id
       from public.listings l
       join public.stores s on s.id = l.store_id
       where l.id = ${listingId}::uuid
-        and l.status <> 'archived'
+        and l.status = 'draft'
         and s.status = 'active'
         and (
           s.owner_user_id = public.app_current_user_id()
@@ -76,9 +75,6 @@ export async function POST(request: Request) {
         { status: 404 },
       );
     }
-    if (Number(listing[0].image_count) + files.length > MAX_FILES) {
-      return NextResponse.json({ error: `Galeri maksimal ${MAX_FILES} foto. Hapus atau ganti foto lama sebelum menambah lagi.` }, { status: 409 });
-    }
 
     const uploaded: Array<{ key: string; alt: string; sort: number }> = [];
     try {
@@ -93,25 +89,11 @@ export async function POST(request: Request) {
         uploaded.push({
           key,
           alt: file.name.replace(/[<>]/g, "").slice(0, 160) || "Vehicle photo",
-          sort: Number(listing[0].image_count) + index,
+          sort: index,
         });
       }
 
       await withAuthenticatedDb(async (tx) => {
-        const locked = await tx`
-          select l.id from public.listings l
-          join public.stores s on s.id=l.store_id
-          where l.id=${listingId}::uuid and l.store_id=${listing[0].store_id}::uuid
-            and l.status <> 'archived' and s.status='active'
-            and (s.owner_user_id=public.app_current_user_id() or exists (
-              select 1 from public.store_members sm where sm.store_id=s.id
-                and sm.user_id=public.app_current_user_id() and sm.member_role in ('owner','manager','catalog')
-            ))
-          for update of l
-        `;
-        if (!locked.length) throw new Error("LISTING_NOT_FOUND");
-        const countRows = await tx`select count(*)::int as count from public.listing_images where listing_id=${listingId}::uuid`;
-        if (Number(countRows[0]?.count ?? 0) + uploaded.length > MAX_FILES) throw new Error("TOO_MANY_LISTING_IMAGES");
         for (const item of uploaded) {
           await tx`
             insert into public.listing_images (listing_id, object_key, alt_text, sort_order)
@@ -129,14 +111,10 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Gagal mengunggah foto listing.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "INVALID_IMAGE_CONTENT" ? 400
-      : message === "TOO_MANY_LISTING_IMAGES" ? 409
-      : message === "LISTING_NOT_FOUND" ? 404
       : 500;
     return NextResponse.json({
       error: publicErrorMessage(error, "Gagal mengunggah foto listing.", {
         UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
-        TOO_MANY_LISTING_IMAGES: `Galeri maksimal ${MAX_FILES} foto. Hapus foto lama sebelum menambah lagi.`,
-        LISTING_NOT_FOUND: "Listing tidak ditemukan atau akses toko tidak diizinkan.",
         INVALID_IMAGE_CONTENT: "Gambar harus berupa JPG, PNG, atau WebP valid, maksimal 8.000 piksel per sisi dan 16 megapiksel.",
         LISTING_IMAGE_STORAGE_NOT_CONFIGURED: "Penyimpanan foto listing belum dikonfigurasi.",
       }),
