@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminAccess } from "@/lib/admin-permissions";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { getSafeAdminErrorDiagnostics } from "@/lib/admin-error-diagnostics";
 import {
   parseCategoryCreateInput,
   parseCategoryUpdateInput,
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ category }, { status: 201 });
   } catch (error) {
+    console.error(JSON.stringify(getSafeAdminErrorDiagnostics(error, "create")));
     const { status, message } = statusForError(error);
     return NextResponse.json({ error: message }, { status });
   }
@@ -169,6 +171,7 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ category });
   } catch (error) {
+    console.error(JSON.stringify(getSafeAdminErrorDiagnostics(error, "update")));
     const { status, message } = statusForError(error);
     return NextResponse.json({ error: message }, { status });
   }
