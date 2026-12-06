@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 const navigation = [
   { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
-  { label: "Inventaris", labelEn: "Inventory", icon: Boxes, soon: true },
+  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes },
   { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
   { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
@@ -103,6 +103,7 @@ export default async function AdminDashboard() {
   const visibleNavigation = navigation.filter((item) =>
     item.active
     || (item.href === "/admin/catalog" && canReadCatalog)
+    || (item.href === "/admin/inventory" && canReadCatalog)
     || (item.href === "/admin/seller-verifications" && canAdminSellers)
     || (item.href === "/admin/payments" && canVerifyPayments)
     || (item.href === "/admin/orders" && canReadOrders && canReadPlatform)

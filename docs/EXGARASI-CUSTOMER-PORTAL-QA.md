@@ -6,21 +6,15 @@ This plan covers buyer-facing marketplace behavior from discovery through post-p
 
 Payment-method/currency enforcement, DOKU processing, and buyer receipt confirmation require backend coordination. Vehicle orders are rejected by the active order-creation function. The Customer Portal must not treat a UI-only restriction as a security control; the backend remains authoritative for stock, ownership, payment, and order-state transitions.
 
-## Public catalog follow-up — 2026-12-06
-
-- Existing read-only Production QA recorded 9 px horizontal overflow in the public catalog at 390 px. The header adjustment from the local RC was carried onto `codex/customer-portal-public-qa`, then a 320 px browser check found the category/count/currency row still pushed the page wider than the viewport. The header now compacts at narrow widths and that metadata row stacks below the category label on small screens.
-- Scope is limited to `src/app/catalog/page.tsx`. No catalog query, auth/session, API, database, payment, or vehicle rules changed.
-- Local Next.js browser smoke at 320 px and 390 px confirms the catalog has no horizontal scrollbar, and the Masuk link remains visible. `/sign-in` and its `/sign-up` link render; catalog data correctly shows the unavailable fallback because this worktree has no backend credentials. Authentication and data-changing E2E remain unverified. Lint, typecheck, tests, Next build, and OpenNext build were rerun on the final branch state.
-
 ## Current verification snapshot
 
 | Gate | Result | Notes |
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | Full integrated suite 102/102; Customer Portal adds vehicle checkout error mapping, public-session fallback, payment-currency rules, repeated query parameters, and catalog pagination coverage |
-| Next.js build | Pass | Existing portal build |
-| Cloudflare OpenNext build | Pass | Windows emits a WSL recommendation |
+| Unit tests | Pass | Full integrated suite 126/126, including safe order-history page parsing, 20-row pagination/has-next behavior, localized IDR/USD display, and localized dates |
+| Next.js build | Pass | `npm run build` on the isolated customer worktree |
+| Cloudflare OpenNext build | Pass | `npm run cf:build`; Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
 | Customer journey E2E | Not run | Requires coordinated `EXGARASI-dev` buyer/seller fixtures and cleanup plan |
 | DOKU sandbox | Blocked | Contract, credentials, callback configuration, and webhook verification contract are not in the repository |
@@ -105,6 +99,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P2-06 | Slow network, API 401/409/500, and retry | Loading/error states are understandable; retries do not duplicate orders or proofs | Browser/API E2E needed |
 | P2-07 | Long seller, product, address, and tracking values | Layout remains readable on mobile; long untrusted text does not overflow or execute as markup | Browser/security QA needed |
 | P2-08 | Refresh order detail after payment or tracking updates | Latest server state is shown without stale cache | Browser E2E needed |
+| P2-09 | Browse order history beyond the first page and switch Indonesian/English | All orders remain reachable in 20-row pages; dates and amounts use the chosen language while retaining each transaction's original currency | Parser, page-window, and currency formatter unit tests pass; authenticated browser/data E2E needed |
 
 ## Release gate
 
