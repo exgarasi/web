@@ -1,12 +1,22 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-soft: var(--brand-soft);
+}
+
 :root {
   color-scheme: light;
   --background: #f7f8fa;
   --foreground: #111827;
   --muted: #667085;
   --line: #e5e7eb;
-  --brand: #0099ff;
+  --brand: #008EFF;
+  --brand-primary: #001424;
+  --brand-soft: #D7EDFF;
+  --brand-on-primary: #ffffff;
+  --brand-on-soft: #001424;
 }
 
 * { box-sizing: border-box; }
@@ -27,4 +37,4 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
-::selection { background: #cceaff; }
+::selection { background: var(--brand-soft); color: var(--brand-on-soft); }

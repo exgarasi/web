@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, CarFront, Search, ShieldCheck, Sparkles, Store, Tag, LogOut, LayoutDashboard, Menu, X } from "lucide-react";
 import { useLocale, LanguageSwitcher } from "@/components/locale-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { signOut, useSession } from "@/lib/auth-client";
 import { CatalogGrid, type CatalogProduct } from "@/app/catalog/catalog-grid";
 
@@ -108,9 +109,8 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
       </div>
       <header className="sticky top-0 z-40 border-b border-[#edf0f3] bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-5 sm:px-8 lg:px-12">
-          <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#111318] text-[12px] font-black tracking-[-.08em] text-white sm:h-9 sm:w-9 sm:text-[13px]">EX</span>
-            <span className="text-[12px] font-black tracking-[.08em] sm:text-[19px] sm:tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span>
+          <Link href="/" aria-label="EXGARASI" className="group flex min-w-0 shrink-0 items-center">
+            <BrandLogo className="w-[136px] sm:w-[164px]" />
           </Link>
           <nav className="hidden items-center gap-9 text-[13px] font-semibold text-[#596273] lg:flex">
             <Link href="/catalog" className="transition hover:text-[#0099ff]">{locale === "id" ? "Marketplace" : "Marketplace"}</Link>
