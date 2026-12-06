@@ -22,6 +22,7 @@ type SearchParams = Promise<CatalogSearchParams>;
 export default async function CatalogPage({ searchParams }: { searchParams: SearchParams }) {
   const [params, user] = await Promise.all([searchParams, getPublicViewer(getCurrentUser)]);
   const filters = parseCatalogQuery(params);
+  const rawCategory = Array.isArray(params.category) ? params.category[0] ?? "" : params.category ?? "";
   const { q: search, category, type: productType, condition, availability, currency, sort, page } = filters;
   let products: CatalogProduct[] = [];
   let categories: CatalogBrowserCategory[] = [];
@@ -166,7 +167,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end"><p className="min-w-0 text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk di halaman ini" en="listings on this page" /></>}</p><CurrencySwitcher/></div>
         </div>
-        <CategoryBrowser categories={categories} selected={category} filters={filters} listingCounts={categoryListingCounts} />
+        <CategoryBrowser categories={categories} selected={category} rawCategory={rawCategory} filters={filters} listingCounts={categoryListingCounts} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>
         {catalogUnavailable ? (
           <div role="alert" className="mt-6 rounded-[26px] border border-amber-200 bg-amber-50 px-6 py-12 text-center">
@@ -186,4 +187,5 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     </main>
   );
 }
+
 
