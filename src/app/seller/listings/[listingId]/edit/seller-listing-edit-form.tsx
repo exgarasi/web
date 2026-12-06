@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { validateSellerImageSelection } from "@/lib/seller-image-upload";
+import { classifySellerImageUploadOutcome, validateSellerImageSelection } from "@/lib/seller-image-upload";
 
 type Listing = {
   id: string; sellerSku: string; title: string; description: string; condition: string;
   priceAmount: string; currency: string; stock: number; reservedStock: number; imageCount: number;
+  existingImages: Array<{ url: string; alt: string }>;
 };
 
 export function SellerListingEditForm({ listing }: { listing: Listing }) {
@@ -18,6 +19,7 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
   const [busy, setBusy] = useState<"listing" | "images" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [uploadOutcomeUnknown, setUploadOutcomeUnknown] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
 
   function change(field: keyof typeof values, value: string) { setValues((current) => ({ ...current, [field]: value })); }
@@ -41,6 +43,7 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
   }
 
   async function uploadImages() {
+    if (uploadOutcomeUnknown) return;
     const selectionError = validateSellerImageSelection(images, listing.imageCount);
     if (selectionError) { setError(selectionError); setNotice(""); return; }
     if (!images.length) { setError("Pilih foto yang akan ditambahkan."); setNotice(""); return; }
@@ -48,10 +51,39 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
     beginAction("images");
     try {
       const body = new FormData(); body.set("listingId", listing.id); images.forEach((file) => body.append("images", file));
-      const response = await fetch(`/api/seller/listings/${listing.id}/images`, { method: "POST", body });
-      const data = await response.json() as { error?: string; uploaded?: number };
-      if (!response.ok) throw new Error(data.error || "Foto gagal diunggah. Pilihan foto tetap tersedia untuk dicoba lagi.");
-      setNotice(`${data.uploaded ?? images.length} foto berhasil ditambahkan.`);
+      let response: Response;
+      try {
+        response = await fetch(`/api/seller/listings/${listing.id}/images`, { method: "POST", body });
+      } catch {
+        setImages([]);
+        if (imageInput.current) imageInput.current.value = "";
+        setUploadOutcomeUnknown(true);
+        setError("Hasil unggah belum terkonfirmasi. Muat ulang halaman, periksa galeri foto tersimpan, lalu pilih ulang hanya jika fotonya belum ada.");
+        return;
+      }
+
+      let data: { error?: string; uploaded?: number };
+      try { data = await response.json() as { error?: string; uploaded?: number }; }
+      catch {
+        setImages([]);
+        if (imageInput.current) imageInput.current.value = "";
+        setUploadOutcomeUnknown(true);
+        setError("Respons unggah tidak terbaca, sehingga hasilnya belum terkonfirmasi. Muat ulang halaman dan periksa galeri sebelum unggah ulang.");
+        return;
+      }
+
+      const outcome = classifySellerImageUploadOutcome({
+        status: response.status, bodyParsed: true, ok: response.ok, uploaded: data.uploaded, error: data.error,
+      });
+      if (outcome.kind === "unknown") {
+        setImages([]);
+        if (imageInput.current) imageInput.current.value = "";
+        setUploadOutcomeUnknown(true);
+        setError("Hasil unggah belum terkonfirmasi. Muat ulang halaman dan periksa galeri sebelum unggah ulang.");
+        return;
+      }
+      if (outcome.kind === "failure") throw new Error(outcome.message);
+      setNotice(`${outcome.uploaded || images.length} foto berhasil ditambahkan.`);
       setImages([]);
       if (imageInput.current) imageInput.current.value = "";
       router.refresh();
@@ -72,7 +104,14 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
     <section className="border-t border-gray-100 pt-5">
       <h2 className="text-sm font-bold">Tambah foto produk</h2>
       <p className="mt-1 text-xs text-gray-500">Saat ini {listing.imageCount} dari 5 foto. Foto baru ditambahkan ke galeri.</p>
-      <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy !== null || listing.imageCount >= 5} onChange={(e) => {
+      {listing.existingImages.length > 0 && <div className="mt-3 rounded-xl border border-gray-200 p-3">
+        <p className="text-xs font-semibold text-gray-700">Foto yang sudah tersimpan</p>
+        <ul className="mt-2 flex flex-wrap gap-2">{listing.existingImages.map((image, index) => <li key={`${image.url}-${index}`}>
+          <a href={image.url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-gray-50 px-3 text-xs font-semibold text-sky-800 underline">Lihat foto {index + 1}: {image.alt}</a>
+        </li>)}</ul>
+      </div>}
+      {listing.imageCount > listing.existingImages.length && <p className="mt-2 text-xs text-amber-800">Pratinjau {listing.imageCount - listing.existingImages.length} foto belum tersedia di browser ini; jumlah galeri mengikuti catatan server.</p>}
+      <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy !== null || uploadOutcomeUnknown || listing.imageCount >= 5} onChange={(e) => {
         const selected = Array.from(e.target.files ?? []);
         const selectionError = validateSellerImageSelection(selected, listing.imageCount);
         if (selectionError) { setImages([]); setError(selectionError); setNotice(""); e.currentTarget.value = ""; return; }
@@ -83,12 +122,13 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
         <p className="font-semibold">{images.length} foto siap diunggah</p>
         <ul className="mt-1 space-y-1">{images.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="break-all">{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB</li>)}</ul>
       </div>}
+      {uploadOutcomeUnknown && <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">Muat ulang &amp; periksa galeri</button>}
     </section>
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{notice}</p>}
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <button type="submit" disabled={busy !== null} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white disabled:opacity-50">{busy === "listing" ? "Menyimpan produk…" : "Simpan perubahan"}</button>
-      <button type="button" onClick={uploadImages} disabled={busy !== null || images.length === 0 || listing.imageCount >= 5} className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054] disabled:opacity-50">{busy === "images" ? "Mengunggah foto…" : "Unggah foto terpilih"}</button>
+      <button type="button" onClick={uploadImages} disabled={busy !== null || uploadOutcomeUnknown || images.length === 0 || listing.imageCount >= 5} className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054] disabled:opacity-50">{busy === "images" ? "Mengunggah foto…" : "Unggah foto terpilih"}</button>
       <Link href="/seller/listings" aria-disabled={busy !== null} className={`rounded-full border border-[#d0d5dd] px-7 py-3.5 text-center text-sm font-semibold text-[#344054] ${busy !== null ? "pointer-events-none opacity-50" : ""}`}>Batal</Link>
     </div>
   </form>;
