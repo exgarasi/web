@@ -33,6 +33,14 @@ test("legacy catalog-diecast links resolve to the current Diecast child slug", (
   assert.equal(buildCatalogHref(parsed), "/catalog?category=diecast");
 });
 
+test("base and empty-category catalog URLs stay unfiltered and the all-categories link clears the filter", () => {
+  assert.equal(parseCatalogQuery({}).category, "");
+  assert.equal(parseCatalogQuery({ category: "" }).category, "");
+
+  const diecastFilters = parseCatalogQuery({ category: "diecast" });
+  assert.equal(buildCatalogHref(diecastFilters, { category: "" }), "/catalog");
+});
+
 test("unknown category parameters remain plain strings and cannot resolve object prototypes", () => {
   assert.equal(parseCatalogQuery({ category: "__proto__" }).category, "__proto__");
 });
@@ -106,3 +114,4 @@ test("category navigation preserves other filters and resets pagination", () => 
     "/catalog?q=civic&category=mobil-sedan&currency=IDR",
   );
 });
+
