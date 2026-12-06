@@ -12,7 +12,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 |---|---|---|
 | ESLint | Pass | Source lint only |
 | TypeScript | Pass | `tsc --noEmit` |
-| Unit tests | Pass | Full integrated suite 126/126, including safe order-history page parsing, 20-row pagination/has-next behavior, localized IDR/USD display, and localized dates |
+| Unit tests | Pass | Full integrated suite 163/163, including order-history pagination/localization, catalog filter localization, and root listing-count aggregation |
 | Next.js build | Pass | `npm run build` on the isolated customer worktree |
 | Cloudflare OpenNext build | Pass | `npm run cf:build`; Windows emits a WSL recommendation |
 | Local responsive browser smoke | Pass with integration limit | Homepage and mobile menu work at 320px and 375px; English switch works. Live listing cards show the expected unavailable state because local Hyperdrive/database credentials are not configured. |
@@ -51,8 +51,9 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 | P1-01a | Public catalog/product/store page during auth-session service failure | Public content remains browseable as anonymous; protected cart/order APIs still reject unauthenticated requests | Public session fallback unit-tested; browser check needed |
 | P1-01b | Homepage live listing sections and mobile navigation | Latest approved listings and Official listings come from the active backend catalog; mobile menu reaches marketplace, categories, Official store and account actions | Responsive mobile menu verified at 320px/375px; live DB listing check needs configured backend |
 | P1-02 | Search title, SKU, brand, make, and model | Relevant active, approved listings are returned; search input is bounded and parameterized | Unit/E2E coverage needed |
-| P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query unit tests added; DB E2E needed |
+| P1-03 | Combine category, type, condition, stock, currency, and sort filters | Every active filter is preserved in the query and applied together | Catalog query and category-count aggregation unit tests; DB E2E needed |
 | P1-04 | Navigate category/subcategory while filters are active | Other filters remain applied; pagination resets to the first page | Covered by catalog-query unit tests; browser check needed |
+| P1-04a | Root category badge count and category filtering | Badge shows active approved listing count for the root and its active subcategories; selecting the root returns those listings | Count roll-up unit-tested; read-only catalog query/browser recheck needed |
 | P1-05 | Browse more than 48 results | Next/previous navigation exposes all result pages without losing filters | Implemented; DB/browser E2E needed |
 | P1-06 | Price sort without choosing a currency | Sort falls back to newest; prices from IDR and USD are never compared as one numeric scale | Covered by catalog query tests |
 | P1-07 | Unknown filter values and malformed page numbers | Values fall back safely; no SQL error or reflected markup | Covered by catalog query tests |
@@ -91,7 +92,7 @@ Payment-method/currency enforcement, DOKU processing, and buyer receipt confirma
 
 | ID | Scenario | Expected result | Status |
 |---|---|---|---|
-| P2-01 | Switch Indonesian/English across home, catalog, product, cart, checkout, orders, and tracking | Labels, errors, empty states, form validation, dates, and navigation use one selected language | Manual browser audit needed |
+| P2-01 | Switch Indonesian/English across home, catalog, product, cart, checkout, orders, and tracking | Labels, errors, empty states, form validation, dates, and navigation use one selected language | Catalog filter labels and accessible names are unit-tested in both locales; full browser audit needed |
 | P2-02 | Display IDR and USD listings and change display currency | Stored order/listing currency is never silently changed; totals and payment instructions use transaction currency | Manual E2E needed |
 | P2-03 | Exchange-rate provider is slow, unavailable, malformed, or stale | Native price remains visible; converted value is clearly unavailable or uses an approved cached backend rate | Current browser calls external rate provider; integration decision needed |
 | P2-04 | View at widths 320, 360, 390, 768, 1024, and 1440 px | No horizontal overflow or obscured primary action; forms and tracking remain usable | Browser/device QA needed |
