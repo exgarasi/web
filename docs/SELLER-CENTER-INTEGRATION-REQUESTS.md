@@ -1,50 +1,46 @@
-# Seller Center — kebutuhan integrasi untuk koordinator
+# Seller Center — contract and QA handoff
 
-Seller Center menggunakan endpoint dan tabel yang sudah tersedia. Daftar ini mencatat fitur yang masih membutuhkan kontrak atau API dari pemilik sistem terkait. Tidak ada perubahan auth bersama, payment backend, schema, atau migration dalam branch ini.
+Status on current `main@d3a0b2302ebaee8e4c4a5b63c848ef0dfabf4c00`.
 
-Audit repository menemukan PR terbuka #39, #50, dan #9 yang sudah memuat pekerjaan Seller terkait dashboard, kategori katalog, WhatsApp, dan alur CSV. Branch ini tidak menggandakan perubahan aplikasi tersebut; dokumen ini merangkum kebutuhan integrasi yang tersisa untuk pemilik alur terkait.
+## Available Seller workflows
 
-## Sudah tersedia
+- Invitation-based seller access, verification status, store profile, WhatsApp contact, and store logo.
+- Vehicle and catalog listings: create, edit, archive, upload photos, and adjust inventory.
+- CSV template, preview, export, and create-only import with bounded file/row counts and validated catalog media.
+- Seller order queue with status filtering and pagination; fulfillment and manual tracking updates.
+- Sales snapshots and read-only transaction/payout history. No available/held balance or seller payout request is presented as operational.
 
-- Akses seller melalui undangan dan pengajuan verifikasi toko; onboarding pada aplikasi saat ini invitation-only.
-- Pemilik dan manager dapat mengatur deskripsi toko, nomor WhatsApp, dan foto/logo melalui profil toko; deskripsi memakai kolom `stores.description` yang sudah tersedia.
-- Pembuatan listing kendaraan dan produk katalog non-kendaraan, unggah foto, inventaris, dan penyesuaian stok dengan catatan. Form produk katalog memakai kategori katalog aktif, SKU unik per toko, dan RPC database yang tersedia; listing baru tetap draft sampai moderasi Admin.
-- Pemilik/manager/catalog dapat mengarsipkan listing tanpa hard delete; order yang sudah dibuat tidak diubah.
-- Validasi/preview dan ekspor CSV; preview CSV belum menyimpan produk.
-- Daftar sub-order, timeline tracking tersimpan, dan alur fulfillment/input kurir/resi tersedia di aplikasi. Audit read-only pada EXGARASI-dev mengonfirmasi migration `0035` tercatat di Supabase managed history serta fungsi `app_seller_update_fulfillment` dan `app_seller_add_tracking_event` tersedia dengan EXECUTE hanya untuk role aplikasi `exgarasi_app` (selain owner/service_role). Fungsi memeriksa identitas pengguna, keanggotaan toko, pesanan paid, dan transisi state. Runtime E2E terautentikasi masih perlu diuji dengan fixture Seller khusus.
-- Fungsi `seller_bulk_upsert_listing` dan dua overload `update_seller_catalog_listing` juga tersedia pada database aktif. Read-only privilege check EXGARASI-dev menunjukkan `exgarasi_app` dapat menjalankan `seller_bulk_upsert_listing`, sementara source migration `0036_revoke_legacy_seller_write_rpcs.sql` bermaksud mencabut grant tersebut. Koordinator harus merekonsiliasi grant antar-environment sebelum route create katalog dirilis ke Production. Seller branch menggunakan RPC hanya untuk create produk katalog. Edit katalog dan CSV commit/UI tetap berada di jalur integrasi PR #9/#39; jangan menggandakan route/UI tersebut sebelum merge/review integrasi. RPC edit yang aktif memperbarui stok fisik langsung; proteksi terhadap stok reserved harus divalidasi sebelum mengaktifkan edit.
-- Schema aktif tidak menyediakan tabel/relasi varian/SKU per varian; produk katalog saat ini menyimpan satu SKU dan satu jumlah stok per listing. Dukungan varian perlu kontrak API/schema dari koordinator.
-- Laporan baca-saja menampilkan subtotal, snapshot komisi checkout, dan net seller sebelum gateway fee untuk maksimal 100 sub-order terbaru; riwayat ledger dan status payout dibaca dari tabel yang ada, tanpa menghitung saldo.
+## Read-only QA note
 
-## Default operasional berdasarkan QA marketplace
+A read-only audit queried the database backing the Production Worker; no writes, fixtures, transactions, or migrations were performed.
 
-Default berikut mengikuti QA alur yang sudah ada di repository. Pola marketplace lain dipakai sebagai referensi UX, bukan untuk menyalin SLA, kebijakan refund, atau aturan negara/provider mereka.
+The current application code and repository CI were reviewed. Exact authenticated Seller E2E remains outstanding; it requires a dedicated isolated test environment with a disposable seller account and paid sub-order fixture. Do not create test orders or change fulfillment in Production.
 
-- **Onboarding dan publikasi:** pertahankan seller invitation-only dan produk menunggu moderasi sesuai alur yang ada. Jangan tampilkan pendaftaran mandiri atau tombol publish langsung sebelum pemilik shared auth/Admin menyetujui kontraknya.
-- **Order dan fulfillment:** tampilkan antrian tindakan seller dan detail per sub-order. Seller hanya memproses pesanan paid melalui state yang diizinkan `awaiting_fulfillment → processing → ready_to_ship → shipped`; setiap perpindahan harus memakai endpoint/RPC yang tersedia dan tidak dapat melompati status. Ini konsisten dengan QA internal. Pola marketplace umum juga memisahkan tindakan pemenuhan dari permintaan pembatalan customer; karena itu, jangan memetakan tombol “Tolak” ke fulfillment atau refund.
-- **Reject, cancel, dan refund:** belum ada aturan bisnis/endpoint yang disepakati untuk alasan penolakan, tenggat, pelepasan stok reservasi, dan refund. Untuk sekarang jangan beri seller kewenangan menolak/membatalkan order. Jika fitur diperlukan, buat alur permintaan pembatalan sebelum pengiriman dengan keputusan dan refund ditangani sesuai kontrak Admin/payment; jangan mengubah status pembayaran dari Seller Center. Kebijakan marketplace lain menunjukkan cancellation harus punya batas status dan konsekuensi refund yang jelas, tetapi batas/timing mereka tidak diterapkan ke EXGARASI.
-- **Packing dan pengiriman:** gunakan `ready_to_ship` sebagai konfirmasi sudah dikemas dan siap diserahkan. Seller memasukkan provider dan nomor resi, lalu sistem mencatat event awal dan perubahan order secara atomik sesuai QA. Jangan membuat status packing kedua yang menduplikasi state tersebut.
-- **Tracking:** lanjutkan input manual seller. Webhook carrier baru ditambahkan setelah provider, autentikasi signature, pemetaan event, idempotency, dan retry disepakati.
-- **Keuangan:** pisahkan laporan penjualan (nilai order/subtotal), transaksi dan biaya, saldo yang sedang ditahan/tersedia, settlement per sub-order, dan payout batch/status. Jangan menyebut subtotal order sebagai saldo yang bisa ditarik. Seller Center hanya menampilkan saldo atau payout yang benar-benar dikembalikan API payment/ledger; jangan menghitung saldo sendiri di UI. Marketplace lain juga membedakan ledger transaksi dari payout dan status transfer, sedangkan waktu payout bergantung provider/negara.
-- **Settlement:** settlement tetap mengikuti aturan EXGARASI yang sudah ditetapkan: setelah customer mengonfirmasi pesanan, independen per sub-order, komisi Seller → Category → Global, gateway fee dibayar seller, dan komisi transaksi lama tidak dihitung ulang.
+## Contracts needed from owners
 
-Referensi pola UX: [TikTok Shop Seller Academy — Order Management & Cancellations](https://seller-us.tiktok.com/university/essay?knowledge_id=7947040639371021), [TikTok Shop Seller Academy — Cancellation Policy](https://seller-us.tiktok.com/university/essay?course_type=1&knowledge_id=3253210454181634), dan [Shopify Help Center — Payouts](https://help.shopify.com/en/manual/payments/shopify-payments/payouts). Ini referensi pola operasional, bukan sumber aturan EXGARASI.
+### Payment and settlement
 
-## Dibutuhkan dari koordinator
+Provide an authorized balance and payout contract, including available/held amounts, payout request/status, gateway fees, and reconciliation behavior. Settlement must remain independent per sub-order after customer confirmation; commission follows Seller → Category → Global; the seller bears gateway fees; existing transaction commission snapshots must not be recalculated.
 
-| File/area | Perubahan yang dibutuhkan | Alasan dan dampak |
-| --- | --- | --- |
-| `src/app/seller/accept-invitation/page.tsx` dan shared authentication | Konfirmasikan invite-only atau sediakan onboarding seller mandiri melalui kontrak auth yang disepakati. | Saat ini seller hanya dapat menerima undangan. Pendaftaran mandiri tidak dapat ditambahkan tanpa mengubah shared authentication dan aturan approval. |
-| `src/app/api/seller/stores/profile/route.ts` | Tetapkan policy pemilik untuk mengubah status dan visibilitas toko; deskripsi, WhatsApp, dan foto/logo sudah dapat diedit seller owner/manager. | Seller tidak boleh mengaktifkan toko yang menunggu approval atau mengubah visibilitas sebelum aturan status diputuskan. |
-| Integrasi Seller product edit/CSV dari PR #9/#39 | Rekonsiliasi diff ke branch rilis, pastikan semua penulisan memakai kategori aktif dan SKU/store scope, lindungi stok reserved saat edit, jalankan E2E disposable, dan hapus duplikasi/konflik. Jangan fetch URL gambar sembarang; pertahankan upload langsung yang dibatasi tipe/ukuran atau host allowlist. Migration terkait sudah tercatat dalam Supabase managed history, tetapi tidak boleh direplay. | Tambah satu produk katalog sudah tersedia melalui form Seller yang memakai RPC aktif. Edit aman dan CSV commit masih memerlukan integrasi. Source CSV commit yang diaudit sebelumnya menggunakan `request.json()` tanpa batas byte, validasi tipe/panjang field yang lengkap, dan menerima hostname HTTPS tanpa proteksi resolusi DNS/private destination. PR #9/#39 mencakup file Seller yang overlap; jangan gandakan atau rilis sebelum review keamanan dan E2E. |
-| Varian produk | Koordinator perlu menentukan kontrak varian/SKU/inventori dan sumber API/schema yang akan digunakan. | Schema aktif hanya mendukung satu SKU dan inventori per listing. Jangan simulasikan varian sebagai JSON atribut karena itu tidak memberi stok/order per varian yang konsisten. |
-| Migration/grant reconciliation (koordinator/platform) | Tinjau perbedaan Supabase managed migration history dengan `public.schema_migrations` dan effective grants melalui rencana non-destruktif. Snapshot read-only: managed history memuat `0035`, migrasi `0044`–`0050`, serta seller listing edits; app ledger berisi 27 baris hingga `0033`, tanpa `0035`. `exgarasi_app` dapat menjalankan `seller_bulk_upsert_listing` di EXGARASI-dev walau source migration `0036` bermaksud mencabut grant. Jangan menulis ledger atau replay migration dari Seller Center. | Perbedaan riwayat dan grant dapat membuat endpoint catalog berbeda perilakunya antar-environment. Database owner perlu memastikan grant Production sesuai kontrak Seller lalu merekonsiliasi histori tanpa menghapus jejak. |
-| Uji runtime fulfillment/tracking | Sediakan akun Seller non-production dan fixture sub-order paid yang dapat dibersihkan, lalu uji transisi per sub-order, input resi, tracking event dan idempotency. | Fungsi DB dan grant aplikasi sudah terverifikasi read-only; belum ada authenticated E2E, dan tidak aman membuat transaksi/fixture produksi untuk mengujinya. |
-| Integrasi shipping-origin Seller (`codex/seller-shipping-origin`) | Gabungkan kebutuhan alamat asal pengiriman dengan batas JSON 8 KiB pada POST verifikasi. Route shipping memerlukan migration `0057_seller_shipping_origin` dan kolom tujuh field asal pengiriman; kolom tersebut belum ada pada EXGARASI-dev saat audit. Pertahankan semua pemeriksaan alamat dan error 409, tetapi jangan gabungkan atau jalankan migration sampai kontrak/rencana rilis dikonfirmasi pemilik platform. | Route verifikasi ada di dua worktree; perubahan yang masuk secara blind dapat menghilangkan batas request atau validasi alamat. Migration baru tidak tercatat di Supabase managed history dan bukan bagian dari branch Seller Center ini. |
-| Finance settlement API/operasi (belum tersedia) | Sediakan gateway fee aktual, saldo tersedia/tertahan, settlement per sub-order, serta operasi payout yang disetujui. Riwayat ledger dan payout yang sudah tercatat kini dibaca langsung dari tabel dengan scope toko. | Tabel sub-order menyediakan snapshot komisi checkout dan net sebelum gateway fee, tetapi belum ada proses yang dapat dipakai untuk menyatakan dana tersedia atau membuat payout. Kontrak wajib mempertahankan Seller → Category → Global, seller menanggung gateway fee, settlement setelah customer konfirmasi, settlement independen per sub-order, dan snapshot komisi transaksi lama. Tidak ada schema/payment backend yang diubah. |
-| Carrier tracking integration (belum tersedia) | Tetapkan provider, event mapping, autentikasi/signature, idempotency, dan retry untuk webhook carrier ke order tracking. | Route tracking yang tersedia mencatat event manual seller; status kurir belum tersinkron otomatis. |
+### Catalog and inventory backend
 
-Permintaan tersisa di tabel membutuhkan keputusan atau operasi backend milik koordinator. Audit ini read-only. Fitur Seller-only yang dapat memakai schema/API tersedia sudah diimplementasikan di branch ini tanpa mengubah shared auth, payment backend, schema, atau migration.
+Confirm a stable category identifier contract that validates the exact active Buyer catalog category and automotive/root policy. Confirm the server-side write privileges and environment parity. Any bulk update contract must preserve reserved stock; the Seller CSV workflow remains create-only until that contract is approved. Existing listing edits must reject stock below reserved quantity.
 
-Setelah pemilik integrasi menyediakan kontrak API dan keputusan bisnis di atas, Seller Center dapat menyambungkan halaman operasionalnya tanpa mengubah batas kepemilikan shared backend.
+### Seller access and store visibility
 
+Confirm that seller onboarding remains invitation-only or provide an approved shared-auth registration and verification flow. Define who may change store activation and product visibility; seller UI must not bypass Admin approval.
+
+### Product variants
+
+Define the API and data contract for per-variant SKU and inventory before adding variant controls. The current Seller form models one SKU and stock quantity per listing.
+
+### Order cancellation and carrier integration
+
+No Seller reject/cancel or refund action should be exposed until policy, stock-release behavior, and payment ownership are agreed. Carrier webhooks require a selected provider, signature verification, event mapping, idempotency, and retry rules. The current workflow uses manual tracking updates.
+
+## Release gates
+
+- Keep this document and any dependent feature work Draft until the relevant owners confirm their contracts.
+- Run authenticated E2E only in an isolated non-Production environment.
+- Do not replay or reconcile database migrations from Seller Center.
+- Do not deploy or write Production data as part of Seller contract QA.
