@@ -61,8 +61,8 @@ export default async function SellerDashboard() {
         count(*) filter (where l.status='draft')::int as draft,
         count(*) filter (where l.status='pending_review' or p.moderation_status in ('pending','pending_review'))::int as pending,
         count(*) filter (where l.status='rejected' or p.moderation_status='rejected')::int as rejected,
-        count(*) filter (where l.status='active' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)<=0)::int as out_of_stock,
-        count(*) filter (where l.status='active' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0) between 1 and 5)::int as low_stock
+        count(*) filter (where l.status='active' and p.moderation_status='approved' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)<=0)::int as out_of_stock,
+        count(*) filter (where l.status='active' and p.moderation_status='approved' and s.status='active' and coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0) between 1 and 5)::int as low_stock
       from public.listings l
       join public.products p on p.id=l.product_id
       join public.stores s on s.id=l.store_id
