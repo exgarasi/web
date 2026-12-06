@@ -1,0 +1,105 @@
+name: EXGARASI encrypted database backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type BACKUP-EXGARASI to start a manual backup
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exgarasi-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: ${{ inputs.confirm == 'BACKUP-EXGARASI' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate required configuration
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.EXGARASI_DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.EXGARASI_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EXGARASI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EXGARASI_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.EXGARASI_R2_BUCKET }}
+          AGE_RECIPIENT: ${{ vars.EXGARASI_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET AGE_RECIPIENT; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing GitHub secret/variable: $name"
+              exit 1
+            fi
+          done
+          if [[ "$R2_BUCKET" != "exgarasi-backups" ]]; then
+            echo "::error::R2 bucket must be exgarasi-backups"
+            exit 1
+          fi
+
+      - name: Install encryption utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age awscli
+
+      - name: Create PostgreSQL 17 dump
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.EXGARASI_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/exgarasi-backup"
+          docker run --rm \
+            -v "$RUNNER_TEMP/exgarasi-backup:/backup" \
+            postgres:17 \
+            pg_dump "$DATABASE_URL" \
+              --format=custom \
+              --no-owner \
+              --no-acl \
+              --schema=public \
+              --schema=better_auth \
+              --file=/backup/exgarasi-database.dump
+          test -s "$RUNNER_TEMP/exgarasi-backup/exgarasi-database.dump"
+          docker run --rm \
+            -v "$RUNNER_TEMP/exgarasi-backup:/backup" \
+            postgres:17 \
+            pg_restore --list /backup/exgarasi-database.dump >/dev/null
+          sha256sum "$RUNNER_TEMP/exgarasi-backup/exgarasi-database.dump" > "$RUNNER_TEMP/exgarasi-backup/database.sha256"
+
+      - name: Encrypt dump
+        shell: bash
+        env:
+          AGE_RECIPIENT: ${{ vars.EXGARASI_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/exgarasi-backup"
+          age --recipient "$AGE_RECIPIENT" --output exgarasi-database.dump.age exgarasi-database.dump
+          test -s exgarasi-database.dump.age
+          sha256sum exgarasi-database.dump.age > encrypted.sha256
+          rm -f exgarasi-database.dump
+
+      - name: Upload encrypted archive to Cloudflare R2
+        shell: bash
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.EXGARASI_R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.EXGARASI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.EXGARASI_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ vars.EXGARASI_R2_BUCKET }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          prefix="postgresql/${stamp}"
+          cd "$RUNNER_TEMP/exgarasi-backup"
+          aws s3 cp exgarasi-database.dump.age "s3://${R2_BUCKET}/${prefix}/exgarasi-database.dump.age" --endpoint-url "$endpoint"
+          aws s3 cp encrypted.sha256 "s3://${R2_BUCKET}/${prefix}/encrypted.sha256" --endpoint-url "$endpoint"
+          aws s3 cp database.sha256 "s3://${R2_BUCKET}/${prefix}/database.sha256" --endpoint-url "$endpoint"
+          aws s3api head-object --bucket "$R2_BUCKET" --key "${prefix}/exgarasi-database.dump.age" --endpoint-url "$endpoint" >/dev/null
+          echo "Encrypted database archive uploaded and HEAD-verified at ${prefix}"
