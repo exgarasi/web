@@ -193,7 +193,7 @@ export default async function AdminDashboard() {
             {canReadCatalog && <MetricCard href="/admin/catalog" label="Daftar produk" labelEn="Product listings" value={metrics.listings} helper="Listing produk yang tercatat" helperEn="Listings recorded in the system" icon={Package} />}
             {canReadOrders && <MetricCard href="/admin/orders" label="Total pesanan" labelEn="Total orders" value={metrics.orders} helper="Pesanan yang tercatat di sistem" helperEn="Orders recorded in the system" icon={ShoppingBag} />}
             {canManageCustomers && canReadPlatform && <MetricCard href="/admin/customers" label="Pelanggan" labelEn="Customers" value={metrics.customers} helper="Akun dengan role buyer" helperEn="Accounts with buyer role" icon={Users} />}
-            {canReadPlatform && <MetricCard href="/admin/sales" label="Pendapatan bulan ini (IDR)" labelEn="Revenue this month (IDR)" value={metrics.revenue} helper="Pesanan dibayar atau dipenuhi" helperEn="Paid or fulfilled orders" icon={CircleDollarSign} />}
+            {canReadPlatform && <MetricCard href="/admin/sales" label="Nilai bruto order bulan ini (IDR)" labelEn="Gross order value this month (IDR)" value={metrics.revenue} helper="Total order IDR dibayar atau dipenuhi" helperEn="Paid or fulfilled IDR order total" icon={CircleDollarSign} />}
             {canReadPlatform && <MetricCard href="/admin/finance" label="Komisi bulan ini (IDR)" labelEn="Commission this month (IDR)" value={metrics.commission} helper="Snapshot komisi di sub-pesanan" helperEn="Commission snapshots on sub-orders" icon={CircleDollarSign} />}
           </div>
 
