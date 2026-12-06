@@ -42,7 +42,7 @@ function money(amount: number, currency: string) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 }
 
-export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
+export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan untuk toko ini." }: { orders: SellerOrder[]; emptyMessage?: string }) {
   const router = useRouter();
   const [forms, setForms] = useState<Record<string, { courier: string; service: string; tracking: string; description: string }>>({});
   const [busy, setBusy] = useState("");
@@ -124,7 +124,7 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
     }
   }
 
-  if (orders.length === 0) return <section className="mt-8 rounded-2xl border bg-white p-8 text-sm text-gray-500">Belum ada pesanan untuk toko ini.</section>;
+  if (orders.length === 0) return <section className="mt-8 rounded-2xl border bg-white p-8 text-sm text-gray-500">{emptyMessage}</section>;
 
   return <section className="mt-8 space-y-4">
     {orders.map((order) => {
@@ -189,4 +189,5 @@ export function SellerFulfillment({ orders }: { orders: SellerOrder[] }) {
     })}
   </section>;
 }
+
 
