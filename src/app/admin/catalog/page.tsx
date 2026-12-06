@@ -7,6 +7,7 @@ import { AccountHeader } from "@/components/account-header";
 import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { LocaleText } from "@/components/locale-text";
+import { roleHasPermission } from "@/lib/admin-role-permissions";
 import { AdminListingModeration } from "./listing-moderation";
 import { AdminProductForm } from "./admin-product-form";
 
@@ -43,6 +44,9 @@ export default async function AdminCatalogPage() {
           <div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#0099ff]"><LocaleText id="Product management" en="Product management" /></p><h1 className="mt-2 text-3xl font-semibold tracking-tight"><LocaleText id="Katalog produk" en="Product catalog" /></h1><p className="mt-2 text-sm text-gray-500"><LocaleText id="Kelola listing produk EXGARASI dan partner seller." en="Manage EXGARASI and partner seller listings." /></p></div>
         </div>
         {access.activeRole === "admin" || access.activeRole === "super_admin" ? <AdminProductForm categories={categories.map((item) => ({ id: String(item.id), name: String(item.name) }))} /> : null}
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+          Queue ini hanya menampilkan 100 listing terbaru untuk ditinjau. Listing yang sudah disetujui belum bisa ditangguhkan dari panel ini, dan laporan pengguna belum memiliki inbox terhubung.
+        </div>
         <div className="mt-7 overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4"><p className="text-sm font-semibold"><LocaleText id="Daftar listing" en="Listing list" /></p><span className="text-xs text-gray-400">{products.length} <LocaleText id="listing terbaru · maks. 100" en="latest listings · max 100" /></span></div>
           {products.length === 0 ? <div className="px-6 py-16 text-center text-sm text-gray-500"><LocaleText id="Belum ada listing produk." en="No product listings yet." /></div> : (
@@ -56,7 +60,7 @@ export default async function AdminCatalogPage() {
               stock: Number(item.stock ?? 0),
               price: String(item.price_amount),
               currency: String(item.currency),
-            }))} />
+            }))} canReadAudit={roles.some((role) => roleHasPermission(role, "audit.read"))} />
           )}
         </div>
       </section>
