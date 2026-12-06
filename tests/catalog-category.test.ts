@@ -1,9 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addLegacyDiecastRoot, normalizeCatalogCategorySlug } from "../src/lib/catalog-category";
+import { addLegacyDiecastRoot, normalizeCatalogCategorySlug, resolveActiveCatalogRootSlug, type CatalogBrowserCategory } from "../src/lib/catalog-category";
+
+const actualDiecastHierarchy: CatalogBrowserCategory[] = [
+  {
+    id: "43ca08e0-36d7-460b-a035-b0f30b0b1f8c",
+    parentId: null,
+    name: "Diecast",
+    slug: "catalog-diecast",
+    children: [],
+  },
+  {
+    id: "ee7b94cd-2868-4d85-94f4-77ef04722f9f",
+    parentId: null,
+    name: "Hobi & Koleksi",
+    slug: "hobi-collectible",
+    children: [{ id: "1c793519-f6f6-4883-a6f8-6fac657e44ae", name: "Diecast", slug: "diecast" }],
+  },
+];
 
 test("maps legacy Diecast category links to the current child category slug", () => {
   assert.equal(normalizeCatalogCategorySlug("catalog-diecast"), "diecast");
+});
+
+test("legacy Diecast URL selects the top-level compatibility category", () => {
+  assert.equal(resolveActiveCatalogRootSlug(actualDiecastHierarchy, "catalog-diecast", "diecast"), "catalog-diecast");
+});
+
+test("canonical Diecast URL selects the actual child under Hobi & Koleksi", () => {
+  assert.equal(resolveActiveCatalogRootSlug(actualDiecastHierarchy, "diecast", "diecast"), "hobi-collectible");
 });
 
 test("normalizes slug casing and whitespace while retaining safe unknown slugs", () => {
@@ -31,22 +56,7 @@ test("adds a top-level Diecast alias with child count 3 and preserves Hobi paren
 
 test("uses the real legacy root ID and child count when the legacy root row exists", () => {
   const result = addLegacyDiecastRoot(
-    [
-      {
-        id: "43ca08e0-36d7-460b-a035-b0f30b0b1f8c",
-        parentId: null,
-        name: "Diecast",
-        slug: "catalog-diecast",
-        children: [],
-      },
-      {
-        id: "ee7b94cd-2868-4d85-94f4-77ef04722f9f",
-        parentId: null,
-        name: "Hobi & Koleksi",
-        slug: "hobi-collectible",
-        children: [{ id: "1c793519-f6f6-4883-a6f8-6fac657e44ae", name: "Diecast", slug: "diecast" }],
-      },
-    ],
+    actualDiecastHierarchy,
     {
       "43ca08e0-36d7-460b-a035-b0f30b0b1f8c": 0,
       "ee7b94cd-2868-4d85-94f4-77ef04722f9f": 5,
