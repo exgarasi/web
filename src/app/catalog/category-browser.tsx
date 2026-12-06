@@ -7,7 +7,7 @@ import { buildCatalogHref, type CatalogFilters } from "@/lib/catalog-query";
 
 type Category = { id: string; parentId: string | null; name: string; slug: string; children: { id: string; name: string; slug: string }[] };
 
-export function CategoryBrowser({ categories, selected, filters }: { categories: Category[]; selected: string; filters: CatalogFilters }) {
+export function CategoryBrowser({ categories, selected, filters, listingCounts }: { categories: Category[]; selected: string; filters: CatalogFilters; listingCounts: Record<string, number> }) {
   const router = useRouter();
   const activeSlug = categories.find((item) => item.slug === selected || item.children.some((child) => child.slug === selected))?.slug ?? categories[0]?.slug ?? "";
   const { locale } = useLocale();
@@ -47,7 +47,7 @@ export function CategoryBrowser({ categories, selected, filters }: { categories:
           {categories.map((item) => (
             <button key={item.id} type="button" onClick={() => router.push(buildCatalogHref(filters, { category: item.slug }))} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{visibleChildren[item.slug]?.length ?? 0}</span>
+              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{listingCounts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>
