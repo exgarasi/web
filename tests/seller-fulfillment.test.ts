@@ -55,3 +55,13 @@ test("seller order workspace reads and displays persisted tracking events", () =
   assert.match(fulfillmentUi, /event\.description/);
 });
 
+test("seller order queue filters authorized sub-orders and paginates newest-first", () => {
+  assert.match(orderPage, /parseSellerOrderStatus\(params\.status\)/);
+  assert.match(orderPage, /so\.status::text = \$\{status\}/);
+  assert.match(orderPage, /sm\.member_role in \('owner','manager','fulfillment'\)/);
+  assert.match(orderPage, /limit \$\{ORDER_HISTORY_PAGE_SIZE \+ 1\}/);
+  assert.match(orderPage, /offset \$\{\(page - 1\) \* ORDER_HISTORY_PAGE_SIZE\}/);
+  assert.match(orderPage, /Navigasi halaman pesanan/);
+});
+
+
