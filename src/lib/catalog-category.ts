@@ -13,6 +13,23 @@ export function normalizeCatalogCategorySlug(value: string): string {
   return legacyCategoryAliases.get(slug) ?? slug;
 }
 
+export function resolveActiveCatalogRootSlug(
+  categories: CatalogBrowserCategory[],
+  rawCategory: string,
+  normalizedCategory: string,
+): string {
+  const exactRoot = categories.find(category => category.slug === rawCategory);
+  if (exactRoot) return exactRoot.slug;
+
+  const exactChildRoot = categories.find(category => category.children.some(child => child.slug === rawCategory));
+  if (exactChildRoot) return exactChildRoot.slug;
+
+  return categories.find(category => normalizeCatalogCategorySlug(category.slug) === normalizedCategory)?.slug
+    ?? categories.find(category => category.children.some(child => child.slug === normalizedCategory))?.slug
+    ?? categories[0]?.slug
+    ?? "";
+}
+
 export function addLegacyDiecastRoot(
   categories: CatalogBrowserCategory[],
   listingCounts: Record<string, number>,
