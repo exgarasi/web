@@ -4,16 +4,31 @@ import { AccountHeader } from "@/components/account-header";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { ORDER_HISTORY_PAGE_SIZE, parseOrderHistoryPage, sliceOrderHistoryPage } from "@/lib/order-history";
+import { parseSellerOrderStatus, SELLER_ORDER_STATUSES } from "@/lib/seller-order-queue";
 import { SellerFulfillment } from "./seller-fulfillment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export default async function SellerOrdersPage() {
+const STATUS_LABELS: Record<string, string> = {
+  awaiting_fulfillment: "Menunggu diproses",
+  processing: "Sedang diproses",
+  ready_to_ship: "Siap dikirim",
+  shipped: "Dikirim",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
+  refunded: "Dikembalikan",
+};
+
+export default async function SellerOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string | string[]; status?: string | string[] }> }) {
   const user = await getCurrentUser();
   if (!user || user.status !== "active") redirect("/sign-in");
   if (!Array.isArray(user.roles) || !user.roles.includes("seller")) redirect("/account/dashboard");
 
+  const params = await searchParams;
+  const page = parseOrderHistoryPage(params.page);
+  const status = parseSellerOrderStatus(params.status);
   const rows = await withAuthenticatedDb((tx) => tx`
     select
       so.id as sub_order_id,
@@ -58,11 +73,14 @@ export default async function SellerOrdersPage() {
       s.owner_user_id = ${user.id}::uuid
       or sm.member_role in ('owner','manager','fulfillment')
     )
-    order by o.placed_at desc
-    limit 100
+      and (${status} = '' or so.status::text = ${status})
+    order by o.placed_at desc, so.id desc
+    limit ${ORDER_HISTORY_PAGE_SIZE + 1}
+    offset ${(page - 1) * ORDER_HISTORY_PAGE_SIZE}
   `);
 
-  const orders = rows.map((row) => ({
+  const { orders: visibleRows, hasNextPage } = sliceOrderHistoryPage(rows);
+  const orders = visibleRows.map((row) => ({
     subOrderId: String(row.sub_order_id),
     subOrderNumber: String(row.sub_order_number),
     orderNumber: String(row.order_number),
@@ -90,9 +108,29 @@ export default async function SellerOrdersPage() {
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center</p>
       <h1 className="mt-2 text-3xl font-black">Pesanan & Pengiriman</h1>
       <p className="mt-2 text-sm text-gray-500">Proses pesanan yang sudah lunas, masukkan kurir dan nomor resi, lalu tambahkan pembaruan tracking.</p>
-      <SellerFulfillment orders={orders} />
+      <form method="get" className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+        <label className="text-xs font-semibold text-gray-600">Filter status
+          <select name="status" defaultValue={status} className="mt-1 block h-10 min-w-56 rounded-lg border border-gray-300 bg-white px-3 text-sm">
+            <option value="">Semua status</option>
+            {SELLER_ORDER_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}
+          </select>
+        </label>
+        <button type="submit" className="h-10 rounded-lg bg-[#111318] px-4 text-xs font-bold text-white">Terapkan filter</button>
+        {status ? <Link href="/seller/orders" className="inline-flex h-10 items-center px-2 text-xs font-semibold text-sky-700 hover:underline">Hapus filter</Link> : null}
+      </form>
+      <p className="mt-3 text-xs text-gray-500">
+        Menampilkan {orders.length ? (page - 1) * ORDER_HISTORY_PAGE_SIZE + 1 : 0}–{(page - 1) * ORDER_HISTORY_PAGE_SIZE + orders.length} pesanan
+        {status ? ` dengan status ${STATUS_LABELS[status]}` : ""}.
+      </p>
+      <SellerFulfillment orders={orders} emptyMessage={status ? "Tidak ada pesanan dengan status ini." : "Belum ada pesanan untuk toko ini."} />
+      <nav aria-label="Navigasi halaman pesanan" className="mt-6 flex items-center justify-between">
+        {page > 1 ? <Link rel="prev" href={`/seller/orders?${status ? `status=${status}&` : ""}page=${page - 1}`} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500">← Sebelumnya</Link> : <span />}
+        <span className="text-xs text-gray-500">Halaman {page}</span>
+        {hasNextPage ? <Link rel="next" href={`/seller/orders?${status ? `status=${status}&` : ""}page=${page + 1}`} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500">Berikutnya →</Link> : <span />}
+      </nav>
     </div>
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
+
 
