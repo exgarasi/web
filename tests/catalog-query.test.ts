@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildCatalogHref, parseCatalogQuery } from "../src/lib/catalog-query";
+
+const catalogPage = readFileSync(new URL("../src/app/catalog/page.tsx", import.meta.url), "utf8");
 
 test("catalog query accepts supported filters and trims search input", () => {
   const parsed = parseCatalogQuery({
@@ -22,6 +25,20 @@ test("catalog query accepts supported filters and trims search input", () => {
   assert.equal(parsed.currency, "IDR");
   assert.equal(parsed.sort, "price_low_high");
   assert.equal(parsed.page, 2);
+});
+
+test("legacy catalog-diecast links resolve to the current Diecast child slug", () => {
+  const parsed = parseCatalogQuery({ category: "catalog-diecast" });
+  assert.equal(parsed.category, "diecast");
+  assert.equal(buildCatalogHref(parsed), "/catalog?category=diecast");
+});
+
+test("unknown category parameters remain plain strings and cannot resolve object prototypes", () => {
+  assert.equal(parseCatalogQuery({ category: "__proto__" }).category, "__proto__");
+});
+
+test("Diecast child slug query matches products assigned to that child category", () => {
+  assert.match(catalogPage, /c\.slug\s*=\s*\$\{category\}\s+or\s+c\.parent_id\s*=\s*\(select id from public\.categories where slug = \$\{category\}/);
 });
 
 test("unsupported filters and unsafe page values fall back to defaults", () => {
