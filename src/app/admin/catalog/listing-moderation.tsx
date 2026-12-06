@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { filterModerationQueue, type ModerationQueueFilter } from "@/lib/admin-moderation-queue";
 
 type Listing = {
   id: string;
@@ -15,8 +17,10 @@ type Listing = {
   currency: string;
 };
 
-export function AdminListingModeration({ listings }: { listings: Listing[] }) {
+export function AdminListingModeration({ listings, canReadAudit }: { listings: Listing[]; canReadAudit: boolean }) {
   const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ModerationQueueFilter>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -48,8 +52,22 @@ export function AdminListingModeration({ listings }: { listings: Listing[] }) {
     }
   }
 
-  return <div className="divide-y divide-gray-100">
-    {listings.map(item => {
+  const visibleListings = filterModerationQueue(listings, filter, query);
+
+  return <>
+    <div className="flex flex-wrap items-end gap-3 border-b border-gray-100 p-4">
+      <label className="grid min-w-56 flex-1 gap-1 text-xs font-semibold text-gray-600">Cari judul, SKU, atau toko
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" placeholder="Contoh: Diecast atau SKU" />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-gray-600">Status moderasi
+        <select value={filter} onChange={event => setFilter(event.target.value as ModerationQueueFilter)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm">
+          <option value="pending">Menunggu review</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option><option value="other">Status lain</option><option value="all">Semua status</option>
+        </select>
+      </label>
+      <p className="text-xs text-gray-500">{visibleListings.length} dari {listings.length} record pada queue terbaru.</p>
+    </div>
+    <div className="divide-y divide-gray-100">
+    {visibleListings.map(item => {
       const pending = ["pending", "pending_review"].includes(item.moderationStatus)
         && ["draft", "pending_review"].includes(item.status);
       return <article key={item.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -65,11 +83,14 @@ export function AdminListingModeration({ listings }: { listings: Listing[] }) {
             <button type="button" onClick={() => void review(item, "approved")} disabled={busy === item.id} className="rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white disabled:opacity-50">Setujui</button>
             <button type="button" onClick={() => void review(item, "rejected")} disabled={busy === item.id} className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white disabled:opacity-50">Tolak</button>
           </div> : <span className="rounded-full bg-gray-100 px-2.5 py-1 font-semibold text-gray-600">{item.status}</span>}
-          <a href={`/catalog/${item.id}`} className="font-semibold text-sky-600 hover:underline">Lihat</a>
+          {canReadAudit ? <Link href={`/admin/audit?domain=catalog&resourceId=${encodeURIComponent(item.id)}`} className="font-semibold text-sky-700 hover:underline">Riwayat audit</Link> : null}
+          {item.moderationStatus === "approved" ? <span className="text-[11px] text-amber-800">Listing disetujui · suspend belum tersedia</span> : null}
         </div>
         {errors[item.id] ? <p role="alert" className="text-xs text-rose-700 sm:col-span-2">{errors[item.id]}</p> : null}
         {messages[item.id] ? <p role="status" className="text-xs text-emerald-700 sm:col-span-2">{messages[item.id]}</p> : null}
       </article>;
     })}
-  </div>;
+    {!visibleListings.length ? <p className="px-5 py-10 text-center text-sm text-gray-500">Tidak ada listing yang cocok dengan filter ini.</p> : null}
+    </div>
+  </>;
 }
