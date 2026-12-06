@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, LayoutDashboard, Package, Store, ClipboardList, Users, Tags, Percent, ScrollText, Settings2, Wallet } from "lucide-react";
+import { Activity, LayoutDashboard, Package, Store, ClipboardList, Users, Tags, Percent, ScrollText, Settings2, Wallet, Boxes } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { roleHasPermission } from "@/lib/admin-role-permissions";
 
 const navigation = [
   { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, permission: "dashboard.read" },
   { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package, permission: "catalog.read" },
+  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes, permission: "catalog.read" },
   { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList, permission: "orders.read" },
   { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity, permission: "payments.verify" },
   { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/sellers", icon: Store, permission: "sellers.read" },
