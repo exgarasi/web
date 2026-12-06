@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { ORDER_HISTORY_PAGE_SIZE, parseOrderHistoryPage, sliceOrderHistoryPage } from "@/lib/order-history";
 import { getSellerOrderStatusLabel, parseSellerOrderStatus, SELLER_ORDER_STATUSES } from "@/lib/seller-order-queue";
+import { resolvePublicImageUrl } from "@/lib/image-url";
 import { SellerFulfillment } from "./seller-fulfillment";
 import { SellerWorkspaceNav } from "../seller-workspace-nav";
 
@@ -34,7 +35,17 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
         select jsonb_agg(jsonb_build_object(
           'title', oi.product_title_snapshot,
           'sku', oi.seller_sku_snapshot,
-          'quantity', oi.quantity
+          'quantity', oi.quantity,
+          'condition', oi.condition_snapshot::text,
+          'unitPriceAmount', oi.unit_price_amount,
+          'lineTotalAmount', oi.line_total_amount,
+          'imageKey', (
+            select li.object_key
+            from public.listing_images li
+            where li.listing_id = oi.listing_id
+            order by li.sort_order asc, li.created_at asc
+            limit 1
+          )
         ) order by oi.created_at)
         from public.order_items oi where oi.sub_order_id = so.id
       ), '[]'::jsonb) as items,
@@ -80,7 +91,26 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
     amount: Number(row.subtotal_amount),
     currency: String(row.currency).trim(),
     placedAt: new Date(String(row.placed_at)).toISOString(),
-    items: Array.isArray(row.items) ? row.items as { title: string; sku: string; quantity: number }[] : [],
+    items: Array.isArray(row.items) ? row.items.map((rawItem) => {
+      const item = rawItem as {
+        title?: unknown;
+        sku?: unknown;
+        quantity?: unknown;
+        condition?: unknown;
+        unitPriceAmount?: unknown;
+        lineTotalAmount?: unknown;
+        imageKey?: unknown;
+      };
+      return {
+        title: String(item.title ?? "Produk"),
+        sku: String(item.sku ?? "—"),
+        quantity: Number(item.quantity ?? 0),
+        condition: String(item.condition ?? "—"),
+        unitPriceAmount: Number(item.unitPriceAmount ?? 0),
+        lineTotalAmount: Number(item.lineTotalAmount ?? 0),
+        imageUrl: resolvePublicImageUrl(item.imageKey == null ? null : String(item.imageKey)),
+      };
+    }) : [],
     courierCode: row.courier_code == null ? "" : String(row.courier_code),
     serviceName: row.service_name == null ? "" : String(row.service_name),
     trackingNumber: row.tracking_number == null ? "" : String(row.tracking_number),
@@ -124,3 +154,6 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
     <WorkspaceFooter workspace="Seller" />
   </main>;
 }
+
+
+
