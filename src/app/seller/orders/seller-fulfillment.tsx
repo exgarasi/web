@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { getNextSellerFulfillmentStatus, getSellerOrderStatusLabel } from "@/lib/seller-order-queue";
 
 type OrderItem = { title: string; sku: string; quantity: number };
 type SellerOrder = {
@@ -20,22 +21,6 @@ type SellerOrder = {
   shipmentStatus: string;
   shippedAt: string | null;
   trackingEvents: { description: string; eventTime: string }[];
-};
-
-const NEXT: Record<string, string> = {
-  awaiting_fulfillment: "processing",
-  processing: "ready_to_ship",
-  ready_to_ship: "shipped",
-};
-
-const LABEL: Record<string, string> = {
-  awaiting_fulfillment: "Menunggu diproses",
-  processing: "Sedang diproses",
-  ready_to_ship: "Siap dikirim",
-  shipped: "Dikirim",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-  refunded: "Dikembalikan",
 };
 
 function money(amount: number, currency: string) {
@@ -128,7 +113,7 @@ export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan un
 
   return <section className="mt-8 space-y-4">
     {orders.map((order) => {
-      const next = NEXT[order.status];
+      const next = getNextSellerFulfillmentStatus(order.status);
       const form = forms[order.subOrderId] ?? { courier: order.courierCode, service: order.serviceName, tracking: order.trackingNumber, description: "" };
       return <article key={order.subOrderId} className="rounded-2xl border border-gray-200 bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -137,7 +122,7 @@ export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan un
             <h2 className="mt-1 text-lg font-bold">{order.subOrderNumber}</h2>
             <p className="mt-1 text-xs text-gray-500">{new Date(order.placedAt).toLocaleString("id-ID")}</p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{LABEL[order.status] ?? order.status}</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{getSellerOrderStatusLabel(order.status)}</span>
         </div>
         <div className="mt-4 space-y-2">
           {order.items.map((item, index) => <div key={item.sku + index} className="flex justify-between gap-3 text-sm">

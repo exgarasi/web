@@ -5,21 +5,11 @@ import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { ORDER_HISTORY_PAGE_SIZE, parseOrderHistoryPage, sliceOrderHistoryPage } from "@/lib/order-history";
-import { parseSellerOrderStatus, SELLER_ORDER_STATUSES } from "@/lib/seller-order-queue";
+import { getSellerOrderStatusLabel, parseSellerOrderStatus, SELLER_ORDER_STATUSES } from "@/lib/seller-order-queue";
 import { SellerFulfillment } from "./seller-fulfillment";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const STATUS_LABELS: Record<string, string> = {
-  awaiting_fulfillment: "Menunggu diproses",
-  processing: "Sedang diproses",
-  ready_to_ship: "Siap dikirim",
-  shipped: "Dikirim",
-  completed: "Selesai",
-  cancelled: "Dibatalkan",
-  refunded: "Dikembalikan",
-};
 
 export default async function SellerOrdersPage({ searchParams }: { searchParams: Promise<{ page?: string | string[]; status?: string | string[] }> }) {
   const user = await getCurrentUser();
@@ -107,12 +97,12 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
       <div className="flex flex-wrap items-center justify-between gap-3"><Link href="/seller/dashboard" className="text-sm font-semibold text-sky-700 hover:underline">← Kembali ke Seller Center</Link><Link href="/seller/finance" className="rounded-full border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500">Laporan penjualan</Link></div>
       <p className="mt-6 text-xs font-bold uppercase tracking-[.2em] text-sky-600">Seller Center</p>
       <h1 className="mt-2 text-3xl font-black">Pesanan & Pengiriman</h1>
-      <p className="mt-2 text-sm text-gray-500">Proses pesanan yang sudah lunas, masukkan kurir dan nomor resi, lalu tambahkan pembaruan tracking.</p>
+      <p className="mt-2 text-sm text-gray-500">Daftar pesanan toko Anda. Tindakan fulfillment tersedia setelah pembayaran dikonfirmasi lunas; pesanan yang menunggu pembayaran hanya ditampilkan sebagai informasi.</p>
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4">
         <label className="text-xs font-semibold text-gray-600">Filter status
           <select name="status" defaultValue={status} className="mt-1 block h-10 min-w-56 rounded-lg border border-gray-300 bg-white px-3 text-sm">
             <option value="">Semua status</option>
-            {SELLER_ORDER_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}
+            {SELLER_ORDER_STATUSES.map((value) => <option key={value} value={value}>{getSellerOrderStatusLabel(value)}</option>)}
           </select>
         </label>
         <button type="submit" className="h-10 rounded-lg bg-[#111318] px-4 text-xs font-bold text-white">Terapkan filter</button>
@@ -120,7 +110,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
       </form>
       <p className="mt-3 text-xs text-gray-500">
         Menampilkan {orders.length ? (page - 1) * ORDER_HISTORY_PAGE_SIZE + 1 : 0}–{(page - 1) * ORDER_HISTORY_PAGE_SIZE + orders.length} pesanan
-        {status ? ` dengan status ${STATUS_LABELS[status]}` : ""}.
+        {status ? ` dengan status ${getSellerOrderStatusLabel(status)}` : ""}.
       </p>
       <SellerFulfillment orders={orders} emptyMessage={status ? "Tidak ada pesanan dengan status ini." : "Belum ada pesanan untuk toko ini."} />
       <nav aria-label="Navigasi halaman pesanan" className="mt-6 flex items-center justify-between">
