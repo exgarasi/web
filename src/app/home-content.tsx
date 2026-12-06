@@ -100,17 +100,17 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
   return (
     <main className="min-h-screen overflow-hidden bg-white text-[#111318]">
       <div className="border-b border-[#e9edf2] bg-[#f7f9fc]">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-2 text-[10px] font-semibold tracking-[.12em] text-[#697586] sm:px-8 lg:px-12">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-3 py-2 text-[10px] font-semibold tracking-[.12em] text-[#697586] sm:px-8 lg:px-12">
           <span>EXGARASI / {t.eyebrow}</span>
           <span className="hidden sm:block">INDONESIA · EST. 2026</span>
-          <span className="flex items-center gap-1 text-[#008fe8]"><span className="h-1.5 w-1.5 rounded-full bg-[#0099ff]" /> {locale === "id" ? "EKOSISTEM OTOMOTIF" : "AUTOMOTIVE ECOSYSTEM"}</span>
+          <span className="hidden items-center gap-1 text-[#008fe8] sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#0099ff]" /> {locale === "id" ? "EKOSISTEM OTOMOTIF" : "AUTOMOTIVE ECOSYSTEM"}</span>
         </div>
       </div>
       <header className="sticky top-0 z-40 border-b border-[#edf0f3] bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-5 px-5 sm:px-8 lg:px-12">
-          <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-[13px] font-black tracking-[-.08em] text-white">EX</span>
-            <span className="text-[19px] font-black tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span>
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-5 sm:px-8 lg:px-12">
+          <Link href="/" className="group flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#111318] text-[12px] font-black tracking-[-.08em] text-white sm:h-9 sm:w-9 sm:text-[13px]">EX</span>
+            <span className="text-[12px] font-black tracking-[.08em] sm:text-[19px] sm:tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span>
           </Link>
           <nav className="hidden items-center gap-9 text-[13px] font-semibold text-[#596273] lg:flex">
             <Link href="/catalog" className="transition hover:text-[#0099ff]">{locale === "id" ? "Marketplace" : "Marketplace"}</Link>
@@ -118,10 +118,10 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
             <a href="#official" className="transition hover:text-[#0099ff]">{locale === "id" ? "Toko Resmi" : "Official Store"}</a>
             <a href="#partners" className="transition hover:text-[#0099ff]">{locale === "id" ? "Kemitraan" : "Partnership"}</a>
           </nav>
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 lg:hidden sm:gap-2">
             <LanguageSwitcher />
-            <button type="button" aria-label={menuOpen ? (locale === "id" ? "Tutup menu" : "Close menu") : t.menu} aria-expanded={menuOpen} aria-controls="mobile-marketplace-menu" onClick={() => setMenuOpen((open) => !open)} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#dce2e9] px-3 text-xs font-bold text-[#344054]">
-              {menuOpen ? <X size={16} /> : <Menu size={16} />}<span>{t.menu}</span>
+            <button type="button" aria-label={menuOpen ? (locale === "id" ? "Tutup menu" : "Close menu") : t.menu} aria-expanded={menuOpen} aria-controls="mobile-marketplace-menu" onClick={() => setMenuOpen((open) => !open)} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#dce2e9] text-xs font-bold text-[#344054] sm:w-auto sm:gap-2 sm:px-3">
+              {menuOpen ? <X size={16} /> : <Menu size={16} />}<span className="hidden sm:inline">{t.menu}</span>
             </button>
           </div>
           <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
@@ -146,10 +146,10 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
         <div className="absolute inset-0 -z-20 bg-cover bg-[center_58%] opacity-[.58]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2400&q=90')" }} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#080d13] via-[#0a1119]/90 to-[#0a1119]/30" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1118] via-transparent to-[#0b1118]/20" />
-        <div className="mx-auto grid min-h-[660px] max-w-[1440px] items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:px-12 lg:py-28">
-          <div className="max-w-[700px]">
+        <div className="mx-auto grid min-w-0 min-h-[660px] max-w-[1440px] items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:px-12 lg:py-28">
+          <div className="min-w-0 max-w-[700px]">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-3.5 py-2 text-[10px] font-bold tracking-[.19em] text-[#cbd5e1] backdrop-blur"><Sparkles size={12} className="text-[#38aaff]"/>{t.eyebrow}</div>
-            <h1 className="text-[clamp(3.2rem,7vw,6.6rem)] font-semibold leading-[.99] tracking-[-.065em]">{t.headlineA}<br/>{t.headlineB}<br/><span className="text-[#43b2ff]">{t.headlineC}</span></h1>
+            <h1 className="max-w-full break-words text-[clamp(2.35rem,10vw,3.6rem)] font-semibold leading-[.99] tracking-[-.065em] sm:text-[clamp(3.2rem,7vw,6.6rem)]">{t.headlineA}<br/>{t.headlineB}<br/><span className="text-[#43b2ff]">{t.headlineC}</span></h1>
             <p className="mt-8 max-w-[560px] text-[15px] leading-7 text-[#c0c9d4] sm:text-[17px] sm:leading-8">{t.sub}</p>
             <form action="/catalog" className="mt-10 flex max-w-[570px] items-center rounded-2xl border border-white/15 bg-white p-1.5 shadow-2xl shadow-black/20">
               <Search className="ml-4 shrink-0 text-[#7b8795]" size={18}/>

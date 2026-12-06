@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
+import { getCartItemQuantityLimit } from "@/lib/cart-quantity";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
@@ -44,7 +45,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const productSpecifications = productSpecificationFields.filter(([, , value]) => ["string", "number"].includes(typeof value) && String(value).trim() !== "");
   const whatsappUrl = buildWhatsappUrl(product.whatsappNumber, (id ? "Halo, saya tertarik dengan " : "Hello, I am interested in ") + product.title);
   const selectedImage = imageUrls[selectedImageIndex];
-  const maxQuantity = Math.min(product.stock, 20);
+  const maxQuantity = getCartItemQuantityLimit(product.stock);
 
   useEffect(() => {
     if (!galleryOpen) return;
@@ -113,7 +114,7 @@ export function ProductDetail({ product }: { product: Product }) {
               <span role="img" aria-label={selectedImage.alt ?? product.title} className="h-full w-full bg-contain bg-center bg-no-repeat transition-transform duration-300 group-hover:scale-[1.025]" style={{ backgroundImage: `url("${selectedImage.key}")` }} />
               <span className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-gray-800 shadow-sm"><ZoomIn size={15} />{id ? "Lihat foto" : "View photo"}</span>
             </button>
-          ) : <span className="text-6xl font-black tracking-[.2em] text-gray-300">EXGARASI</span>}
+          ) : <span className="max-w-full break-words text-[clamp(1.5rem,9vw,3.75rem)] font-black tracking-[.14em] text-gray-300">EXGARASI</span>}
           {imageUrls.length > 1 ? <>
             <button type="button" aria-label={id ? "Foto sebelumnya" : "Previous photo"} onClick={() => moveImage(-1)} className="absolute left-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-gray-900 shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"><ChevronLeft size={20} /></button>
             <button type="button" aria-label={id ? "Foto berikutnya" : "Next photo"} onClick={() => moveImage(1)} className="absolute right-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-gray-900 shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"><ChevronRight size={20} /></button>

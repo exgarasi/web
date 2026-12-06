@@ -47,6 +47,7 @@ export function CheckoutView() {
   const idempotencyKey = useRef("");
 
   const load = useCallback(async () => {
+    setError("");
     try {
       const response = await fetch("/api/checkout", { cache: "no-store" });
       if (response.status === 401) { router.replace("/sign-in?callbackURL=%2Fcheckout"); return; }
@@ -108,7 +109,15 @@ export function CheckoutView() {
     } finally { setBusy(false); }
   }
 
-  if (!data) return <div className="rounded-3xl border bg-white p-12 text-center text-sm text-[#667085]">{id ? "Memuat checkout..." : "Loading checkout..."}</div>;
+  if (!data && error) return <section className="mx-auto max-w-xl rounded-3xl border border-amber-200 bg-white p-6 text-center sm:p-10">
+    <h1 className="text-lg font-bold">{id ? "Checkout belum dapat dimuat" : "Checkout could not load"}</h1>
+    <p role="alert" className="mt-3 text-sm leading-6 text-[#667085]">{error}</p>
+    <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <button type="button" onClick={() => void load()} className="min-h-11 rounded-full bg-[#168cf0] px-5 py-3 text-sm font-bold text-white hover:bg-[#087bd8]">{id ? "Coba lagi" : "Try again"}</button>
+      <Link href="/cart" className="inline-flex min-h-11 items-center rounded-full border border-[#d0d5dd] px-5 py-3 text-sm font-semibold text-[#344054]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
+    </div>
+  </section>;
+  if (!data) return <div role="status" aria-live="polite" className="rounded-3xl border bg-white p-12 text-center text-sm text-[#667085]">{id ? "Memuat checkout..." : "Loading checkout..."}</div>;
   const currency = data.cart.currency || "IDR";
   const cartReady = data.cart.item_count > 0 && data.cart.currency_count === 1 && data.cart.available;
   const selectedPaymentMethod = isManualPaymentMethodAvailable(paymentMethod, data.cart.currency)
