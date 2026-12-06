@@ -113,9 +113,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} />
       ) : (
       <header className="sticky top-0 z-30 border-b border-[#e9edf2] bg-white/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-          <Link href="/" className="flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-[13px] font-black tracking-[-.08em] text-white">EX</span><span className="text-[18px] font-black tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
-          <div className="flex items-center gap-2"><LanguageSwitcher/><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#111318] px-5 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff]"><LocaleText id="Masuk" en="Sign in" /></Link></div>
+        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-8 lg:px-12">
+          <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-[13px] font-black tracking-[-.08em] text-white">EX</span><span className="text-[14px] font-black tracking-[.08em] sm:text-[18px] sm:tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
+          <div className="flex shrink-0 items-center gap-2"><LanguageSwitcher/><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#111318] px-3 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff] sm:px-5"><LocaleText id="Masuk" en="Sign in" /></Link></div>
         </div>
       </header>
       )}
@@ -138,9 +138,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         </div>
       </section>
       <section className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#687384]"><SlidersHorizontal size={14} className="text-[#0099ff]"/> <LocaleText id="Kategori" en="Categories" /></div>
-          <div className="flex items-center gap-3"><p className="text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk di halaman ini" en="listings on this page" /></>}</p><CurrencySwitcher/></div>
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end"><p className="min-w-0 text-[10px] text-[#929cab]">{catalogUnavailable ? <LocaleText id="Katalog sementara tidak tersedia" en="Catalog temporarily unavailable" /> : <>{products.length} <LocaleText id="produk di halaman ini" en="listings on this page" /></>}</p><CurrencySwitcher/></div>
         </div>
         <CategoryBrowser categories={categories} selected={category} filters={filters} />
         <div className="mt-7 flex items-center justify-between border-b border-[#e6ebf0] pb-4"><div><h2 className="text-lg font-semibold tracking-tight"><LocaleText id="Daftar produk" en="Marketplace listings" /></h2><p className="mt-1 text-[10px] text-[#929cab]"><LocaleText id="Produk aktif yang telah disetujui untuk ditampilkan" en="Active listings reviewed and approved by our team" /></p></div><Link href="/sign-up" className="hidden items-center gap-1.5 text-[10px] font-bold text-[#008fe8] hover:underline sm:inline-flex"><LocaleText id="Jual di EXGARASI" en="Sell on EXGARASI" /><ArrowUpRight size={13}/></Link></div>

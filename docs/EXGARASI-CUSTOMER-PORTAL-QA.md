@@ -6,6 +6,12 @@ This plan covers buyer-facing marketplace behavior from discovery through post-p
 
 Payment-method/currency enforcement, DOKU processing, and buyer receipt confirmation require backend coordination. Vehicle orders are rejected by the active order-creation function. The Customer Portal must not treat a UI-only restriction as a security control; the backend remains authoritative for stock, ownership, payment, and order-state transitions.
 
+## Public catalog follow-up — 2026-12-06
+
+- Existing read-only Production QA recorded 9 px horizontal overflow in the public catalog at 390 px. The header adjustment from the local RC was carried onto `codex/customer-portal-public-qa`, then a 320 px browser check found the category/count/currency row still pushed the page wider than the viewport. The header now compacts at narrow widths and that metadata row stacks below the category label on small screens.
+- Scope is limited to `src/app/catalog/page.tsx`. No catalog query, auth/session, API, database, payment, or vehicle rules changed.
+- Local Next.js browser smoke at 320 px and 390 px confirms the catalog has no horizontal scrollbar, and the Masuk link remains visible. `/sign-in` and its `/sign-up` link render; catalog data correctly shows the unavailable fallback because this worktree has no backend credentials. Authentication and data-changing E2E remain unverified. Lint, typecheck, tests, Next build, and OpenNext build were rerun on the final branch state.
+
 ## Current verification snapshot
 
 | Gate | Result | Notes |
