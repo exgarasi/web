@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { AccountHeader } from "@/components/account-header";
 import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
 import { WorkspaceFooter } from "@/components/workspace-footer";
@@ -9,9 +10,15 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export default async function AdminInventoryPage() {
+type SearchParams = { q?: string | string[]; stock?: string | string[] };
+
+export default async function AdminInventoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const access = await getAdminAccess("catalog.read");
   if (!access || !canReadAdminInventory(access.roles)) redirect("/admin/dashboard");
+  const params = await searchParams;
+  const search = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const stock = params.stock === "in_stock" || params.stock === "out_of_stock" ? params.stock : "";
+  const searchPattern = search ? `%${search}%` : null;
 
   const { summary, listings, movements } = await withAuthenticatedDb(async (tx) => {
     const [summaryRows, inventoryRows, movementRows] = await Promise.all([
@@ -35,6 +42,12 @@ export default async function AdminInventoryPage() {
         join public.listings l on l.id = i.listing_id
         join public.products p on p.id = l.product_id
         join public.stores s on s.id = l.store_id
+        where (${searchPattern}::text is null
+          or coalesce(l.title_override, p.title) ilike ${searchPattern}::text
+          or l.seller_sku ilike ${searchPattern}::text
+          or s.name ilike ${searchPattern}::text)
+          and (${stock !== "out_of_stock"} or coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0) <= 0)
+          and (${stock !== "in_stock"} or coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0) > 0)
         order by i.updated_at desc, l.seller_sku
         limit 100
       `,
@@ -84,6 +97,18 @@ export default async function AdminInventoryPage() {
         </article>
       </div>
 
+      <form method="get" className="mt-7 grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto_auto] sm:items-end">
+        <label className="grid gap-1 text-xs font-semibold text-gray-600" htmlFor="inventory-search">Cari nama produk, SKU, atau toko
+          <input id="inventory-search" name="q" type="search" maxLength={80} defaultValue={search} placeholder="Nama produk, SKU, atau toko" className="min-w-0 rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold text-gray-600" htmlFor="inventory-stock">Ketersediaan stok
+          <select id="inventory-stock" name="stock" defaultValue={stock} className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600"><option value="">Semua stok</option><option value="in_stock">Tersedia</option><option value="out_of_stock">Habis</option></select>
+        </label>
+        <button className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Terapkan filter</button>
+        <Link href="/admin/inventory" className="rounded-lg border border-gray-300 px-4 py-2.5 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Reset</Link>
+      </form>
+      <p className="mt-3 text-xs text-gray-500">{search || stock ? `Hasil: ${listings.length} · ` : ""}Menampilkan maksimal 100 stok listing terbaru yang cocok. Ringkasan di atas tetap menghitung seluruh marketplace. Mutasi stok tidak dipengaruhi filter.</p>
+
       <section className="mt-7 overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <div className="border-b border-gray-100 px-5 py-4"><h2 className="font-bold">Stok per listing</h2><p className="mt-1 text-xs text-gray-500">Maksimal 100 listing dengan inventaris, diurutkan dari pembaruan terakhir.</p></div>
         <div className="overflow-x-auto">
@@ -97,7 +122,7 @@ export default async function AdminInventoryPage() {
                 <td className="px-4 py-3 text-right font-bold tabular-nums">{number(row.available_stock)}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-gray-500">{new Date(String(row.updated_at)).toLocaleString("id-ID")}</td>
               </tr>)}
-              {!listings.length && <tr><td colSpan={7} className="px-5 py-12 text-center text-gray-500">Belum ada record inventaris.</td></tr>}
+              {!listings.length && <tr><td colSpan={7} className="px-5 py-12 text-center text-gray-500">{search || stock ? "Tidak ada stok listing yang cocok dengan filter ini." : "Belum ada record inventaris."}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -123,3 +148,4 @@ export default async function AdminInventoryPage() {
     <WorkspaceFooter workspace="Admin" />
   </main>;
 }
+
