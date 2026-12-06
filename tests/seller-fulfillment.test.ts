@@ -55,6 +55,19 @@ test("seller order workspace reads and displays persisted tracking events", () =
   assert.match(fulfillmentUi, /event\.description/);
 });
 
+test("seller order items show purchase snapshots and the listing image with a clear fallback", () => {
+  assert.match(orderPage, /oi\.condition_snapshot::text/);
+  assert.match(orderPage, /oi\.unit_price_amount/);
+  assert.match(orderPage, /oi\.line_total_amount/);
+  assert.match(orderPage, /from public\.listing_images li/);
+  assert.match(orderPage, /where li\.listing_id = oi\.listing_id/);
+  assert.match(orderPage, /resolvePublicImageUrl\(item\.imageKey/);
+  assert.match(fulfillmentUi, /Barang yang dipesan/);
+  assert.match(fulfillmentUi, /Foto dari listing saat ini/);
+  assert.match(fulfillmentUi, /Foto tidak tersedia/);
+  assert.match(fulfillmentUi, /item\.lineTotalAmount/);
+});
+
 test("seller order queue filters authorized sub-orders and paginates newest-first", () => {
   assert.match(orderPage, /parseSellerOrderStatus\(params\.status\)/);
   assert.match(orderPage, /so\.status::text = \$\{status\}/);
@@ -63,5 +76,6 @@ test("seller order queue filters authorized sub-orders and paginates newest-firs
   assert.match(orderPage, /offset \$\{\(page - 1\) \* ORDER_HISTORY_PAGE_SIZE\}/);
   assert.match(orderPage, /Navigasi halaman pesanan/);
 });
+
 
 

@@ -2,9 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { getNextSellerFulfillmentStatus, getSellerOrderStatusLabel } from "@/lib/seller-order-queue";
 
-type OrderItem = { title: string; sku: string; quantity: number };
+type OrderItem = {
+  title: string;
+  sku: string;
+  quantity: number;
+  condition: string;
+  unitPriceAmount: number;
+  lineTotalAmount: number;
+  imageUrl: string | null;
+};
 type SellerOrder = {
   subOrderId: string;
   subOrderNumber: string;
@@ -33,6 +42,7 @@ export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan un
   const [busy, setBusy] = useState("");
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   function setField(order: SellerOrder, key: "courier" | "service" | "tracking" | "description", value: string) {
     setForms((current) => ({
@@ -124,12 +134,29 @@ export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan un
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{getSellerOrderStatusLabel(order.status)}</span>
         </div>
-        <div className="mt-4 space-y-2">
-          {order.items.map((item, index) => <div key={item.sku + index} className="flex justify-between gap-3 text-sm">
-            <span>{item.title} <span className="text-gray-500">× {item.quantity}</span><span className="block text-xs text-gray-400">SKU {item.sku}</span></span>
-          </div>)}
+        <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <h3 className="text-sm font-bold">Barang yang dipesan</h3>
+          <ul className="mt-3 divide-y divide-gray-200">
+            {order.items.map((item, index) => {
+              const imageKey = `${order.subOrderId}:${item.sku}:${index}`;
+              const hasImage = Boolean(item.imageUrl) && !failedImages[imageKey];
+              const condition = item.condition === "new" ? "Baru" : item.condition === "used" ? "Bekas" : item.condition === "refurbished" ? "Rekondisi" : item.condition;
+              return <li key={imageKey} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+                <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-lg border border-gray-200 bg-white">
+                  {hasImage ? <Image src={item.imageUrl!} alt={`Foto listing ${item.title}`} width={80} height={80} unoptimized className="h-full w-full object-contain" onError={() => setFailedImages((current) => ({ ...current, [imageKey]: true }))} /> : <span className="px-2 text-center text-[10px] font-semibold text-gray-400">Foto tidak tersedia</span>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm font-semibold">{item.title}</p>
+                  <p className="mt-1 text-xs text-gray-500">SKU {item.sku} · Kondisi {condition}</p>
+                  <p className="mt-1 text-xs text-gray-500">{money(item.unitPriceAmount, order.currency)} × {item.quantity}</p>
+                  <p className="mt-2 text-[11px] text-gray-400">Foto dari listing saat ini; detail nama, SKU, harga, dan kondisi mengikuti snapshot pesanan.</p>
+                </div>
+                <p className="shrink-0 text-sm font-bold"><span className="sr-only">Total item: </span>{money(item.lineTotalAmount, order.currency)}</p>
+              </li>;
+            })}
+          </ul>
         </div>
-        <p className="mt-4 text-sm font-bold">{money(order.amount, order.currency)}</p>
+        <p className="mt-4 text-sm font-bold">Subtotal barang: {money(order.amount, order.currency)}</p>
         {order.status === "shipped" && order.trackingNumber ? <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
           <p className="font-semibold">Tracking pengiriman</p>
           <p className="mt-1">{order.courierCode.toUpperCase()} {order.serviceName}</p>
@@ -174,5 +201,6 @@ export function SellerFulfillment({ orders, emptyMessage = "Belum ada pesanan un
     })}
   </section>;
 }
+
 
 
