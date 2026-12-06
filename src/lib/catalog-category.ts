@@ -18,6 +18,8 @@ export function resolveActiveCatalogRootSlug(
   rawCategory: string,
   normalizedCategory: string,
 ): string {
+  if (!rawCategory && !normalizedCategory) return "";
+
   const exactRoot = categories.find(category => category.slug === rawCategory);
   if (exactRoot) return exactRoot.slug;
 
