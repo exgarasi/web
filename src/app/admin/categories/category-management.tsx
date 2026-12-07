@@ -157,7 +157,7 @@ export function AdminCategoryManagement({ initialCategories, canWrite }: {
             <p className="mt-1 text-xs text-gray-500">{category.product_count} produk · Urutan {category.sort_order} · {category.is_active ? "Aktif" : "Nonaktif"}</p>
           </div>
           {canWrite && editable
-            ? <button type="button" onClick={() => startEdit(category)} className="shrink-0 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-semibold hover:border-sky-500 hover:text-sky-700">Edit</button>
+            ? <button type="button" onClick={() => startEdit(category)} className="shrink-0 rounded-full border border-[#001424] bg-[#001424] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Edit</button>
             : <span className="shrink-0 rounded-full bg-gray-100 px-3 py-1.5 text-[11px] font-medium text-gray-500">{editable ? "Baca saja" : "Legacy · baca saja"}</span>}
         </div>
         {root ? <div className="mt-4 space-y-2 border-l-2 border-gray-100 pl-3 sm:pl-4">
@@ -177,7 +177,7 @@ export function AdminCategoryManagement({ initialCategories, canWrite }: {
     <div className="mt-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gray-600">Kategori dinonaktifkan secara non-destruktif. ID kategori lama tetap dipakai produk; SKU dan transaksi tidak diubah.</p>
-        {canWrite ? <button type="button" onClick={startCreate} className="rounded-full bg-[#111318] px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700">Tambah kategori</button> : null}
+        {canWrite ? <button type="button" onClick={startCreate} className="rounded-full bg-[#001424] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Tambah kategori</button> : null}
       </div>
 
       {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
@@ -212,8 +212,8 @@ export function AdminCategoryManagement({ initialCategories, canWrite }: {
         </div>
         {form.parentId && !availableParents.length ? <p className="mt-3 text-xs text-amber-700">Aktifkan kategori utama sebelum menambah atau memindahkan subkategori.</p> : null}
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="submit" disabled={saving} className="rounded-full bg-sky-600 px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50">{saving ? "Menyimpan..." : form.id ? "Simpan perubahan" : "Tambah kategori"}</button>
-          <button type="button" disabled={saving} onClick={cancelEdit} className="rounded-full border border-gray-300 px-5 py-2.5 text-xs font-semibold disabled:opacity-50">Batal</button>
+          <button type="submit" disabled={saving} className="rounded-full bg-[#001424] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Menyimpan..." : form.id ? "Simpan perubahan" : "Tambah kategori"}</button>
+          <button type="button" disabled={saving} onClick={cancelEdit} className="rounded-full border border-[#001424] bg-[#001424] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">Batal</button>
         </div>
       </form> : null}
 
