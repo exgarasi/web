@@ -63,7 +63,7 @@ test("bounded JSON parser accepts valid bodies and rejects malformed or oversize
 });
 
 test("catalog purchase quantity is capped to both available stock and the cart API limit", () => {
-  assert.match(detail, /const maxQuantity = Math\.min\(product\.stock, 20\)/);
+  assert.match(detail, /const maxQuantity = getCartItemQuantityLimit\(product\.stock\)/);
   assert.match(detail, /listingId: product\.id, quantity,/);
   assert.match(detail, /setQuantity\(\(value\) => Math\.min\(maxQuantity, value \+ 1\)\)/);
 });
