@@ -19,25 +19,33 @@ function conditionLabel(condition: string, id: boolean) {
 
 function ItemImage({ item, id }: { item: OrderItemDetail; id: boolean }) {
   const [failed, setFailed] = useState(false);
-  const imageUrl = failed ? null : item.imageUrl;
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const imageUrl = failed ? null : item.imageUrls[selectedIndex] ?? item.imageUrl;
 
   return (
-    <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 sm:w-28">
-      {imageUrl ? (
-        <Image
-          src={imageUrl}
-          alt={item.imageAlt || item.title}
-          fill
-          unoptimized
-          sizes="112px"
-          onError={() => setFailed(true)}
-          className="object-contain p-2"
-        />
-      ) : (
-        <div className="grid h-full place-items-center px-2 text-center text-[11px] font-medium leading-4 text-slate-500">
-          {id ? "Foto tidak tersedia" : "Image unavailable"}
-        </div>
-      )}
+    <div className="w-24 shrink-0 sm:w-28">
+      <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={item.imageAlt || item.title}
+            fill
+            unoptimized
+            sizes="112px"
+            onError={() => setFailed(true)}
+            className="object-contain p-2"
+          />
+        ) : (
+          <div className="grid h-full place-items-center px-2 text-center text-[11px] font-medium leading-4 text-slate-500">
+            {id ? "Foto tidak tersedia" : "Image unavailable"}
+          </div>
+        )}
+      </div>
+      {!failed && item.imageUrls.length > 1 ? <div className="mt-2 grid grid-cols-4 gap-1" aria-label={id ? "Foto produk" : "Product photos"}>
+        {item.imageUrls.map((url, index) => <button key={`${url}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-current={selectedIndex === index ? "true" : undefined} className={`relative aspect-square overflow-hidden rounded-md border bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${selectedIndex === index ? "border-sky-600" : "border-slate-200"}`}>
+          <Image src={url} alt="" fill unoptimized sizes="28px" className="object-contain p-0.5" />
+        </button>)}
+      </div> : null}
     </div>
   );
 }
@@ -98,8 +106,8 @@ export function OrderItemsView({ orderId, currency }: { orderId: string; currenc
 
       <p className="mt-3 text-xs leading-5 text-slate-500">
         {id
-          ? "Nama, SKU, kondisi, dan harga mengikuti saat pesanan dibuat. Foto diambil dari listing yang tersedia saat ini."
-          : "Names, SKU, condition, and prices reflect checkout. Images come from the current listing when available."}
+          ? "Nama, SKU, kondisi, dan harga mengikuti saat pesanan dibuat. Foto dan spesifikasi diambil dari listing saat ini, sehingga dapat berbeda jika penjual memperbaruinya."
+          : "Names, SKU, condition, and prices reflect checkout. Photos and specifications come from the current listing and may change if the seller updates it."}
       </p>
 
       {state === "loading" ? <p role="status" className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{id ? "Memuat rincian barang…" : "Loading ordered items…"}</p> : null}
@@ -120,6 +128,7 @@ export function OrderItemsView({ orderId, currency }: { orderId: string; currenc
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{item.storeName}</p>
               <h3 className="mt-1 break-words text-sm font-bold leading-5 text-slate-950">{item.title}</h3>
+              {item.brandName || item.categoryName ? <p className="mt-1 text-xs text-slate-600">{[item.brandName, item.categoryName].filter(Boolean).join(" · ")}</p> : null}
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs sm:grid-cols-3">
                 <div className="min-w-0"><dt className="text-slate-500">SKU</dt><dd className="mt-0.5 break-all font-medium text-slate-800">{item.sku}</dd></div>
                 <div><dt className="text-slate-500">{id ? "Kondisi" : "Condition"}</dt><dd className="mt-0.5 font-medium text-slate-800">{conditionLabel(item.condition, id)}</dd></div>
@@ -130,6 +139,15 @@ export function OrderItemsView({ orderId, currency }: { orderId: string; currenc
               </p>
               <p className="mt-1 text-sm font-bold text-slate-950">{id ? "Total barang:" : "Item total:"} {formatOrderItemAmount(item.lineTotal, currency, locale)}</p>
               <p className="mt-1 text-[11px] text-slate-500">{id ? "Bagian dari pesanan toko" : "Part of store order"} {item.subOrderNumber}</p>
+              {item.productDetails.length ? <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <summary className="cursor-pointer text-xs font-semibold text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">{id ? "Lihat spesifikasi & detail produk" : "View product specifications & details"}</summary>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
+                  {item.productDetails.map((detail) => <div key={detail.key} className={detail.key === "details" ? "col-span-2 sm:col-span-3" : "min-w-0"}>
+                    <dt className="text-[11px] text-slate-500">{id ? detail.labelId : detail.labelEn}</dt>
+                    <dd className="mt-0.5 whitespace-pre-wrap break-words text-xs font-medium text-slate-800">{id ? detail.valueId : detail.valueEn}</dd>
+                  </div>)}
+                </dl>
+              </details> : null}
             </div>
           </div>
         </li>)}

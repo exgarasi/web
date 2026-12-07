@@ -145,7 +145,10 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
-          <p className="mt-2 text-sm font-semibold">{(product.storeType === "official" || (product.storeType === "partner" && product.storeVerified)) ? <Link href={`/stores/${product.storeSlug}`} className="text-sky-700 hover:underline">{product.storeName} ↗</Link> : product.storeName}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold">{(product.storeType === "official" || (product.storeType === "partner" && product.storeVerified)) ? <Link href={`/stores/${product.storeSlug}`} className="text-sky-700 hover:underline">{product.storeName} ↗</Link> : product.storeName}</p>
+            {product.storeType === "official" ? <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-700">EXGARASI Official</span> : product.storeType === "partner" && product.storeVerified ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{id ? "Toko terverifikasi" : "Verified seller"}</span> : null}
+          </div>
           {product.storeDescription ? <p className="mt-1 text-sm leading-6 text-gray-500">{product.storeDescription}</p> : null}
         </div>
         {!isVehicle ? <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4">

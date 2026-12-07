@@ -75,4 +75,7 @@ test("catalog product detail displays stored catalog attributes without exposing
   assert.match(detail, /product\.attributes\.details/);
   assert.match(detail, /product\.attributes\.manufacturer_code/);
   assert.match(detail, /Product specifications/);
+  assert.match(detail, /product\.storeType === "official"/);
+  assert.match(detail, /product\.storeVerified/);
+  assert.match(detail, /Toko terverifikasi/);
 });

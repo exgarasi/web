@@ -24,10 +24,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
           oi.condition_snapshot::text as condition_snapshot,
           oi.quantity, oi.unit_price_amount::text as unit_price_amount,
           oi.line_total_amount::text as line_total_amount,
-          first_image.object_key as image_key, first_image.alt_text as image_alt
+          first_image.object_key as image_key, first_image.alt_text as image_alt,
+          (select array_agg(li.object_key order by li.sort_order asc, li.created_at asc)
+            from public.listing_images li where li.listing_id = oi.listing_id) as image_keys,
+          c.name as category_name, b.name as brand_name,
+          p.attributes as product_attributes, l.attributes as listing_attributes
         from public.order_items oi
         join public.sub_orders so on so.id = oi.sub_order_id
         join public.stores s on s.id = so.store_id
+        left join public.listings l on l.id = oi.listing_id
+        left join public.products p on p.id = oi.product_id
+        left join public.categories c on c.id = p.category_id
+        left join public.brands b on b.id = p.brand_id
         left join lateral (
           select li.object_key, li.alt_text from public.listing_images li
           where li.listing_id = oi.listing_id

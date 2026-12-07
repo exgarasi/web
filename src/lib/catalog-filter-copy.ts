@@ -19,7 +19,12 @@ export function getCatalogFilterCopy(locale: CatalogFilterLocale) {
   const id = locale === "id";
   const languageIndex = id ? 0 : 1;
   return {
+    filters: id ? "Filter" : "Filters",
+    filterCount: (count: number) => id ? `${count} aktif` : `${count} active`,
+    applyFilters: id ? "Terapkan filter" : "Apply filters",
+    clearFilters: id ? "Hapus filter" : "Clear filters",
     currency: id ? "Mata uang" : "Currency",
+    listingCurrency: id ? "Mata uang listing" : "Listing currency",
     allCurrencies: id ? "Semua mata uang" : "All currencies",
     productType: id ? "Jenis produk" : "Product type",
     allTypes: id ? "Semua jenis" : "All types",
