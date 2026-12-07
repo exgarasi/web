@@ -71,7 +71,7 @@ export default async function AdminSalesPage({ searchParams }: { searchParams: P
         <form method="get" className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4">
           <label className="grid gap-1 text-xs font-semibold text-gray-600">Dari tanggal<input required type="date" name="from" value={range.from} className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" /></label>
           <label className="grid gap-1 text-xs font-semibold text-gray-600">Sampai tanggal<input required type="date" name="to" value={range.to} className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900" /></label>
-          <button className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700">Terapkan</button>
+          <button className="rounded-lg bg-[#001424] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Terapkan</button>
           <span className="text-xs text-gray-500">Maksimal 366 hari.</span>
         </form>
         {error ? <p role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} Rentang aman ditampilkan.</p> : null}
