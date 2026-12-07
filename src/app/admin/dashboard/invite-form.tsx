@@ -59,7 +59,7 @@ export function SellerInviteForm() {
         onChange={(event) => setEmail(event.target.value)}
         className="rounded-xl border px-4 py-3 text-sm"
       />
-      <button type="submit" disabled={busy} className="rounded-xl bg-gray-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
+      <button type="submit" disabled={busy} className="rounded-xl bg-[#001424] px-5 py-3 text-sm font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">
         {busy ? "Creating..." : "Invite seller"}
       </button>
       {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2">{error}</p>}
@@ -75,7 +75,7 @@ export function SellerInviteForm() {
               onFocus={(event) => event.currentTarget.select()}
               className="min-w-0 flex-1 rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs text-gray-700"
             />
-            <button type="button" onClick={() => void copyInvitation()} className="rounded-lg bg-[#111318] px-4 py-2 text-xs font-bold text-white hover:bg-[#0099ff]">
+            <button type="button" onClick={() => void copyInvitation()} className="rounded-lg bg-[#001424] px-4 py-2 text-xs font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">
               {copied ? "Copied" : "Copy link"}
             </button>
           </div>
