@@ -20,7 +20,7 @@ type Listing = {
   imageUrl: string | null;
 };
 
-export function AdminListingModeration({ listings, canReadAudit }: { listings: Listing[]; canReadAudit: boolean }) {
+export function AdminListingModeration({ listings, canReadAudit, canReadFullDetails }: { listings: Listing[]; canReadAudit: boolean; canReadFullDetails: boolean }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ModerationQueueFilter>("pending");
@@ -88,7 +88,7 @@ export function AdminListingModeration({ listings, canReadAudit }: { listings: L
             <button type="button" onClick={() => void review(item, "rejected")} disabled={busy === item.id} className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white disabled:opacity-50">Tolak</button>
           </div> : <span className="rounded-full bg-gray-100 px-2.5 py-1 font-semibold text-gray-600">{item.status}</span>}
           <button type="button" aria-expanded={Boolean(expanded[item.id])} aria-controls={`listing-detail-${item.id}`} onClick={() => setExpanded(current => ({ ...current, [item.id]: !current[item.id] }))} className="rounded-lg border border-[#008EFF] px-3 py-2 font-semibold text-[#001424] hover:bg-[#D7EDFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">{expanded[item.id] ? "Tutup detail" : "Lihat detail"}</button>
-          {canReadAudit ? <Link href={`/admin/audit?domain=catalog&resourceId=${encodeURIComponent(item.id)}`} className="font-semibold text-sky-700 hover:underline">Riwayat audit</Link> : null}
+          {canReadFullDetails ? <Link href={`/admin/catalog/${item.id}`} className="font-semibold text-sky-700 hover:underline">Detail lengkap</Link> : null}\n          {canReadAudit ? <Link href={`/admin/audit?domain=catalog&resourceId=${encodeURIComponent(item.id)}`} className="font-semibold text-sky-700 hover:underline">Riwayat audit</Link> : null}
           {item.moderationStatus === "approved" ? <span className="text-[11px] text-amber-800">Listing disetujui · suspend belum tersedia</span> : null}
         </div>
         {expanded[item.id] ? <section id={`listing-detail-${item.id}`} aria-label={`Detail ${item.title}`} className="grid gap-4 rounded-xl border border-sky-100 bg-sky-50/60 p-4 sm:col-span-2 sm:grid-cols-[9rem_1fr]">
