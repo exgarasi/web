@@ -38,6 +38,8 @@ const copy = {
     register: "Buat akun",
     menu: "Menu",
     view: "Jelajahi",
+    signingOut: "Sedang keluar...",
+    signOutError: "Tidak dapat keluar. Periksa koneksi lalu coba lagi.",
   },
   en: {
     eyebrow: "THE AUTOMOTIVE MARKETPLACE",
@@ -67,6 +69,8 @@ const copy = {
     register: "Create account",
     menu: "Menu",
     view: "Explore",
+    signingOut: "Signing out...",
+    signOutError: "Unable to sign out. Check your connection and try again.",
   },
 };
 
@@ -90,13 +94,27 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
   const { data: session, isPending } = useSession();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutPending, setSignOutPending] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
   const t = copy[locale];
 
   async function handleHomeSignOut() {
-    const result = await signOut();
-    if (result.error) return;
-    router.replace("/");
-    router.refresh();
+    if (signOutPending) return;
+    setSignOutPending(true);
+    setSignOutError(false);
+    try {
+      const result = await signOut();
+      if (result.error) {
+        setSignOutError(true);
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSignOutPending(false);
+    }
   }
   return (
     <main className="min-h-screen overflow-hidden bg-white text-[#111318]">
@@ -126,7 +144,7 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
           </div>
           <div className="hidden items-center gap-2 sm:gap-3 lg:flex">
             <LanguageSwitcher />
-            {isPending ? <span className="h-10 w-24" aria-hidden="true" /> : session?.user ? <><Link href="/account/dashboard" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[12px] font-bold text-[#202733] transition hover:bg-[#f3f6fa]"><LayoutDashboard size={15}/><span>{locale === "id" ? "Akun saya" : "My account"}</span></Link><button type="button" onClick={handleHomeSignOut} className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-[#dce2e9] px-4 py-2.5 text-[12px] font-bold text-[#596273] transition hover:border-[#e5484d] hover:bg-[#fff5f5] hover:text-[#b42318]"><LogOut size={15}/><span>Logout</span></button></> : <><Link href="/sign-in" className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-transparent px-5 py-3 text-[13px] font-bold !text-[#202733] transition hover:border-[#dce2e9] hover:bg-[#f7f9fc] sm:inline-flex">{t.signIn}</Link><Link href="/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#0088ee] bg-[#168cf0] px-6 py-3 text-[13px] font-bold !text-white shadow-[0_5px_16px_rgba(22,140,240,0.22)] transition-colors hover:border-[#006fc7] hover:bg-[#006fc7] hover:!text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#168cf0]/25"><span className="!text-white">{t.register}</span><ArrowUpRight size={16} className="shrink-0 !text-white"/></Link></>}
+            {isPending ? <span className="h-10 w-24" aria-hidden="true" /> : session?.user ? <><Link href="/account/dashboard" className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-[12px] font-bold text-[#202733] transition hover:bg-[#f3f6fa]"><LayoutDashboard size={15}/><span>{locale === "id" ? "Akun saya" : "My account"}</span></Link><button type="button" onClick={handleHomeSignOut} disabled={signOutPending} aria-busy={signOutPending} className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border border-[#dce2e9] px-4 py-2.5 text-[12px] font-bold text-[#596273] transition hover:border-[#e5484d] hover:bg-[#fff5f5] hover:text-[#b42318] disabled:cursor-wait disabled:opacity-60"><LogOut size={15}/><span>{signOutPending ? t.signingOut : "Logout"}</span></button></> : <><Link href="/sign-in" className="hidden min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-transparent px-5 py-3 text-[13px] font-bold !text-[#202733] transition hover:border-[#dce2e9] hover:bg-[#f7f9fc] sm:inline-flex">{t.signIn}</Link><Link href="/sign-up" className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#0088ee] bg-[#168cf0] px-6 py-3 text-[13px] font-bold !text-white shadow-[0_5px_16px_rgba(22,140,240,0.22)] transition-colors hover:border-[#006fc7] hover:bg-[#006fc7] hover:!text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#168cf0]/25"><span className="!text-white">{t.register}</span><ArrowUpRight size={16} className="shrink-0 !text-white"/></Link></>}
           </div>
         </div>
         {menuOpen ? <nav id="mobile-marketplace-menu" aria-label={locale === "id" ? "Navigasi utama" : "Main navigation"} className="border-t border-[#edf0f3] bg-white px-5 py-4 lg:hidden">
@@ -136,10 +154,11 @@ export function HomeContent({ latestListings, officialListings, officialStoreAva
             <a onClick={() => setMenuOpen(false)} href="#official" className="rounded-xl px-3 py-3 text-sm font-semibold text-[#344054] hover:bg-[#f7f9fc]">{locale === "id" ? "Toko Resmi" : "Official Store"}</a>
             <a onClick={() => setMenuOpen(false)} href="#partners" className="rounded-xl px-3 py-3 text-sm font-semibold text-[#344054] hover:bg-[#f7f9fc]">{locale === "id" ? "Kemitraan" : "Partnership"}</a>
             <div className="mt-2 flex flex-wrap gap-2 border-t border-[#edf0f3] pt-3">
-              {isPending ? <span className="h-10 w-24" aria-hidden="true" /> : session?.user ? <><Link onClick={() => setMenuOpen(false)} href="/account/dashboard" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f3f6fa] px-4 py-2 text-xs font-bold"><LayoutDashboard size={15}/>{locale === "id" ? "Akun saya" : "My account"}</Link><button type="button" onClick={handleHomeSignOut} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#dce2e9] px-4 py-2 text-xs font-bold"><LogOut size={15}/>Logout</button></> : <><Link onClick={() => setMenuOpen(false)} href="/sign-in" className="inline-flex min-h-10 items-center rounded-full border border-[#dce2e9] px-4 py-2 text-xs font-bold">{t.signIn}</Link><Link onClick={() => setMenuOpen(false)} href="/sign-up" className="inline-flex min-h-10 items-center rounded-full bg-[#168cf0] px-4 py-2 text-xs font-bold text-white">{t.register}</Link></>}
+              {isPending ? <span className="h-10 w-24" aria-hidden="true" /> : session?.user ? <><Link onClick={() => setMenuOpen(false)} href="/account/dashboard" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f3f6fa] px-4 py-2 text-xs font-bold"><LayoutDashboard size={15}/>{locale === "id" ? "Akun saya" : "My account"}</Link><button type="button" onClick={handleHomeSignOut} disabled={signOutPending} aria-busy={signOutPending} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#dce2e9] px-4 py-2 text-xs font-bold disabled:cursor-wait disabled:opacity-60"><LogOut size={15}/>{signOutPending ? t.signingOut : "Logout"}</button></> : <><Link onClick={() => setMenuOpen(false)} href="/sign-in" className="inline-flex min-h-10 items-center rounded-full border border-[#dce2e9] px-4 py-2 text-xs font-bold">{t.signIn}</Link><Link onClick={() => setMenuOpen(false)} href="/sign-up" className="inline-flex min-h-10 items-center rounded-full bg-[#168cf0] px-4 py-2 text-xs font-bold text-white">{t.register}</Link></>}
             </div>
           </div>
         </nav> : null}
+        {signOutError ? <p role="alert" className="mx-auto max-w-[1440px] px-5 pb-3 text-sm font-medium text-[#b42318] sm:px-8 lg:px-12">{t.signOutError}</p> : null}
       </header>
 
       <section className="relative isolate bg-[#0c1118] text-white">
