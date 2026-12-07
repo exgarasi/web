@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
-import { getCartItemQuantityLimit } from "@/lib/cart-quantity";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
@@ -45,7 +44,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const productSpecifications = productSpecificationFields.filter(([, , value]) => ["string", "number"].includes(typeof value) && String(value).trim() !== "");
   const whatsappUrl = buildWhatsappUrl(product.whatsappNumber, (id ? "Halo, saya tertarik dengan " : "Hello, I am interested in ") + product.title);
   const selectedImage = imageUrls[selectedImageIndex];
-  const maxQuantity = getCartItemQuantityLimit(product.stock);
+  const maxQuantity = Math.min(product.stock, 20);
 
   useEffect(() => {
     if (!galleryOpen) return;
@@ -114,7 +113,7 @@ export function ProductDetail({ product }: { product: Product }) {
               <span role="img" aria-label={selectedImage.alt ?? product.title} className="h-full w-full bg-contain bg-center bg-no-repeat transition-transform duration-300 group-hover:scale-[1.025]" style={{ backgroundImage: `url("${selectedImage.key}")` }} />
               <span className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-gray-800 shadow-sm"><ZoomIn size={15} />{id ? "Lihat foto" : "View photo"}</span>
             </button>
-          ) : <span className="max-w-full break-words text-[clamp(1.5rem,9vw,3.75rem)] font-black tracking-[.14em] text-gray-300">EXGARASI</span>}
+          ) : <span className="text-6xl font-black tracking-[.2em] text-gray-300">EXGARASI</span>}
           {imageUrls.length > 1 ? <>
             <button type="button" aria-label={id ? "Foto sebelumnya" : "Previous photo"} onClick={() => moveImage(-1)} className="absolute left-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-gray-900 shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"><ChevronLeft size={20} /></button>
             <button type="button" aria-label={id ? "Foto berikutnya" : "Next photo"} onClick={() => moveImage(1)} className="absolute right-3 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-gray-900 shadow-sm transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"><ChevronRight size={20} /></button>
@@ -145,7 +144,10 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-2 text-sm font-semibold">{product.stock > 0 ? (id ? `Stok tersedia: ${product.stock}` : `In stock: ${product.stock}`) : (id ? "Stok habis" : "Out of stock")}</p>
           <div className="my-4 border-t border-gray-100" />
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400">{id ? "Penjual" : "Seller"}</p>
-          <p className="mt-2 text-sm font-semibold">{(product.storeType === "official" || (product.storeType === "partner" && product.storeVerified)) ? <Link href={`/stores/${product.storeSlug}`} className="text-sky-700 hover:underline">{product.storeName} ↗</Link> : product.storeName}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold">{(product.storeType === "official" || (product.storeType === "partner" && product.storeVerified)) ? <Link href={`/stores/${product.storeSlug}`} className="text-sky-700 hover:underline">{product.storeName} ↗</Link> : product.storeName}</p>
+            {product.storeType === "official" ? <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-700">EXGARASI Official</span> : product.storeType === "partner" && product.storeVerified ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{id ? "Toko terverifikasi" : "Verified seller"}</span> : null}
+          </div>
           {product.storeDescription ? <p className="mt-1 text-sm leading-6 text-gray-500">{product.storeDescription}</p> : null}
         </div>
         {!isVehicle ? <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4">
