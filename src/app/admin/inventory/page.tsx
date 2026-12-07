@@ -104,8 +104,8 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
         <label className="grid gap-1 text-xs font-semibold text-gray-600" htmlFor="inventory-stock">Ketersediaan stok
           <select id="inventory-stock" name="stock" defaultValue={stock} className="rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600"><option value="">Semua stok</option><option value="in_stock">Tersedia</option><option value="out_of_stock">Habis</option></select>
         </label>
-        <button className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Terapkan filter</button>
-        <Link href="/admin/inventory" className="rounded-lg border border-gray-300 px-4 py-2.5 text-center text-xs font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">Reset</Link>
+        <button className="rounded-lg bg-[#001424] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Terapkan filter</button>
+        <Link href="/admin/inventory" className="rounded-lg border border-[#001424] bg-[#001424] px-4 py-2.5 text-center text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Reset</Link>
       </form>
       <p className="mt-3 text-xs text-gray-500">{search || stock ? `Hasil: ${listings.length} · ` : ""}Menampilkan maksimal 100 stok listing terbaru yang cocok. Ringkasan di atas tetap menghitung seluruh marketplace. Mutasi stok tidak dipengaruhi filter.</p>
 
