@@ -26,6 +26,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
 };
 
 export function roleHasPermission(role: string, permission: AdminPermission): boolean {
+  if (role === "super_admin") return true;
   return Object.prototype.hasOwnProperty.call(ROLE_PERMISSIONS, role)
     && ROLE_PERMISSIONS[role as AdminRole].includes(permission);
 }
+
