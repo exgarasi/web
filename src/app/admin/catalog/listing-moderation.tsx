@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { filterModerationQueue, type ModerationQueueFilter } from "@/lib/admin-moderation-queue";
+import { ADMIN_BULK_APPROVAL_LIMIT, filterModerationQueue, getListingApprovalIssues, type ModerationQueueFilter } from "@/lib/admin-moderation-queue";
 import Image from "next/image";
 
 type Listing = {
@@ -11,16 +11,22 @@ type Listing = {
   title: string;
   sku: string;
   storeName: string;
+  storeStatus: string;
   status: string;
   moderationStatus: string;
   stock: number;
   price: string;
   currency: string;
   condition: string;
+  categoryId: string | null;
+  categoryStatus: "active" | "inactive" | "non_buyer" | "unknown";
+  hasPhoto: boolean;
   imageUrl: string | null;
 };
 
-export function AdminListingModeration({ listings, canReadAudit, canReadFullDetails }: { listings: Listing[]; canReadAudit: boolean; canReadFullDetails: boolean }) {
+type BulkResult = { id: string; title: string; state: "approved" | "failed" | "unknown"; message: string };
+
+export function AdminListingModeration({ listings, canReadAudit, canReadFullDetails, canApproveListing, canBulkApprove }: { listings: Listing[]; canReadAudit: boolean; canReadFullDetails: boolean; canApproveListing: boolean; canBulkApprove: boolean }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ModerationQueueFilter>("pending");
@@ -29,8 +35,84 @@ export function AdminListingModeration({ listings, canReadAudit, canReadFullDeta
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [selectedForBulk, setSelectedForBulk] = useState<Record<string, boolean>>({});
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResults, setBulkResults] = useState<BulkResult[]>([]);
+
+  function approvalIssues(item: Listing) {
+    return getListingApprovalIssues({
+      title: item.title,
+      sku: item.sku,
+      storeStatus: item.storeStatus,
+      price: item.price,
+      currency: item.currency,
+      condition: item.condition,
+      stock: item.stock,
+      categoryId: item.categoryId,
+      categoryStatus: item.categoryStatus,
+      imageKey: item.hasPhoto ? "present" : null,
+    });
+  }
+
+  function isPending(item: Listing) {
+    return ["pending", "pending_review"].includes(item.moderationStatus)
+      && ["draft", "pending_review"].includes(item.status);
+  }
+
+  const visibleListings = filterModerationQueue(listings, filter, query);
+  const eligibleForBulk = visibleListings.filter(item => isPending(item) && approvalIssues(item).length === 0);
+  const selectedItems = eligibleForBulk.filter(item => selectedForBulk[item.id]);
+  const selectedCount = selectedItems.length;
+
+  function selectEligibleListings() {
+    setBulkResults([]);
+    setSelectedForBulk(Object.fromEntries(eligibleForBulk.slice(0, ADMIN_BULK_APPROVAL_LIMIT).map(item => [item.id, true])));
+  }
+
+  async function approveSelected() {
+    const selected = selectedItems.slice(0, ADMIN_BULK_APPROVAL_LIMIT);
+    if (!canBulkApprove || !selected.length || bulkBusy) return;
+    const confirmed = window.confirm(`Setujui ${selected.length} listing yang lolos pemeriksaan? Tiap listing diproses terpisah; hasil dapat sebagian berhasil.`);
+    if (!confirmed) return;
+
+    setBulkBusy(true);
+    setBulkResults([]);
+    setSelectedForBulk({});
+    const results: BulkResult[] = [];
+    for (const item of selected) {
+      try {
+        const response = await fetch(`/api/admin/catalog/${item.id}/moderation`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision: "approved", note: "" }),
+        });
+        const payload = await response.json().catch(() => null) as { error?: unknown; moderation?: { listing_id?: unknown; decision?: unknown } } | null;
+        results.push(!response.ok
+          ? { id: item.id, title: item.title, state: "failed", message: typeof payload?.error === "string" ? payload.error : `Gagal (${response.status}).` }
+          : payload?.moderation?.listing_id === item.id && payload.moderation.decision === "approved"
+            ? { id: item.id, title: item.title, state: "approved", message: "Disetujui dan dicatat dalam audit." }
+            : { id: item.id, title: item.title, state: "unknown", message: "Respons server tidak dapat dipastikan; segarkan antrean sebelum mencoba lagi." });
+      } catch {
+        results.push({ id: item.id, title: item.title, state: "unknown", message: "Hasil belum diketahui; segarkan antrean sebelum mencoba lagi." });
+      }
+    }
+    setBulkResults(results);
+    setBulkBusy(false);
+    router.refresh();
+  }
 
   async function review(item: Listing, decision: "approved" | "rejected") {
+    if (decision === "approved" && !canApproveListing) {
+      setErrors(current => ({ ...current, [item.id]: "Akun ini tidak memiliki izin untuk menyetujui listing." }));
+      return;
+    }
+    if (decision === "approved" && canReadFullDetails) {
+      const issues = approvalIssues(item);
+      if (issues.length) {
+        setErrors(current => ({ ...current, [item.id]: `Listing belum siap disetujui: ${issues.join(" ")}` }));
+        return;
+      }
+    }
     const note = notes[item.id] ?? "";
     if (decision === "rejected" && note.trim().length < 3) {
       setErrors(current => ({ ...current, [item.id]: "Alasan penolakan minimal 3 karakter." }));
@@ -56,24 +138,39 @@ export function AdminListingModeration({ listings, canReadAudit, canReadFullDeta
     }
   }
 
-  const visibleListings = filterModerationQueue(listings, filter, query);
-
   return <>
     <div className="flex flex-wrap items-end gap-3 border-b border-gray-100 p-4">
       <label className="grid min-w-56 flex-1 gap-1 text-xs font-semibold text-gray-600">Cari judul, SKU, atau toko
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" placeholder="Contoh: Diecast atau SKU" />
+        <input type="search" value={query} onChange={event => { setQuery(event.target.value); setSelectedForBulk({}); setBulkResults([]); }} className="h-10 rounded-lg border border-gray-300 px-3 text-sm" placeholder="Contoh: Diecast atau SKU" />
       </label>
       <label className="grid gap-1 text-xs font-semibold text-gray-600">Status moderasi
-        <select value={filter} onChange={event => setFilter(event.target.value as ModerationQueueFilter)} className="h-10 rounded-lg border border-gray-300 px-3 text-sm">
+        <select value={filter} onChange={event => { setFilter(event.target.value as ModerationQueueFilter); setSelectedForBulk({}); setBulkResults([]); }} className="h-10 rounded-lg border border-gray-300 px-3 text-sm">
           <option value="pending">Menunggu review</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option><option value="other">Status lain</option><option value="all">Semua status</option>
         </select>
       </label>
       <p className="text-xs text-gray-500">{visibleListings.length} dari {listings.length} record pada queue terbaru.</p>
     </div>
+    {canBulkApprove ? <section aria-label="Persetujuan listing massal" className="grid gap-3 border-b border-gray-100 bg-slate-50 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="mr-auto text-xs text-gray-700">{eligibleForBulk.length} listing lolos pemeriksaan pada hasil filter · maks. {ADMIN_BULK_APPROVAL_LIMIT} per batch · tiap item diproses terpisah. Batas batch ini hanya berlaku pada antarmuka.</p>
+        <button type="button" onClick={selectEligibleListings} disabled={bulkBusy || eligibleForBulk.length === 0} className="rounded-lg border border-[#001424] bg-[#001424] px-3 py-2 text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">Pilih hingga {ADMIN_BULK_APPROVAL_LIMIT} yang siap</button>
+        <button type="button" onClick={() => void approveSelected()} disabled={bulkBusy || selectedCount === 0} className="rounded-lg border border-emerald-700 bg-[#001424] px-3 py-2 text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">{bulkBusy ? "Memproses…" : `Setujui ${selectedCount} terpilih`}</button>
+        <button type="button" onClick={() => { setSelectedForBulk({}); setBulkResults([]); }} disabled={bulkBusy || selectedCount === 0} className="rounded-lg border border-[#001424] bg-[#001424] px-3 py-2 text-xs font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">Batal pilih</button>
+      </div>
+      {bulkBusy ? <p role="status" className="text-xs text-blue-900">Memproses listing satu per satu. Jangan muat ulang halaman.</p> : null}
+      {bulkResults.length ? <div role="status" aria-live="polite" className="grid gap-1 text-xs">
+        <p className="font-semibold">Hasil batch: {bulkResults.filter(result => result.state === "approved").length} berhasil, {bulkResults.filter(result => result.state === "failed").length} gagal, {bulkResults.filter(result => result.state === "unknown").length} belum diketahui.</p>
+        {bulkResults.map(result => <p key={result.id} className={result.state === "approved" ? "text-emerald-800" : result.state === "failed" ? "text-rose-800" : "text-amber-900"}>{result.title} · {result.id}: {result.message}</p>)}
+      </div> : null}
+    </section> : null}
     <div className="divide-y divide-gray-100">
     {visibleListings.map(item => {
-      const pending = ["pending", "pending_review"].includes(item.moderationStatus)
-        && ["draft", "pending_review"].includes(item.status);
+      const pending = isPending(item);
+      // The client completeness hint is only authoritative for Admin roles
+      // that receive the category/details projection. Other moderation roles
+      // retain review/rejection access while approval checks remain unavailable.
+      const approvalIssuesForItem = pending && canReadFullDetails ? approvalIssues(item) : [];
+      const approvalChecksUnavailable = pending && canApproveListing && !canReadFullDetails;
       return <article key={item.id} className="grid gap-3 px-5 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{item.title}</p>
@@ -84,10 +181,13 @@ export function AdminListingModeration({ listings, canReadAudit, canReadFullDeta
           <span className="font-bold">{new Intl.NumberFormat("id-ID", { style: "currency", currency: item.currency, maximumFractionDigits: 0 }).format(Number(item.price))}</span>
           {pending ? <div className="flex flex-wrap items-center gap-2">
             <input aria-label="Alasan penolakan" value={notes[item.id] ?? ""} onChange={event => setNotes(current => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} placeholder="Catatan jika ditolak" className="h-9 w-40 rounded-lg border px-2 text-xs" />
-            <button type="button" onClick={() => void review(item, "approved")} disabled={busy === item.id} className="rounded-lg bg-emerald-600 px-3 py-2 font-bold text-white disabled:opacity-50">Setujui</button>
-            <button type="button" onClick={() => void review(item, "rejected")} disabled={busy === item.id} className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white disabled:opacity-50">Tolak</button>
+            {canBulkApprove ? <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={Boolean(selectedForBulk[item.id])} onChange={event => { setBulkResults([]); setSelectedForBulk(current => ({ ...current, [item.id]: event.target.checked })); }} disabled={bulkBusy || approvalIssuesForItem.length > 0 || (!selectedForBulk[item.id] && selectedCount >= ADMIN_BULK_APPROVAL_LIMIT)} aria-describedby={approvalIssuesForItem.length ? `approval-issues-${item.id}` : undefined} />Pilih</label> : null}
+            <button type="button" onClick={() => void review(item, "approved")} disabled={!canApproveListing || bulkBusy || busy === item.id || approvalIssuesForItem.length > 0} aria-describedby={approvalIssuesForItem.length ? `approval-issues-${item.id}` : approvalChecksUnavailable ? `approval-checks-unavailable-${item.id}` : undefined} className="rounded-lg border border-emerald-400 bg-[#001424] px-3 py-2 font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">Setujui</button>
+            <button type="button" onClick={() => void review(item, "rejected")} disabled={!canApproveListing || bulkBusy || busy === item.id} className="rounded-lg border border-rose-400 bg-[#001424] px-3 py-2 font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60">Tolak</button>
+            {approvalIssuesForItem.length ? <p id={`approval-issues-${item.id}`} role="note" className="basis-full text-xs text-amber-800">Belum dapat disetujui: {approvalIssuesForItem.join(" ")} Persetujuan dibuka setelah semua data dapat diverifikasi oleh server Admin.</p> : null}
+      {approvalChecksUnavailable ? <p id={`approval-checks-unavailable-${item.id}`} role="note" className="basis-full text-xs text-amber-800">Kelengkapan diperiksa oleh server saat persetujuan. Detail lengkap listing hanya tersedia bagi Admin dan Super Admin.</p> : null}
           </div> : <span className="rounded-full bg-gray-100 px-2.5 py-1 font-semibold text-gray-600">{item.status}</span>}
-          <button type="button" aria-expanded={Boolean(expanded[item.id])} aria-controls={`listing-detail-${item.id}`} onClick={() => setExpanded(current => ({ ...current, [item.id]: !current[item.id] }))} className="rounded-lg border border-[#008EFF] px-3 py-2 font-semibold text-[#001424] hover:bg-[#D7EDFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">{expanded[item.id] ? "Tutup detail" : "Lihat detail"}</button>
+          <button type="button" aria-expanded={Boolean(expanded[item.id])} aria-controls={`listing-detail-${item.id}`} onClick={() => setExpanded(current => ({ ...current, [item.id]: !current[item.id] }))} className="rounded-lg border border-[#001424] bg-[#001424] px-3 py-2 font-semibold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">{expanded[item.id] ? "Tutup detail" : "Lihat detail"}</button>
           {canReadFullDetails ? <Link href={`/admin/catalog/${item.id}`} className="font-semibold text-sky-700 hover:underline">Detail lengkap</Link> : null}
           {canReadAudit ? <Link href={`/admin/audit?domain=catalog&resourceId=${encodeURIComponent(item.id)}`} className="font-semibold text-sky-700 hover:underline">Riwayat audit</Link> : null}
           {item.moderationStatus === "approved" ? <span className="text-[11px] text-amber-800">Listing disetujui · suspend belum tersedia</span> : null}
