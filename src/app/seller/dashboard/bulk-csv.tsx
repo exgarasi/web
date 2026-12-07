@@ -12,15 +12,17 @@ type PreviewRow = {
 type PreviewResult = {
   summary: { total: number; valid: number; invalid: number };
   rows: PreviewRow[];
+  warnings?: string[];
   note: string;
 };
-type ImportResult = { total: number; created: number; message: string; listings: Array<{ rowNumber: number; listingId: string }> };
+type ImportResult = { total: number; created: number; skipped: number; issues: Array<{ rowNumber?: number; field?: string; message: string }>; message: string; listings: Array<{ rowNumber: number; listingId: string }> };
 
 function isImportResult(value: unknown): value is ImportResult {
   if (!value || typeof value !== "object") return false;
   const result = value as Partial<ImportResult>;
-  return Number.isInteger(result.total) && Number.isInteger(result.created)
+  return Number.isInteger(result.total) && Number.isInteger(result.created) && Number.isInteger(result.skipped)
     && typeof result.message === "string" && Array.isArray(result.listings)
+    && Array.isArray(result.issues)
     && result.listings.every((listing) => listing && Number.isInteger(listing.rowNumber) && typeof listing.listingId === "string");
 }
 
@@ -96,9 +98,9 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
   }
 
   async function importCsv() {
-    if (!file || !storeId || !preview || preview.summary.total === 0 || preview.summary.invalid > 0 || importResult || importOutcomeUnknown) return;
+    if (!file || !storeId || !preview || preview.summary.valid === 0 || importResult || importOutcomeUnknown) return;
     const confirmed = window.confirm(
-      `Impor ${preview.summary.total} produk baru? Produk dibuat sebagai Draft dan menunggu moderasi Admin. Jika satu baris gagal, seluruh impor dibatalkan.`,
+      `Simpan ${preview.summary.valid} produk valid sebagai Draft? ${preview.summary.invalid} baris bermasalah akan dilewati. Jika pemeriksaan katalog atau transaksi gagal saat penyimpanan, seluruh kelompok valid ini dibatalkan.`,
     );
     if (!confirmed) return;
 
@@ -202,11 +204,13 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
           </tr>)}</tbody>
         </table>
       </div>
-      <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">CSV hanya membuat produk baru. Untuk edit listing, gunakan halaman produk agar stok terpesan dan aturan moderasi tetap terlindungi. Tombol impor aktif hanya jika semua baris lolos validasi.</p>
-      {preview.summary.total > 0 && preview.summary.invalid === 0 && !importResult && <button type="button" onClick={importCsv} disabled={importing || busy || importOutcomeUnknown} className="mt-4 rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00314d] disabled:cursor-wait disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{importing ? "Mengimpor produk…" : `Impor ${preview.summary.total} produk`}</button>}
+      {preview.warnings?.map((warning, index) => <p key={index} className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{warning}</p>)}
+      <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-600">CSV hanya membuat produk baru. Impor menyimpan baris valid sebagai Draft; baris yang bermasalah dilewati dan tidak membuat produk. Perbaiki alasan yang ditampilkan, lalu validasi ulang. Untuk mengedit listing yang sudah ada, gunakan halaman produk.</p>
+      {preview.summary.total > 0 && preview.summary.valid > 0 && !importResult && <button type="button" onClick={importCsv} disabled={importing || busy || importOutcomeUnknown} className="mt-4 rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00314d] disabled:cursor-wait disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{importing ? "Mengimpor produk…" : `Simpan ${preview.summary.valid} produk valid sebagai Draft`}</button>}
     </>}
     {importResult && <div role="status" className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
-      <p>Berhasil mengimpor {importResult.total} produk baru sebagai Draft. Foto yang dipetakan ikut diunggah. {importResult.message}</p>
+      <p>Berhasil menyimpan {importResult.created} dari {importResult.total} produk sebagai Draft. {importResult.skipped} baris bermasalah tidak disimpan. Foto produk valid yang dipetakan ikut diunggah. {importResult.message}</p>
+      {importResult.issues.length > 0 && <div className="mt-3 rounded-lg bg-white/70 p-3"><p className="font-semibold">Perbaiki baris berikut, lalu validasi ulang:</p><ul className="mt-2 space-y-1">{importResult.issues.map((issue, index) => <li key={`${issue.rowNumber ?? "csv"}-${issue.field ?? "field"}-${index}`}>{issue.rowNumber ? `Baris ${issue.rowNumber}` : "CSV"}{issue.field ? ` · ${issue.field}` : ""}: {issue.message}</li>)}</ul></div>}
       <details className="mt-3">
         <summary className="cursor-pointer font-semibold">Lihat listing hasil impor untuk melengkapi detail</summary>
         <ul className="mt-2 space-y-1">

@@ -49,8 +49,8 @@ export type SellerBulkCsvProduct = {
   imageRefs: SellerBulkCsvImageRef[];
 };
 export type SellerBulkCsvParseResult =
-  | { ok: true; products: SellerBulkCsvProduct[] }
-  | { ok: false; issues: SellerBulkCsvIssue[] };
+  | { ok: true; products: SellerBulkCsvProduct[]; issues: [] }
+  | { ok: false; issues: SellerBulkCsvIssue[]; products?: SellerBulkCsvProduct[] };
 
 export function isAllowedSellerBulkCsvStoreAccess(access: SellerBulkCsvStoreAccess): boolean {
   if (access.status !== "active") return false;
@@ -286,7 +286,7 @@ export function parseSellerBulkCsv(
 
   const issues: SellerBulkCsvIssue[] = [];
   const products: SellerBulkCsvProduct[] = [];
-  const seenSkus = new Set<string>();
+  const skuRows = new Map<string, number[]>();
   const uploadedImageOwners = new Map<string, number>();
   const usedUploadedImageNames = new Set<string>();
   const driveImageOwners = new Map<string, number>();
@@ -299,8 +299,7 @@ export function parseSellerBulkCsv(
       continue;
     }
     const skuKey = data.sku?.toLowerCase() ?? "";
-    if (skuKey && seenSkus.has(skuKey)) issues.push({ rowNumber, field: "sku", message: "SKU duplikat di dalam file CSV." });
-    if (skuKey) seenSkus.add(skuKey);
+    if (skuKey) skuRows.set(skuKey, [...(skuRows.get(skuKey) ?? []), rowNumber]);
 
     const categoryId = data.category_id ?? "";
     if (categoryId && !UUID.test(categoryId)) issues.push({ rowNumber, field: "category_id", message: "Gunakan ID kategori UUID dari daftar kategori aktif Seller." });
@@ -368,16 +367,33 @@ export function parseSellerBulkCsv(
     if (imageRefs.length > 5) issues.push({ rowNumber, field: "image_1..image_5", message: "Maksimal lima foto per produk." });
     if (product && UUID.test(categoryId)) products.push({ rowNumber, categoryId, product, imageRefs });
   }
-  for (const name of uploadedImageNames) {
-    if (!usedUploadedImageNames.has(name.toLowerCase())) issues.push({ field: "images", message: `Foto “${name}” tidak dipetakan pada kolom image_1–image_5.` });
+  for (const [, rowNumbers] of skuRows) {
+    if (rowNumbers.length < 2) continue;
+    for (const rowNumber of rowNumbers) {
+      issues.push({ rowNumber, field: "sku", message: "SKU duplikat di dalam file CSV." });
+    }
   }
-  if (uploadedImageNames.size + driveImageOwners.size > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
-    issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto unduhan per impor.` });
+
+  const validProducts: SellerBulkCsvProduct[] = [];
+  let importedImageCount = 0;
+  let importedDriveCount = 0;
+  for (const product of products) {
+    if (issues.some((issue) => issue.rowNumber === product.rowNumber)) continue;
+    const rowDriveCount = product.imageRefs.filter((reference) => reference.kind === "google-drive").length;
+    const rowDownloadCount = product.imageRefs.filter((reference) => reference.kind === "google-drive" || reference.kind === "upload").length;
+    if (importedDriveCount + rowDriveCount > SELLER_BULK_CSV_MAX_DRIVE_IMAGES) {
+      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+      continue;
+    }
+    if (importedImageCount + rowDownloadCount > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
+      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+      continue;
+    }
+    importedDriveCount += rowDriveCount;
+    importedImageCount += rowDownloadCount;
+    validProducts.push(product);
   }
-  if (driveImageOwners.size > SELLER_BULK_CSV_MAX_DRIVE_IMAGES) {
-    issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per impor.` });
-  }
-  if (issues.length) return { ok: false, issues };
-  return { ok: true, products };
+
+  return issues.length ? { ok: false, issues, products: validProducts } : { ok: true, issues: [], products: validProducts };
 }
 

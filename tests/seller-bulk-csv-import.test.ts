@@ -40,6 +40,27 @@ test("maps uploaded image filenames to one product and rejects missing or reused
   if (!reused.ok) assert.ok(reused.issues.some((issue) => /satu produk/.test(issue.message)));
 });
 
+test("keeps valid rows importable while isolating invalid rows and per-import photo caps", () => {
+  const invalidTitle = "X".repeat(181);
+  const partial = parseSellerBulkCsv(
+    `${header}\nValid,,${categoryId},Diecast,SKU-PARTIAL-1,new,5000,IDR,1,\n${invalidTitle},,${categoryId},Diecast,SKU-PARTIAL-2,new,5000,IDR,1,`,
+    storeId,
+  );
+  assert.equal(partial.ok, false);
+  assert.deepEqual(partial.products?.map((product) => product.rowNumber), [2]);
+  assert.ok(partial.issues.some((issue) => issue.rowNumber === 3));
+
+  const rows = Array.from({ length: 3 }, (_, index) => {
+    const images = Array.from({ length: 5 }, (_, imageIndex) => `https://drive.google.com/file/d/UniqueDrive${String(index).padStart(2, "0")}${imageIndex}Ab/view`);
+    return `Product ${index},,${categoryId},Diecast,SKU-BATCH-${index},new,5000,IDR,1,${images.join(",")}`;
+  });
+  const fiveImageHeader = `${header},image_2,image_3,image_4,image_5`;
+  const capped = parseSellerBulkCsv([fiveImageHeader, ...rows].join("\n"), storeId);
+  assert.equal(capped.ok, false);
+  assert.deepEqual(capped.products?.map((product) => product.rowNumber), [2, 3]);
+  assert.ok(capped.issues.some((issue) => issue.rowNumber === 4 && /tautan Google Drive per impor/.test(issue.message)));
+});
+
 test("accepts only supported public Google Drive image link formats and maps them to uploaded keys", () => {
   const id = "1AbCdEfGhIjKlMnOpQrStUvWxYz012345";
   assert.equal(sellerBulkCsvGoogleDriveFileId(`https://docs.google.com/uc?export=download&id=${id}`), id);
@@ -186,6 +207,11 @@ test("rejects duplicate SKUs, malformed values, and oversized imports before wri
 test("bulk import is authenticated, transactional, calls the existing RPC, and is wired into Seller dashboard", () => {
   assert.match(route, /withAuthenticatedDb\(async \(tx\)/);
   assert.match(route, /seller_bulk_upsert_listing/);
+  assert.match(route, /const rowIssues: SellerBulkCsvIssue\[\] = parsed\.ok \? \[\] : \[\.\.\.parsed\.issues\]/);
+  assert.match(route, /let eligibleProducts = parsedProducts\.filter/);
+  assert.match(route, /existingRows = await tx`select seller_sku from public\.listings where store_id=/);
+  assert.match(route, /rowIssues\.push\(\{ rowNumber, field: "images", message: failure\(error\)\.message \}\)/);
+  assert.match(route, /eligibleProducts = eligibleProducts\.filter\(\(row\) => row\.rowNumber !== rowNumber\)/);
   assert.match(route, /uploadListingImage/);
   assert.match(route, /deleteListingImage\(key\)/);
   assert.match(route, /fileNamesToUpload/);
@@ -217,18 +243,21 @@ test("bulk import is authenticated, transactional, calls the existing RPC, and i
   assert.match(route, /GOOGLE_DRIVE_BATCH_TIMEOUT/);
   assert.match(route, /imageKeysByDriveId/);
   assert.match(route, /resolveSellerBulkCsvImageRefs\(row\.imageRefs, imageKeysByName, imageKeysByDriveId\)/);
-  assert.match(route, /totalImageBytes > SELLER_BULK_CSV_MAX_IMAGE_BYTES/);
+  assert.match(route, /totalImageBytes \+ image\.bytes\.byteLength > SELLER_BULK_CSV_MAX_IMAGE_BYTES/);
   assert.match(route, /GOOGLE_DRIVE_IMAGE_UNAVAILABLE/);
   assert.ok(route.indexOf("await uploadListingImage(") < route.indexOf("seller_bulk_upsert_listing"), "all uploaded objects must exist before RPC writes");
   assert.match(route, /null::uuid/);
   assert.match(route, /row\.categoryId/);
   assert.match(createRoute, /categoryId/);
   assert.match(createRoute, /c\.id=\$\{categoryId\}::uuid/);
-  assert.match(route, /for \(const row of parsed\.products\)/);
+  assert.match(route, /for \(const row of eligibleProducts\)/);
   assert.match(route, /CATEGORY_NOT_BUYER_VISIBLE/);
   assert.match(route, /Tidak ada perubahan yang disimpan/);
   assert.match(ui, /api\/seller\/products\/bulk\/import/);
   assert.match(ui, /CSV hanya membuat produk baru/);
+  assert.match(ui, /preview\.summary\.valid > 0/);
+  assert.match(ui, /baris bermasalah akan dilewati/);
+  assert.match(ui, /Perbaiki baris berikut, lalu validasi ulang/);
   assert.match(dashboard, /<SellerBulkCsv/);
   assert.match(dashboard, /href="\/seller\/listings"/);
   assert.match(dashboard, /href="\/seller\/catalog-products\/new"/);
@@ -240,9 +269,11 @@ test("bulk import is authenticated, transactional, calls the existing RPC, and i
   assert.match(preview, /Buyer automotive yang aktif/);
   assert.match(preview, /tautan unduh publik Google Drive/);
   assert.match(preview, /imageValidation\.filesByName/);
+  assert.match(preview, /SELLER_BULK_CSV_MAX_DRIVE_IMAGES/);
+  assert.match(preview, /Baris ini dapat diimpor setelah batch sebelumnya selesai/);
   assert.match(route, /listings\.push\(\{ rowNumber: row\.rowNumber, listingId: rows\[0\]\.listing_id \}\)/);
   assert.match(ui, /Lihat listing hasil impor untuk melengkapi detail/);
-  assert.match(ui, /Foto yang dipetakan ikut diunggah/);
+  assert.match(ui, /Foto produk valid yang dipetakan ikut diunggah/);
   assert.match(ui, /body\.append\("images", image, image\.name\)/);
   assert.match(ui, /function apiErrorMessage\(payload: unknown, fallback: string\)/);
   assert.match(ui, /Array\.isArray\(data\.issues\)/);
