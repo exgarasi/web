@@ -27,6 +27,18 @@ test("catalog Buy now reuses the authenticated cart and existing checkout flow",
   assert.match(detail, /isVehicle \?/);
 });
 
+test("vehicle listings are WhatsApp-only and rejected by the cart API before cart access", () => {
+  const catalogQuery = readFileSync(new URL("../src/lib/catalog-query.ts", import.meta.url), "utf8");
+  assert.match(catalogQuery, /export function isVehicleProductType/);
+  assert.match(catalogQuery, /\["cars", "motorcycles", "bicycles", "scooters"\]/);
+  assert.match(detail, /isVehicleProductType\(product\.productType\)/);
+  assert.match(cartRoute, /select l\.id, p\.product_type::text as product_type/);
+  const vehicleGuard = cartRoute.indexOf("if (isVehicleProductType(String(listings[0].product_type ?? \"\")))");
+  const cartRead = cartRoute.indexOf("select id from public.carts");
+  assert.ok(vehicleGuard >= 0 && vehicleGuard < cartRead, "vehicle guard must run before any active cart read or mutation");
+  assert.match(cartRoute, /VEHICLE_NOT_PURCHASABLE/);
+});
+
 test("Buy now refuses to mix itself into a non-empty active cart", () => {
   assert.match(cartRoute, /intent === "buy_now"/);
   assert.match(cartRoute, /CART_NOT_EMPTY/);

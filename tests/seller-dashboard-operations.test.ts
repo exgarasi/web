@@ -5,6 +5,18 @@ import { classifyInventoryAdjustmentOutcome } from "../src/lib/inventory-adjustm
 
 const dashboard = readFileSync(new URL("../src/app/seller/dashboard/page.tsx", import.meta.url), "utf8");
 const inventoryAdjustments = readFileSync(new URL("../src/app/seller/dashboard/inventory-adjustments.tsx", import.meta.url), "utf8");
+const sellerActionSources = [
+  "../src/app/seller/accept-invitation/form.tsx",
+  "../src/app/seller/catalog-products/new/product-form.tsx",
+  "../src/app/seller/dashboard/bulk-csv.tsx",
+  "../src/app/seller/dashboard/verification-form.tsx",
+  "../src/app/seller/dashboard/store-profile-manager.tsx",
+  "../src/app/seller/dashboard/inventory-adjustments.tsx",
+  "../src/app/seller/listings/page.tsx",
+  "../src/app/seller/listings/listing-deactivate.tsx",
+  "../src/app/seller/listings/new/form.tsx",
+  "../src/app/seller/listings/[listingId]/edit/seller-listing-edit-form.tsx",
+].map((path) => readFileSync(new URL(path, import.meta.url), "utf8"));
 
 test("seller dashboard uses authenticated database reads scoped to store ownership and membership", () => {
   assert.match(dashboard, /withAuthenticatedDb\(async \(tx\)/);
@@ -31,6 +43,31 @@ test("dashboard exposes safe stock adjustment and describes payout limitations a
   assert.match(dashboard, /SellerInventoryAdjustments/);
   assert.match(dashboard, /Saldo tersedia dan permintaan payout belum disediakan backend/);
   assert.match(dashboard, /bukan saldo yang bisa dicairkan/);
+});
+
+test("Seller dashboard action buttons use the navy and white palette with visible focus and mobile wrapping", () => {
+  assert.ok(dashboard.includes('href="/seller/catalog-products/new" className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-4 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]"'));
+  assert.match(dashboard, /href="\/seller\/listings\/new" className="[^"]*bg-brand-primary[^"]*!text-white/);
+  assert.match(dashboard, /href="#seller-bulk-import" className="[^"]*bg-brand-primary[^"]*!text-white/);
+  assert.match(dashboard, /href="#seller-store-profile" className="[^"]*bg-brand-primary[^"]*!text-white/);
+  assert.match(dashboard, /href="#seller-verification" className="[^"]*bg-brand-primary[^"]*!text-white/);
+  assert.match(dashboard, /aria-label="Aksi cepat Seller"[\s\S]*?flex flex-wrap gap-2/);
+  assert.doesNotMatch(dashboard, /href="\/seller\/catalog-products\/new" className="[^"]*bg-\[#111318\]/);
+});
+
+test("Seller non-payment and non-shipping actions use the accessible brand button palette", () => {
+  for (const source of sellerActionSources) {
+    assert.match(source, /bg-brand-primary/);
+    assert.match(source, /!text-white/);
+    assert.match(source, /focus-visible:outline-\[#008EFF\]/);
+    assert.doesNotMatch(source, /bg-\[#111318\]|bg-gray-950/);
+  }
+  assert.match(sellerActionSources[1], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[2], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[8], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[9], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[9], /pointer-events-none/);
+  assert.match(sellerActionSources[8], /flex flex-wrap gap-3/);
 });
 
 test("inventory adjustment list prioritizes exhausted and low-stock approved listings", () => {

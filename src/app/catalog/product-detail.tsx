@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
 import { getCartItemQuantityLimit } from "@/lib/cart-quantity";
+import { isVehicleProductType } from "@/lib/catalog-query";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
@@ -29,7 +30,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const galleryDialogRef = useRef<HTMLDialogElement>(null);
   const closeGalleryButtonRef = useRef<HTMLButtonElement>(null);
   const id = locale === "id";
-  const isVehicle = ["cars", "motorcycles", "bicycles", "scooters"].includes(product.productType);
+  const isVehicle = isVehicleProductType(product.productType);
   const categoryLabels: Record<string,[string,string]> = { Mobil:["Mobil","Cars"], Motor:["Motor","Motorcycles"], Sepeda:["Sepeda","Bicycles"], Skuter:["Skuter","Scooters"], Diecast:["Diecast","Diecast"], "Suku Cadang":["Suku Cadang","Parts"], "Aksesori Otomotif":["Aksesori Otomotif","Automotive accessories"] };
   const categoryName = product.categoryName ? (categoryLabels[product.categoryName]?.[id?0:1] ?? product.categoryName) : (product.attributes.make ? String(product.attributes.make) : ({cars:id?"Mobil":"Cars",motorcycles:id?"Motor":"Motorcycles",bicycles:id?"Sepeda":"Bicycles",scooters:id?"Skuter":"Scooters"} as Record<string,string>)[product.productType] ?? product.productType);
   const imageUrls = product.images.filter((image) => /^https?:\/\//i.test(image.key));

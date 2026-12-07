@@ -26,7 +26,7 @@ export function ListingDeactivate({ listingId, title }: { listingId: string; tit
   }
 
   return <div className="flex flex-wrap items-center gap-3">
-    <button type="button" onClick={() => void deactivate()} disabled={busy} className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:border-red-400 hover:text-red-700 disabled:opacity-50">
+    <button type="button" onClick={() => void deactivate()} disabled={busy} className="rounded-lg bg-brand-primary px-3 py-2 text-xs font-semibold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:bg-brand-primary disabled:text-white disabled:opacity-100">
       {busy ? "Menyimpan…" : "Arsipkan listing"}
     </button>
     {message ? <p role="status" aria-live="polite" className="text-xs text-gray-600">{message}</p> : null}

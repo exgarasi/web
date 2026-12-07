@@ -22,6 +22,10 @@ const currencies = ["IDR", "USD"];
 const sorts = ["price_low_high", "price_high_low"];
 const maxCatalogPage = 10_000;
 
+export function isVehicleProductType(productType: string): boolean {
+  return ["cars", "motorcycles", "bicycles", "scooters"].includes(productType);
+}
+
 function firstValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? "" : value ?? "";
 }

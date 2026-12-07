@@ -21,7 +21,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "commission.manage", "settings.manage",
   ],
   finance: ["dashboard.read", "orders.read", "finance.read", "finance.manage"],
-  // Seller review remains admin-only until the database review function and RLS are safely extended.
+  // Moderators may approve or reject through the server-validated catalog moderation function.
   moderator: ["dashboard.read", "catalog.read", "catalog.moderate", "sellers.read"],
 };
 
