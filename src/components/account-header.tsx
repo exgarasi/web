@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, CarFront, LayoutDashboard, LogOut, Store, ShoppingCart, ClipboardList } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
+import { BrandLogo } from "@/components/brand-logo";
 
 type AccountHeaderProps = {
   name: string;
@@ -51,14 +52,13 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
     return active === key;
   };
   const navClass = (key: string) =>
-    `inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 ${isCurrent(key) ? "bg-[#eaf6ff] text-[#006fbd]" : "text-[#596273] hover:bg-[#f1f6fb] hover:text-[#006fbd]"}`;
+    `inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008EFF] focus-visible:ring-offset-2 ${isCurrent(key) ? "bg-[#D7EDFF] text-[#001424] shadow-[inset_0_-2px_0_#008EFF]" : "text-[#596273] hover:bg-[#D7EDFF] hover:text-[#001424]"}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#e5eaf0] bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <Link href={portalHome} aria-label={portalLabel} className="flex shrink-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-xs font-black text-white">EX</span>
-          <span className="text-[16px] font-black tracking-[.14em] text-[#111318]">EXGARASI<span className="text-[#0099ff]">.</span></span>
+        <Link href={portalHome} aria-label={portalLabel} className="flex shrink-0 items-center">
+          <BrandLogo className="w-[136px] sm:w-[152px]" />
         </Link>
         <nav aria-label={sellerWorkspace ? "Navigasi Seller Center" : adminWorkspace ? "Navigasi Admin Center" : "Navigasi akun"} className="order-3 flex w-full flex-wrap items-center gap-1 border-t border-[#edf0f4] pt-2 sm:order-2 sm:w-auto sm:border-0 sm:pt-0">
           {sellerWorkspace ? (
@@ -80,7 +80,7 @@ export function AccountHeader({ name, email, roles = [], active = "account" }: A
             <p className="max-w-40 truncate text-xs font-bold text-[#202733]">{name || "EXGARASI member"}</p>
             <p className="max-w-40 truncate text-[10px] text-[#778293]">{email}</p>
           </div>
-          <button type="button" onClick={handleSignOut} disabled={busy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d8e0e8] bg-white px-3.5 text-xs font-bold text-[#344054] shadow-sm transition hover:border-[#0099ff] hover:bg-[#eaf6ff] hover:text-[#006fbd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0099ff] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60" aria-label={id?"Keluar dari akun":"Log out"}>
+          <button type="button" onClick={handleSignOut} disabled={busy} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#d8e0e8] bg-white px-3.5 text-xs font-bold text-[#344054] shadow-sm transition hover:border-[#008EFF] hover:bg-[#D7EDFF] hover:text-[#001424] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008EFF] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60" aria-label={id?"Keluar dari akun":"Log out"}>
             <LogOut size={16} strokeWidth={2.2}/><span>{busy ? (id?"Keluar...":"Logging out...") : (id?"Keluar":"Log out")}</span>
           </button>
         </div>

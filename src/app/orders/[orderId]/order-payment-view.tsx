@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LanguageSwitcher, useLocale } from "@/components/locale-provider";
+import { OrderItemsView } from "./order-items-view";
 
 type OrderState = {
   order_id: string; order_number: string; total_amount: number | string; shipping_amount: number | string;
@@ -50,24 +51,35 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
   const [instructions,setInstructions]=useState<Instructions|null>(null);
   const [file,setFile]=useState<File|null>(null);
   const [busy,setBusy]=useState(false);
+  const [orderLoading,setOrderLoading]=useState(true);
+  const [orderLoadError,setOrderLoadError]=useState("");
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
 
   const load=useCallback(async()=>{
-    const response=await fetch("/api/payments/proof?orderId="+orderId,{cache:"no-store"});
-    const payload=await response.json();
-    if(response.status===401){router.replace("/sign-in?callbackURL="+encodeURIComponent("/orders/"+orderId));return;}
-    if(!response.ok)throw new Error(payload.error||(id?"Gagal memuat pesanan.":"Could not load order."));
-    setOrder(payload.order);
-    const payment=payload.order.payment_method;
-    const instructionsResponse=await fetch("/api/payments/instructions?method="+payment,{cache:"no-store"});
-    if(instructionsResponse.ok)setInstructions(await instructionsResponse.json());
+    setOrderLoading(true);setOrderLoadError("");
+    try {
+      const response=await fetch("/api/payments/proof?orderId="+orderId,{cache:"no-store"});
+      const payload=await response.json();
+      if(response.status===401){router.replace("/sign-in?callbackURL="+encodeURIComponent("/orders/"+orderId));return;}
+      if(!response.ok)throw new Error(payload.error||(id?"Gagal memuat pesanan.":"Could not load order."));
+      setOrder(payload.order);
+      const payment=payload.order.payment_method;
+      const instructionsResponse=await fetch("/api/payments/instructions?method="+payment,{cache:"no-store"});
+      if(instructionsResponse.ok)setInstructions(await instructionsResponse.json());
+    } catch (loadError) {
+      const message=loadError instanceof Error?loadError.message:(id?"Gagal memuat pesanan.":"Could not load order.");
+      setOrderLoadError(message);
+      throw loadError;
+    } finally {
+      setOrderLoading(false);
+    }
   },[id,orderId,router]);
 
   useEffect(()=>{
-    void Promise.resolve().then(load).catch(e=>setError(e.message));
+    void Promise.resolve().then(load).catch(()=>undefined);
     const refresh = window.setInterval(() => {
-      void load().catch(e => setError(e instanceof Error ? e.message : "Gagal memperbarui status pesanan."));
+      void load().catch(()=>undefined);
     }, 30_000);
     return () => window.clearInterval(refresh);
   },[load]);
@@ -81,12 +93,17 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
       const response=await fetch("/api/payments/proof",{method:"POST",body:form});
       const payload=await response.json();
       if(!response.ok)throw new Error(payload.error||(id?"Gagal mengirim bukti pembayaran.":"Could not upload payment proof."));
-      setMessage(payload.message||(id?"Bukti pembayaran terkirim.":"Payment proof uploaded."));setFile(null);await load();
+      setMessage(payload.message||(id?"Bukti pembayaran terkirim.":"Payment proof uploaded."));setFile(null);void load().catch(()=>undefined);
     }catch(e){setError(e instanceof Error?e.message:id?"Gagal mengirim bukti pembayaran.":"Could not upload payment proof.");}
     finally{setBusy(false);}
   }
 
-  if(!order)return <main className="mx-auto max-w-2xl rounded-2xl border bg-white p-10 text-center text-sm text-[#667085]">{error||(id?"Memuat detail pesanan...":"Loading order details...")}</main>;
+  if(!order)return <main className="mx-auto max-w-2xl rounded-2xl border bg-white p-6 text-center text-sm text-[#667085] sm:p-10">
+    {orderLoading?<p role="status">{id?"Memuat detail pesanan...":"Loading order details..."}</p>:<div role="alert">
+      <p>{orderLoadError||(id?"Detail pesanan belum dapat dimuat.":"Order details could not be loaded.")}</p>
+      <button type="button" onClick={()=>void load().catch(()=>undefined)} className="mt-4 min-h-11 rounded-xl bg-[#001424] px-5 py-2.5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">{id?"Coba lagi":"Try again"}</button>
+    </div>}
+  </main>;
 
   return <main className="mx-auto max-w-2xl space-y-5">
     <div className="flex justify-end"><LanguageSwitcher /></div>
@@ -98,8 +115,10 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
         <p>Ongkos kirim: <strong>{order.shipping_confirmed_at?money(order.shipping_amount,order.currency):id?"Menunggu konfirmasi":"Awaiting confirmation"}</strong></p>
         <p>Total akhir: <strong>{money(order.total_amount,order.currency)}</strong></p>
       </div>
-      <button onClick={()=>void load().catch(e=>setError(e.message))} className="mt-4 text-xs font-bold text-[#168cf0]">{id?"Perbarui status pesanan":"Refresh order status"}</button>
+      <button type="button" disabled={orderLoading} onClick={()=>void load().catch(()=>undefined)} className="mt-4 min-h-10 text-xs font-bold text-[#168cf0] underline underline-offset-2 disabled:opacity-60">{orderLoading?(id?"Memperbarui…":"Refreshing…"):(id?"Perbarui status pesanan":"Refresh order status")}</button>
+      {orderLoadError?<div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{orderLoadError}</p><button type="button" onClick={()=>void load().catch(()=>undefined)} className="mt-2 font-bold underline underline-offset-2">{id?"Coba lagi":"Retry"}</button></div>:null}
     </section>
+    <OrderItemsView orderId={order.order_id} currency={order.currency} />
     {order.fulfillment?.length ? <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
       <h2 className="text-lg font-black">{id ? "Pengiriman & tracking" : "Shipping & tracking"}</h2>
       <div className="mt-4 space-y-4">

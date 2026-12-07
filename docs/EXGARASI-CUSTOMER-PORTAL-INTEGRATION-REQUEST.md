@@ -1,8 +1,8 @@
 # Customer Portal — Integration Requests
 
-Branch: `codex/customer-portal`
+Branch: `codex/exgarasi-integrated-review` (PR #86)
 
-Base: `main` at `8d38fa27e8605b55d26f3a810d807470621e68eb`
+Base: `main` at `74c1120e5877d07b7c4f082192bfe886dd3eeb85`
 
 ## Implemented within Customer Portal ownership
 
@@ -53,6 +53,12 @@ Please supply the official WhatsApp number and add it to the existing runtime co
 
 Please confirm an approved rate source or provide an existing backend endpoint with cache duration, update timestamp, and stale/unavailable fallback behavior. Keep listing, cart, checkout, and payment amounts denominated in the listing/order currency; never use the display conversion rate as the transaction amount.
 
+### 6. Immutable product image in order history
+
+The existing order-item snapshot stores title, SKU, condition, unit price, quantity, and line total, but not an immutable listing image key/version. Customer order detail therefore labels an available image as the listing's current image and provides a missing-image fallback.
+
+Please coordinate an approved image-at-purchase snapshot and object-retention contract for future orders before promising historical image fidelity. This requires shared checkout/schema ownership; no migration or checkout RPC change is included here.
+
 ## Verification boundary
 
-No database migration, shared API, authentication, Seller Center, Admin Center, or deployment configuration was changed. Database-backed journeys and live payment/receipt flows require coordinator-approved integration and dedicated test identities; no customer transaction was created.
+No database migration, shared API, authentication, Seller Center, Admin Center, or deployment configuration was changed. Database-backed journeys and live payment/receipt flows require an explicitly isolated non-production fixture; the database previously referred to as `EXGARASI-dev` backs the Production Worker and must not be used for write-based QA. No customer transaction was created.

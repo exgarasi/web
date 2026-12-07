@@ -11,6 +11,14 @@ test("maps the authoritative vehicle checkout rejection to a recoverable conflic
   });
 });
 
+test("maps QRIS currency policy failure without exposing database details", () => {
+  assert.deepEqual(mapCheckoutFailure(new Error("PAYMENT_METHOD_CURRENCY_UNSUPPORTED")), {
+    code: "PAYMENT_METHOD_CURRENCY_UNSUPPORTED",
+    status: 400,
+    message: "QRIS hanya dapat digunakan untuk transaksi IDR.",
+  });
+});
+
 test("keeps unknown checkout failures generic and does not expose database details", () => {
   assert.deepEqual(mapCheckoutFailure(new Error("secret database connection detail")), {
     code: "CHECKOUT_FAILED",

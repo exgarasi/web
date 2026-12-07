@@ -5,6 +5,7 @@ import { WorkspaceFooter } from "@/components/workspace-footer";
 import { getCurrentUser } from "@/lib/current-user";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { ListingDeactivate } from "./listing-deactivate";
+import { SellerWorkspaceNav } from "../seller-workspace-nav";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export default async function SellerListingsPage() {
 
   return <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
     <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="seller" />
+    <SellerWorkspaceNav active="products" />
     <section className="mx-auto max-w-6xl px-5 py-10">
       <Link href="/seller/dashboard" className="text-xs font-semibold text-sky-700 hover:underline">← Seller Center</Link>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">

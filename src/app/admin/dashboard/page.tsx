@@ -19,20 +19,35 @@ import { withAuthenticatedDb } from "@/lib/db-context";
 import { SellerInviteForm } from "./invite-form";
 import { AccountHeader } from "@/components/account-header";
 import { LocaleText } from "@/components/locale-text";
+import Link from "next/link";
+import { dashboardNavigationForRoles, orderBarHeight } from "@/lib/admin-dashboard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const navigation = [
-  { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, active: true },
-  { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package },
-  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes },
-  { label: "Penjualan", labelEn: "Sales", icon: ShoppingBag, soon: true },
-  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList },
-  { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity },
-  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users },
-  { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/seller-verifications", icon: Store },
-];
+  { label: "Dasbor", labelEn: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard, permission: "dashboard.read", active: true },
+  { label: "Katalog produk", labelEn: "Product catalog", href: "/admin/catalog", icon: Package, permission: "catalog.read" },
+  { label: "Inventaris", labelEn: "Inventory", href: "/admin/inventory", icon: Boxes, permission: "catalog.read" },
+  { label: "Penjualan", labelEn: "Sales", href: "/admin/sales", icon: ShoppingBag, permission: "finance.read" },
+  { label: "Pesanan", labelEn: "Orders", href: "/admin/orders", icon: ClipboardList, permission: "orders.read" },
+  { label: "Verifikasi pembayaran", labelEn: "Payment review", href: "/admin/payments", icon: Activity, permission: "payments.verify" },
+  { label: "Pelanggan", labelEn: "Customers", href: "/admin/customers", icon: Users, permission: "users.manage" },
+  { label: "Mitra penjual", labelEn: "Seller partners", href: "/admin/sellers", icon: Store, permission: "sellers.read" },
+  { label: "Verifikasi seller", labelEn: "Seller verification", href: "/admin/seller-verifications", icon: Store, permission: "sellers.admin" },
+  { label: "Kategori", labelEn: "Categories", href: "/admin/categories", icon: Package, permission: "catalog.read" },
+  { label: "Komisi", labelEn: "Commissions", href: "/admin/commissions", icon: CircleDollarSign, permission: "commission.manage" },
+  { label: "Keuangan", labelEn: "Finance", href: "/admin/finance", icon: CircleDollarSign, permission: "finance.read" },
+  { label: "Audit", labelEn: "Audit history", href: "/admin/audit", icon: ClipboardList, permission: "audit.read" },
+  { label: "Pengaturan", labelEn: "Settings", href: "/admin/settings", icon: Settings2, permission: "settings.manage" },
+] as const;
+
+const roadmap = [
+  { number: "01", title: "Katalog & SKU", description: "Katalog dan kategori tersedia; kelengkapan SKU mengikuti data listing yang ada.", status: "Tersedia", href: "/admin/catalog", permission: "catalog.read" },
+  { number: "02", title: "Inventaris", description: "Monitoring stok, reservasi, dan mutasi tersedia dalam mode baca.", status: "Monitoring", href: "/admin/inventory", permission: "catalog.read" },
+  { number: "03", title: "Penjualan & invoice", description: "Monitoring order dan penjualan tersedia. Penerbitan invoice belum tersedia.", status: "Sebagian", href: "/admin/sales", permission: "finance.read" },
+  { number: "04", title: "Keuangan & laporan", description: "Komisi dan catatan transaksi dapat dipantau. Akuntansi laba-rugi belum tersedia.", status: "Sebagian", href: "/admin/finance", permission: "finance.read" },
+] as const;
 
 function MetricCard({
   label,
@@ -41,6 +56,7 @@ function MetricCard({
   labelEn,
   helperEn,
   icon: Icon,
+  href,
 }: {
   label: string;
   value: number;
@@ -48,9 +64,10 @@ function MetricCard({
   labelEn?: string;
   helperEn?: string;
   icon: React.ElementType;
+  href: string;
 }) {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70">
+    <Link href={href} className="block rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70 transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-gray-500"><LocaleText id={label} en={labelEn ?? label} /></p>
@@ -61,7 +78,7 @@ function MetricCard({
         </span>
       </div>
       <p className="mt-4 text-xs text-gray-400"><LocaleText id={helper} en={helperEn ?? helper} /></p>
-    </section>
+    </Link>
   );
 }
 
@@ -77,19 +94,18 @@ export default async function AdminDashboard() {
   const canReadCatalog = roles.some((role) => roleHasPermission(role, "catalog.read"));
   const canReadOrders = roles.some((role) => roleHasPermission(role, "orders.read"));
   const canInviteSellers = roles.some((role) => roleHasPermission(role, "sellers.invite"));
-  const canAdminSellers = roles.some((role) => roleHasPermission(role, "sellers.admin"));
-  const canVerifyPayments = roles.some((role) => roleHasPermission(role, "payments.verify"));
   const canReadPlatform = roles.some((role) => role === "admin" || role === "super_admin");
   const canManageCustomers = roles.some((role) => roleHasPermission(role, "users.manage"));
 
   const metrics = await withAuthenticatedDb(async (tx) => {
-    const [sellers, listings, orders, customers, revenue, commission] = await Promise.all([
+    const [sellers, listings, orders, customers, revenue, commission, dailyOrders] = await Promise.all([
       canReadSellers ? tx`select count(*)::int as count from public.stores where store_type = 'partner'` : Promise.resolve([]),
       canReadCatalog ? tx`select count(*)::int as count from public.listings` : Promise.resolve([]),
       canReadOrders ? tx`select count(*)::int as count from public.orders` : Promise.resolve([]),
       canManageCustomers && canReadPlatform ? tx`select count(*)::int as count from public.users u where exists(select 1 from public.user_roles ur where ur.user_id=u.id and ur.role='buyer')` : Promise.resolve([]),
       canReadPlatform ? tx`select coalesce(sum(total_amount),0)::text as amount from public.orders where currency='IDR' and status in ('paid','processing','partially_shipped','shipped','completed') and placed_at >= date_trunc('month',now())` : Promise.resolve([]),
       canReadPlatform ? tx`select coalesce(sum(commission_amount),0)::text as amount from public.sub_orders so join public.orders o on o.id=so.order_id where o.currency='IDR' and o.status in ('paid','processing','partially_shipped','shipped','completed') and o.placed_at >= date_trunc('month',now())` : Promise.resolve([]),
+      canReadPlatform ? tx`select days.day::date::text as day, count(o.id)::int as count from generate_series(date_trunc('day',now()) - interval '6 days',date_trunc('day',now()),interval '1 day') days(day) left join public.orders o on o.placed_at >= days.day and o.placed_at < days.day + interval '1 day' group by days.day order by days.day` : Promise.resolve([]),
     ]);
     return {
       sellers: Number(sellers[0]?.count ?? 0),
@@ -98,17 +114,16 @@ export default async function AdminDashboard() {
       customers: Number(customers[0]?.count ?? 0),
       revenue: Number(revenue[0]?.amount ?? 0),
       commission: Number(commission[0]?.amount ?? 0),
+      dailyOrders: dailyOrders.map((row) => ({ day: String(row.day), count: Number(row.count) })),
     };
   });
-  const visibleNavigation = navigation.filter((item) =>
-    item.active
-    || (item.href === "/admin/catalog" && canReadCatalog)
-    || (item.href === "/admin/inventory" && canReadCatalog)
-    || (item.href === "/admin/seller-verifications" && canAdminSellers)
-    || (item.href === "/admin/payments" && canVerifyPayments)
-    || (item.href === "/admin/orders" && canReadOrders && canReadPlatform)
-    || (item.href === "/admin/customers" && canManageCustomers),
+  const visibleNavigation = dashboardNavigationForRoles(navigation, roles);
+  const visibleRoadmap = dashboardNavigationForRoles(roadmap, roles).map((step) =>
+    step.permission === "finance.read" && !canReadPlatform
+      ? { ...step, description: "Role Finance memiliki menu, tetapi data lintas marketplace belum diizinkan kebijakan database saat ini.", status: "Akses terbatas" }
+      : step,
   );
+  const dailyOrderPeak = Math.max(...metrics.dailyOrders.map((item) => item.count));
 
   return (
     <>
@@ -124,22 +139,17 @@ export default async function AdminDashboard() {
         </div>
         <div className="px-4 py-5">
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-gray-400"><LocaleText id="Workspace" en="Workspace" /></p>
-          <nav className="grid grid-cols-2 gap-1 lg:grid-cols-1">
+          <nav aria-label="Navigasi Admin" className="grid grid-cols-2 gap-1 lg:grid-cols-1">
             {visibleNavigation.map((item) => {
               const Icon = item.icon;
-              return item.active ? (
-                <a key={item.label} href={item.href} className="flex items-center gap-3 rounded-xl bg-sky-50 px-3 py-2.5 text-sm font-semibold text-[#0088e6]">
+              return item.href === "/admin/dashboard" ? (
+                <Link key={item.label} href={item.href} aria-current="page" className="flex items-center gap-3 rounded-xl bg-sky-50 px-3 py-2.5 text-sm font-semibold text-[#0088e6]">
                   <Icon size={17} />{item.label}
-                </a>
-              ) : item.href ? (
-                <a key={item.label} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-sky-50 hover:text-sky-700">
-                  <Icon size={17} />{item.label}
-                </a>
+                </Link>
               ) : (
-                <div key={item.label} aria-disabled="true" title="Segera hadir" className="flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-2.5 text-sm text-gray-400">
-                  <span className="flex items-center gap-3"><Icon size={17} /><LocaleText id={item.label} en={item.labelEn} /></span>
-                  <span className="hidden text-[9px] font-semibold uppercase tracking-wider lg:inline">Soon</span>
-                </div>
+                <Link key={item.label} href={item.href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-sky-50 hover:text-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600">
+                  <Icon size={17} /><LocaleText id={item.label} en={item.labelEn} />
+                </Link>
               );
             })}
           </nav>
@@ -179,13 +189,27 @@ export default async function AdminDashboard() {
           </div>
 
           <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {canReadSellers && <MetricCard label="Mitra penjual" labelEn="Seller partners" value={metrics.sellers} helper="Jumlah toko partner terdaftar" helperEn="Registered partner stores" icon={Store} />}
-            {canReadCatalog && <MetricCard label="Daftar produk" labelEn="Product listings" value={metrics.listings} helper="Listing produk yang tercatat" helperEn="Listings recorded in the system" icon={Package} />}
-            {canReadOrders && <MetricCard label="Total pesanan" labelEn="Total orders" value={metrics.orders} helper="Pesanan yang tercatat di sistem" helperEn="Orders recorded in the system" icon={ShoppingBag} />}
-            {canManageCustomers && canReadPlatform && <MetricCard label="Pelanggan" labelEn="Customers" value={metrics.customers} helper="Akun dengan role buyer" helperEn="Accounts with buyer role" icon={Users} />}
-            {canReadPlatform && <MetricCard label="Pendapatan bulan ini (IDR)" labelEn="Revenue this month (IDR)" value={metrics.revenue} helper="Pesanan dibayar atau dipenuhi" helperEn="Paid or fulfilled orders" icon={CircleDollarSign} />}
-            {canReadPlatform && <MetricCard label="Komisi bulan ini (IDR)" labelEn="Commission this month (IDR)" value={metrics.commission} helper="Snapshot komisi di sub-pesanan" helperEn="Commission snapshots on sub-orders" icon={CircleDollarSign} />}
+            {canReadSellers && <MetricCard href="/admin/sellers" label="Mitra penjual" labelEn="Seller partners" value={metrics.sellers} helper="Jumlah toko partner terdaftar" helperEn="Registered partner stores" icon={Store} />}
+            {canReadCatalog && <MetricCard href="/admin/catalog" label="Daftar produk" labelEn="Product listings" value={metrics.listings} helper="Listing produk yang tercatat" helperEn="Listings recorded in the system" icon={Package} />}
+            {canReadOrders && <MetricCard href="/admin/orders" label="Total pesanan" labelEn="Total orders" value={metrics.orders} helper="Pesanan yang tercatat di sistem" helperEn="Orders recorded in the system" icon={ShoppingBag} />}
+            {canManageCustomers && canReadPlatform && <MetricCard href="/admin/customers" label="Pelanggan" labelEn="Customers" value={metrics.customers} helper="Akun dengan role buyer" helperEn="Accounts with buyer role" icon={Users} />}
+            {canReadPlatform && <MetricCard href="/admin/sales" label="Nilai bruto order bulan ini (IDR)" labelEn="Gross order value this month (IDR)" value={metrics.revenue} helper="Total order IDR dibayar atau dipenuhi" helperEn="Paid or fulfilled IDR order total" icon={CircleDollarSign} />}
+            {canReadPlatform && <MetricCard href="/admin/finance" label="Komisi bulan ini (IDR)" labelEn="Commission this month (IDR)" value={metrics.commission} helper="Snapshot komisi di sub-pesanan" helperEn="Commission snapshots on sub-orders" icon={CircleDollarSign} />}
           </div>
+
+          {canReadPlatform && <section aria-labelledby="orders-trend-title" className="mt-7 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70 sm:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="orders-trend-title" className="text-base font-semibold">Order baru · 7 hari terakhir</h2><p className="mt-1 text-xs text-gray-500">Hitungan semua status dari waktu order dibuat.</p></div><Link href="/admin/orders" className="text-xs font-semibold text-sky-700 hover:underline">Buka pemantauan pesanan →</Link></div>
+            <ol aria-label="Jumlah order baru per hari" className="mt-6 grid grid-cols-7 items-end gap-2 sm:gap-4">
+              {metrics.dailyOrders.map((entry) => {
+                const height = orderBarHeight(entry.count, dailyOrderPeak);
+                return <li key={entry.day} className="min-w-0 text-center">
+                  <p className="mb-2 text-xs font-semibold tabular-nums text-gray-700">{entry.count.toLocaleString("id-ID")}</p>
+                  <div className="flex h-28 items-end justify-center rounded-lg bg-gray-50 px-1"><span aria-hidden="true" style={{ height: `${height}%` }} className="w-full max-w-12 rounded-t-md bg-sky-500 transition-all" /></div>
+                  <time dateTime={entry.day} className="mt-2 block truncate text-[10px] text-gray-500">{new Date(`${entry.day}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short" })}</time>
+                </li>;
+              })}
+            </ol>
+          </section>}
 
           <div className="mt-7 grid gap-5 xl:grid-cols-[1.3fr_.7fr]">
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm shadow-gray-100/70 sm:p-6">
@@ -197,19 +221,14 @@ export default async function AdminDashboard() {
                 <span className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-700">Roadmap</span>
               </div>
               <div className="mt-5 divide-y divide-gray-100">
-                {[
-                  ["01", "Katalog & SKU", "Master produk, kategori otomotif, dan kode SKU"],
-                  ["02", "Inventaris", "Stok tersedia, stok dipesan, dan mutasi barang"],
-                  ["03", "Penjualan & invoice", "Transaksi, pembayaran, dan riwayat pelanggan"],
-                  ["04", "Keuangan & laporan", "Arus kas, biaya, dan laporan laba rugi"],
-                ].map(([number, title, description]) => (
+                {visibleRoadmap.map(({ number, title, description, status, href }) => (
                   <div key={number} className="flex items-start gap-4 py-4">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-xs font-bold text-gray-400">{number}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">{title}</p>
+                      <Link href={href} className="text-sm font-semibold hover:text-sky-700 hover:underline">{title}</Link>
                       <p className="mt-1 text-xs leading-5 text-gray-500">{description}</p>
                     </div>
-                    <span className="mt-1 rounded-full bg-gray-100 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-500">Planned</span>
+                    <span className="mt-1 rounded-full bg-sky-50 px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-sky-700">{status}</span>
                   </div>
                 ))}
               </div>
@@ -241,4 +260,5 @@ export default async function AdminDashboard() {
     </>
   );
 }
+
 
