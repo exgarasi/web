@@ -7,6 +7,45 @@ export type InventoryAdjustmentInput = {
   note: string;
 };
 
+export type InventoryAdjustmentSnapshot = {
+  physicalStock: number;
+  reservedStock: number;
+  availableStock: number;
+};
+
+export type InventoryAdjustmentOutcome =
+  | { kind: "success"; inventory: InventoryAdjustmentSnapshot }
+  | { kind: "failure"; message: string }
+  | { kind: "unknown" };
+
+export function classifyInventoryAdjustmentOutcome(input: {
+  status: number | null;
+  bodyParsed: boolean;
+  ok: boolean;
+  inventory?: unknown;
+  error?: unknown;
+}): InventoryAdjustmentOutcome {
+  if (input.status === null || !input.bodyParsed) return { kind: "unknown" };
+  if (!input.ok) {
+    if (input.status >= 500) return { kind: "unknown" };
+    return {
+      kind: "failure",
+      message: typeof input.error === "string" && input.error.trim()
+        ? input.error
+        : "Penyesuaian stok gagal.",
+    };
+  }
+  if (input.status < 200 || input.status >= 300 || !input.inventory || typeof input.inventory !== "object") {
+    return { kind: "unknown" };
+  }
+  const inventory = input.inventory as Record<string, unknown>;
+  const fields = [inventory.physicalStock, inventory.reservedStock, inventory.availableStock];
+  if (fields.some((value) => typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)) {
+    return { kind: "unknown" };
+  }
+  return { kind: "success", inventory: inventory as InventoryAdjustmentSnapshot };
+}
+
 export function parseInventoryAdjustmentInput(value: unknown):
   | { ok: true; value: InventoryAdjustmentInput }
   | { ok: false; error: string } {
