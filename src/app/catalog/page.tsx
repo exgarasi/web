@@ -149,7 +149,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       <header className="sticky top-0 z-30 border-b border-[#e9edf2] bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-8 lg:px-12">
           <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#111318] text-[13px] font-black tracking-[-.08em] text-white">EX</span><span className="text-[14px] font-black tracking-[.08em] sm:text-[18px] sm:tracking-[.16em]">EXGARASI<span className="text-[#0099ff]">.</span></span></Link>
-          <div className="flex shrink-0 items-center gap-2"><LanguageSwitcher/><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#111318] px-3 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0099ff] sm:px-5"><LocaleText id="Masuk" en="Sign in" /></Link></div>
+          <div className="flex shrink-0 items-center gap-2"><LanguageSwitcher/><Link href="/sign-in" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#001424] px-3 py-2.5 text-[12px] font-bold leading-none !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] sm:px-5"><LocaleText id="Masuk" en="Sign in" /></Link></div>
         </div>
       </header>
       )}

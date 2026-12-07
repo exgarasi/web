@@ -46,7 +46,7 @@ export function ProfileForm({ initialName, initialEmail, initialPhone }: Props) 
       </label>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-xs text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-xl bg-sky-50 px-4 py-3 text-xs text-sky-800">{message}</p>}
-      <button disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#111318] px-6 text-xs font-bold text-white transition hover:bg-[#0099ff] disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan perubahan"}</button>
+      <button disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#001424] px-6 text-xs font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white">{busy ? "Menyimpan..." : "Simpan perubahan"}</button>
     </form>
   );
 }

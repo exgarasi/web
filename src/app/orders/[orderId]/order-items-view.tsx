@@ -42,7 +42,7 @@ function ItemImage({ item, id }: { item: OrderItemDetail; id: boolean }) {
         )}
       </div>
       {!failed && item.imageUrls.length > 1 ? <div className="mt-2 grid grid-cols-4 gap-1" aria-label={id ? "Foto produk" : "Product photos"}>
-        {item.imageUrls.map((url, index) => <button key={`${url}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-current={selectedIndex === index ? "true" : undefined} className={`relative aspect-square overflow-hidden rounded-md border bg-[#001424] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${selectedIndex === index ? "border-sky-600" : "border-slate-200"}`}>
+        {item.imageUrls.map((url, index) => <button key={`${url}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-current={selectedIndex === index ? "true" : undefined} className={`relative aspect-square overflow-hidden rounded-md border bg-[#001424] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#008eff] ${selectedIndex === index ? "border-[#001424]" : "border-slate-200"}`}>
           <Image src={url} alt="" fill unoptimized sizes="28px" className="object-contain p-0.5" />
         </button>)}
       </div> : null}
@@ -113,7 +113,7 @@ export function OrderItemsView({ orderId, currency }: { orderId: string; currenc
       {state === "loading" ? <p role="status" className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{id ? "Memuat rincian barang…" : "Loading ordered items…"}</p> : null}
       {state === "error" ? <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
         <p>{error}</p>
-        <button type="button" onClick={() => void load()} className="mt-3 min-h-10 rounded-lg border border-red-300 bg-white px-4 font-semibold hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700">
+        <button type="button" onClick={() => void load()} className="mt-3 min-h-10 rounded-lg bg-[#001424] px-4 font-semibold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
           {id ? "Coba muat lagi" : "Retry loading"}
         </button>
       </div> : null}
