@@ -63,7 +63,8 @@ export default async function AdminCatalogPage() {
               currency: String(item.currency),
               condition: String(item.condition),
               imageUrl: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null),
-            }))} canReadAudit={roles.some((role) => roleHasPermission(role, "audit.read"))} />
+            }))} canReadAudit={roles.some((role) => roleHasPermission(role, "audit.read"))}
+              canReadFullDetails={roles.some((role) => role === "admin" || role === "super_admin")} />
           )}
         </div>
       </section>
