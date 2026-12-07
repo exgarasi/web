@@ -48,7 +48,7 @@ export function CategoryBrowser({ categories, selected, rawCategory, filters, li
           {categories.map((item) => (
             <button key={item.id} type="button" onClick={() => router.push(buildCatalogHref(filters, { category: item.slug }))} aria-pressed={activeSlug === item.slug}
               className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{listingCounts[item.id] ?? 0}</span>
+              <span>{label(item.name)}</span><span className="text-xs text-[#52606c]">{listingCounts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>

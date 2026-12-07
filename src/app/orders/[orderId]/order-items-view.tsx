@@ -42,7 +42,7 @@ function ItemImage({ item, id }: { item: OrderItemDetail; id: boolean }) {
         )}
       </div>
       {!failed && item.imageUrls.length > 1 ? <div className="mt-2 grid grid-cols-4 gap-1" aria-label={id ? "Foto produk" : "Product photos"}>
-        {item.imageUrls.map((url, index) => <button key={`${url}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-current={selectedIndex === index ? "true" : undefined} className={`relative aspect-square overflow-hidden rounded-md border bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${selectedIndex === index ? "border-sky-600" : "border-slate-200"}`}>
+        {item.imageUrls.map((url, index) => <button key={`${url}-${index}`} type="button" onClick={() => setSelectedIndex(index)} aria-label={id ? `Tampilkan foto ${index + 1}` : `Show photo ${index + 1}`} aria-current={selectedIndex === index ? "true" : undefined} className={`relative aspect-square overflow-hidden rounded-md border bg-[#001424] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${selectedIndex === index ? "border-sky-600" : "border-slate-200"}`}>
           <Image src={url} alt="" fill unoptimized sizes="28px" className="object-contain p-0.5" />
         </button>)}
       </div> : null}

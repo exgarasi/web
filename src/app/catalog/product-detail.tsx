@@ -110,9 +110,9 @@ export function ProductDetail({ product }: { product: Product }) {
       <div>
         <div className="group relative grid aspect-square place-items-center overflow-hidden rounded-3xl border border-gray-200 bg-gradient-to-br from-gray-100 to-gray-200">
           {selectedImage ? (
-            <button type="button" onClick={() => setGalleryOpen(true)} aria-label={id ? `Perbesar foto ${selectedImageIndex + 1} dari ${imageUrls.length}` : `View photo ${selectedImageIndex + 1} of ${imageUrls.length}`} className="absolute inset-0 grid h-full w-full place-items-center focus-visible:outline focus-visible:outline-4 focus-visible:outline-sky-500">
+            <button type="button" onClick={() => setGalleryOpen(true)} aria-label={id ? `Perbesar foto ${selectedImageIndex + 1} dari ${imageUrls.length}` : `View photo ${selectedImageIndex + 1} of ${imageUrls.length}`} className="absolute inset-0 grid h-full w-full place-items-center focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#008eff]">
               <span role="img" aria-label={selectedImage.alt ?? product.title} className="h-full w-full bg-contain bg-center bg-no-repeat transition-transform duration-300 group-hover:scale-[1.025]" style={{ backgroundImage: `url("${selectedImage.key}")` }} />
-              <span className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-gray-800 shadow-sm"><ZoomIn size={15} />{id ? "Lihat foto" : "View photo"}</span>
+              <span className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full bg-[#001424] px-3 py-2 text-xs font-semibold text-white shadow-sm"><ZoomIn size={15} />{id ? "Lihat foto" : "View photo"}</span>
             </button>
           ) : <span className="max-w-full break-words text-[clamp(1.5rem,9vw,3.75rem)] font-black tracking-[.14em] text-gray-300">EXGARASI</span>}
           {imageUrls.length > 1 ? <>

@@ -157,7 +157,7 @@ export function CheckoutView() {
       <div className="mt-3 flex justify-between text-sm text-[#667085]"><span>{id ? "Ongkos kirim" : "Shipping"}</span><span>{id ? "Dikonfirmasi admin" : "Confirmed by admin"}</span></div>
       <div className="my-5 border-t" />
       <div className="flex justify-between"><strong>{id ? "Total sementara" : "Estimated total"}</strong><strong>{money(Number(data.cart.subtotal),currency)}</strong></div>
-      <button disabled={!cartReady || !addressId || busy || showForm} onClick={()=>void placeOrder()} className="mt-6 w-full rounded-full bg-[#168cf0] px-5 py-3.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? id ? "Memproses..." : "Processing..." : id ? "Buat pesanan" : "Place order"}</button>
+      <button disabled={!cartReady || !addressId || busy || showForm} onClick={()=>void placeOrder()} className="mt-6 w-full rounded-full bg-[#001424] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white">{busy ? id ? "Memproses..." : "Processing..." : id ? "Buat pesanan" : "Place order"}</button>
       {!cartReady && <p className="mt-3 text-xs leading-5 text-amber-700">{id ? "Keranjang kosong, mata uang tercampur, atau ada produk yang tidak tersedia." : "Your cart is empty, mixes currencies, or contains unavailable listings."}</p>}
       <Link href="/cart" className="mt-4 block text-center text-xs font-semibold text-[#667085]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
     </aside>
