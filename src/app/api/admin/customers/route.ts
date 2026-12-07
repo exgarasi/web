@@ -38,7 +38,7 @@ export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (req
       await tx`update public.users set status=${nextStatus}::public.user_status, updated_at=now() where id=${userId}::uuid`;
       await tx`insert into public.audit_logs(actor_user_id,action,resource_type,resource_id,metadata)
         values(public.app_current_user_id(),'admin.customer_status_changed','user',${userId}::uuid,
-        jsonb_build_object('previous_status',${String(target[0].status)},'status',${nextStatus}))`;
+        jsonb_build_object('previous_status',${String(target[0].status)}::text,'status',${nextStatus}::text))`;
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -46,3 +46,4 @@ export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (req
     return NextResponse.json({ error: message === "USER_NOT_FOUND" ? "Akun tidak ditemukan." : message === "PRIVILEGED_ACCOUNT" ? "Hanya Super Admin yang dapat mengubah status akun admin." : message === "UNAUTHENTICATED" ? "Silakan masuk kembali." : "Status akun gagal diperbarui." }, { status: ["USER_NOT_FOUND"].includes(message) ? 404 : ["PRIVILEGED_ACCOUNT"].includes(message) ? 403 : message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 });
+
