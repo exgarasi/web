@@ -93,7 +93,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
   return <section className="mt-6 rounded-2xl border border-sky-100 bg-white p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="font-semibold text-gray-950">EXGARASI Official</h2><p className="mt-1 text-xs text-gray-500">Tambah produk resmi ke katalog marketplace.</p></div>
-      <button type="button" onClick={() => setOpen(value => !value)} className="rounded-xl bg-gray-950 px-4 py-3 text-sm font-bold text-white">{open ? "Tutup form" : "Tambah produk"}</button>
+      <button type="button" onClick={() => setOpen(value => !value)} className="rounded-xl bg-[#001424] px-4 py-3 text-sm font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">{open ? "Tutup form" : "Tambah produk"}</button>
     </div>
     {open ? <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
       <label className={label}>SKU (EXGM-H0A–H9Z)
@@ -149,7 +149,7 @@ export function AdminProductForm({ categories }: { categories: Category[] }) {
       </label>
       {error ? <p role="alert" className="text-sm text-rose-700 sm:col-span-2">{error}</p> : null}
       {success ? <p role="status" className="text-sm text-emerald-700 sm:col-span-2">{success}</p> : null}
-      <button disabled={busy || categories.length===0} type="submit" className="rounded-xl bg-sky-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{busy ? "Menyimpan produk…" : "Simpan & terbitkan produk"}</button>
+      <button disabled={busy || categories.length===0} type="submit" className="rounded-xl bg-[#001424] px-5 py-3 text-sm font-bold text-white hover:bg-[#005A91] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2">{busy ? "Menyimpan produk…" : "Simpan & terbitkan produk"}</button>
       {categories.length===0 ? <p className="text-xs text-rose-700 sm:col-span-2">Kategori aktif belum tersedia. Produk belum dapat dibuat.</p> : null}
     </form> : null}
   </section>;
