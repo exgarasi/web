@@ -15,6 +15,20 @@ import { AdminProductForm } from "./admin-product-form";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+type AdminModerationQueueRow = {
+  listing_id: string;
+  seller_sku: string;
+  title: string;
+  price_amount: string;
+  currency: string;
+  condition: string;
+  listing_status: string;
+  moderation_status: string;
+  store_name: string;
+  stock: number | null;
+  image_key: string | null;
+};
+
 export default async function AdminCatalogPage() {
   const access = await getAdminAccess("catalog.read");
   if (!access) redirect("/");
@@ -26,9 +40,39 @@ export default async function AdminCatalogPage() {
     order by sort_order, name
   `);
 
-  const products = await withAuthenticatedDb(async (tx) => tx`
-    select * from public.app_admin_catalog_queue()
-  `);
+  const products = await withAuthenticatedDb(async (tx) => {
+    const queue = await tx`select * from public.app_admin_catalog_queue()` as AdminModerationQueueRow[];
+    const canReadCategoryStatus = roles.some((role) => role === "admin" || role === "super_admin");
+    const categoryStatusRows = canReadCategoryStatus && queue.length
+      ? await tx`
+          select l.id as listing_id, p.category_id::text as category_id,
+            c.is_active as category_is_active, c.vertical as category_vertical, c.slug as category_slug,
+            c.parent_id::text as category_parent_id,
+            root.is_active as root_is_active, root.vertical as root_vertical, root.slug as root_slug,
+            root.parent_id::text as root_parent_id, s.status::text as store_status
+          from public.listings l
+          join public.products p on p.id = l.product_id
+          join public.stores s on s.id = l.store_id
+          left join public.categories c on c.id = p.category_id
+          left join public.categories root on root.id = c.parent_id
+          where l.id = any(${queue.map((item) => String(item.listing_id))}::uuid[])
+        `
+      : [];
+    const categoryByListing = new Map(categoryStatusRows.map((row) => {
+      const id = row.category_id ? String(row.category_id) : null;
+      const isVisibleInBuyerNavigation = row.category_vertical === "automotive"
+        && Boolean(row.category_is_active)
+        && (row.category_parent_id == null
+          ? String(row.category_slug ?? "").startsWith("catalog-")
+          : Boolean(row.root_is_active) && row.root_vertical === "automotive"
+            && row.root_parent_id == null && String(row.root_slug ?? "").startsWith("catalog-"));
+      const status = !id ? "unknown" as const
+        : !row.category_is_active ? "inactive" as const
+        : isVisibleInBuyerNavigation ? "active" as const : "non_buyer" as const;
+      return [String(row.listing_id), { id, status, storeStatus: String(row.store_status ?? "unknown") }] as const;
+    }));
+    return queue.map((item) => ({ ...item, categoryCheck: categoryByListing.get(String(item.listing_id)) ?? { id: null, status: "unknown" as const, storeStatus: "unknown" } }));
+  });
 
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-gray-950">
@@ -62,9 +106,15 @@ export default async function AdminCatalogPage() {
               price: String(item.price_amount),
               currency: String(item.currency),
               condition: String(item.condition),
+              categoryId: item.categoryCheck.id,
+              categoryStatus: item.categoryCheck.status,
+              storeStatus: item.categoryCheck.storeStatus,
+              hasPhoto: Boolean(item.image_key),
               imageUrl: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null),
             }))} canReadAudit={roles.some((role) => roleHasPermission(role, "audit.read"))}
-              canReadFullDetails={roles.some((role) => role === "admin" || role === "super_admin")} />
+              canReadFullDetails={roles.some((role) => role === "admin" || role === "super_admin")}
+              canApproveListing={roles.some((role) => roleHasPermission(role, "catalog.moderate"))}
+              canBulkApprove={roles.some((role) => role === "admin" || role === "super_admin")} />
           )}
         </div>
       </section>

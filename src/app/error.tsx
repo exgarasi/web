@@ -13,7 +13,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
         <p className="text-xs font-bold tracking-[.2em] text-sky-600">EXGARASI</p>
         <h1 className="mt-4 text-2xl font-black">Halaman belum dapat dimuat</h1>
         <p className="mt-3 text-sm leading-6 text-gray-600">Terjadi kendala sementara saat memuat data. Sesi akun Anda tidak otomatis dihapus. Silakan coba muat ulang halaman.</p>
-        <button onClick={() => reset()} className="mt-7 rounded-xl bg-[#111318] px-6 py-3 text-sm font-bold text-white">Coba lagi</button>
+        <button onClick={() => reset()} className="mt-7 rounded-xl bg-[#001424] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">Coba lagi</button>
       </section>
     </main>
   );

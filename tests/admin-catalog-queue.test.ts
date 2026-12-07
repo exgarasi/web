@@ -25,9 +25,11 @@ test("catalog queue exposes only listing review fields and limits results", () =
   assert.match(migration, /grant execute on function public\.app_admin_catalog_queue\(\) to exgarasi_app/i);
 });
 
-test("admin catalog page reads through the narrow queue function instead of RLS-blocked table joins", () => {
+test("moderation queue stays narrow while category details are read only for Admin roles", () => {
   assert.match(page, /from public\.app_admin_catalog_queue\(\)/i);
-  assert.doesNotMatch(page, /from public\.listings l\s+join public\.products/i);
+  assert.match(page, /canReadCategoryStatus = roles\.some\(\(role\) => role === "admin" \|\| role === "super_admin"\)/);
+  assert.match(page, /from public\.listings l\s+join public\.products/i);
+  assert.match(page, /categoryByListing\.get\(String\(item\.listing_id\)\)/);
 });
 
 
@@ -42,6 +44,7 @@ const detail = readFileSync(
 
 test("full listing review details are linked only for admin and super admin", () => {
   assert.match(page, /canReadFullDetails=\{roles\.some\(\(role\) => role === "admin" \|\| role === "super_admin"\)\}/);
+  assert.match(page, /canApproveListing=\{roles\.some\(\(role\) => roleHasPermission\(role, "catalog\.moderate"\)\)\}/);
   assert.match(moderation, /canReadFullDetails \? <Link href=/);
   assert.match(moderation, /\/admin\/catalog\/\$\{item\.id\}/);
 });
