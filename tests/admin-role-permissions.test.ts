@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { roleHasPermission } from "../src/lib/admin-role-permissions";
+import { roleHasPermission, type AdminPermission } from "../src/lib/admin-role-permissions";
 
 test("super admin receives all defined admin permissions", () => {
   for (const permission of [
@@ -9,6 +9,11 @@ test("super admin receives all defined admin permissions", () => {
     "orders.read", "orders.manage", "finance.read", "finance.manage", "payments.verify", "audit.read",
     "commission.manage", "settings.manage",
   ] as const) assert.equal(roleHasPermission("super_admin", permission), true);
+});
+
+test("super admin automatically receives permissions added to the Admin Center", () => {
+  const futurePermission = "future.module.manage" as AdminPermission;
+  assert.equal(roleHasPermission("super_admin", futurePermission), true);
 });
 
 test("admin cannot assign privileged roles or manage finance", () => {
@@ -46,3 +51,4 @@ test("unknown roles and unknown permissions fail closed", () => {
   assert.equal(roleHasPermission("support", "orders.read"), false);
   assert.equal(roleHasPermission("root", "roles.manage"), false);
 });
+
