@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
-import { isAllowedSellerBulkCsvStoreAccess, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvImageKey, SELLER_BULK_CSV_MAX_IMAGE_BYTES, SELLER_BULK_CSV_MAX_IMAGE_FILES, SELLER_BULK_CSV_MAX_ROWS, validateSellerBulkCsvImageFiles } from "@/lib/seller-bulk-csv-import";
+import { isAllowedSellerBulkCsvStoreAccess, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvImageKey, SELLER_BULK_CSV_MAX_DRIVE_IMAGES, SELLER_BULK_CSV_MAX_IMAGE_BYTES, SELLER_BULK_CSV_MAX_IMAGE_FILES, SELLER_BULK_CSV_MAX_ROWS, validateSellerBulkCsvImageFiles } from "@/lib/seller-bulk-csv-import";
 import { parseSellerCatalogProduct, validateSellerCatalogProduct } from "@/lib/seller-catalog-product";
 
 export const runtime = "nodejs";
@@ -193,12 +193,7 @@ export async function POST(request: Request) {
         uploadedImageOwners.set(value, row.rowNumber);
       }
     }
-    for (const name of imageValidation.filesByName.keys()) {
-      if (!usedImageNames.has(name)) rows[0].issues.push({ field: "images", message: `Foto “${name}” tidak dipetakan pada kolom image_1–image_5.` });
-    }
-    if (imageValidation.filesByName.size + driveImageOwners.size > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
-      rows[0].issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor.` });
-    }
+    const unusedImages = [...imageValidation.filesByName.keys()].filter((name) => !usedImageNames.has(name));
 
     const skuRows = new Map<string, number[]>();
     for (const row of rows) {
@@ -208,6 +203,31 @@ export async function POST(request: Request) {
     for (const [sku, numbers] of skuRows) if (numbers.length > 1)
       for (const row of rows.filter((r) => r.data.sku?.toLowerCase() === sku))
         row.issues.push({ field: "sku", message: "SKU duplikat di dalam file CSV." });
+
+    let acceptedPhotoCount = 0;
+    let acceptedDriveCount = 0;
+    for (const row of rows) {
+      if (row.issues.length > 0) continue;
+      const driveIds = new Set<string>();
+      const localNames = new Set<string>();
+      for (const field of IMAGE_COLUMNS) {
+        const value = row.data[field] ?? "";
+        if (!value || sellerBulkCsvImageKey(value, storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id")) continue;
+        const driveId = sellerBulkCsvGoogleDriveFileId(value);
+        if (driveId) driveIds.add(driveId);
+        else if (imageValidation.filesByName.has(value.toLowerCase())) localNames.add(value.toLowerCase());
+      }
+      if (acceptedDriveCount + driveIds.size > SELLER_BULK_CSV_MAX_DRIVE_IMAGES) {
+        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+        continue;
+      }
+      if (acceptedPhotoCount + driveIds.size + localNames.size > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
+        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+        continue;
+      }
+      acceptedDriveCount += driveIds.size;
+      acceptedPhotoCount += driveIds.size + localNames.size;
+    }
     const result = await withAuthenticatedDb(async (tx) => {
       const categories = await tx`
         select c.id, c.name, c.vertical, root.vertical as root_vertical,
@@ -255,6 +275,7 @@ export async function POST(request: Request) {
       store: result,
       summary: { total: rows.length, valid: validCount, invalid: rows.length - validCount },
       rows: rows.map((r) => ({ rowNumber: r.rowNumber, data: r.data, issues: r.issues })),
+      warnings: unusedImages.length ? [`${unusedImages.length} foto yang dipilih tidak dipetakan ke baris valid dan tidak akan diunggah.`] : [],
       note: "Tahap ini memeriksa format tautan saja. Foto Google Drive harus dapat diunduh siapa saja dengan link; akses publik dan isi gambar diverifikasi saat impor. Belum ada produk atau foto yang disimpan.",
     });
   } catch (error) {
