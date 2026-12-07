@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CurrencySwitcher, useLocale } from "@/components/locale-provider";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
+import { getCartItemQuantityLimit } from "@/lib/cart-quantity";
 
 type Product = {
   id: string; sku: string; title: string; description: string | null;
