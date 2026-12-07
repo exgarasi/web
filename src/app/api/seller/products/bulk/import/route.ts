@@ -81,14 +81,52 @@ export async function POST(request: Request) {
       process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id",
       new Set(imageValidation.filesByName.keys()),
     );
-    if (!parsed.ok) {
-      const issues: SellerBulkCsvIssue[] = parsed.issues;
-      return NextResponse.json({ error: "Perbaiki data CSV sebelum impor.", issues }, { status: 422 });
+    const rowIssues: SellerBulkCsvIssue[] = parsed.ok ? [] : [...parsed.issues];
+    const parsedProducts = parsed.products ?? [];
+    if (parsedProducts.length === 0) {
+      return NextResponse.json({ error: "Tidak ada baris produk valid untuk diimpor.", issues: rowIssues }, { status: 422 });
     }
+    const allRows = new Set([...parsedProducts.map((row) => row.rowNumber), ...rowIssues.flatMap((issue) => issue.rowNumber ? [issue.rowNumber] : [])]);
+    let eligibleProducts = parsedProducts.filter((row) => !rowIssues.some((issue) => issue.rowNumber === row.rowNumber));
+    const preflight = await withAuthenticatedDb(async (tx) => {
+      const categoryIds = [...new Set(eligibleProducts.map((row) => row.categoryId.toLowerCase()))];
+      const categoryRows = await tx`
+        select c.id, c.name,
+          (select count(*)::int from public.categories matching
+           left join public.categories matching_root on matching_root.id=matching.parent_id
+           where matching.is_active and lower(matching.name)=lower(c.name) and (
+             (matching.parent_id is null and matching.slug like 'catalog-%')
+             or (matching.parent_id is not null and matching_root.parent_id is null and matching_root.is_active=true and matching_root.slug like 'catalog-%')
+           )) as rpc_matches
+        from public.categories c
+        left join public.categories root on root.id=c.parent_id
+        where c.id::text=any(${categoryIds}::text[]) and c.is_active and c.vertical='automotive' and (
+          (c.parent_id is null and c.slug like 'catalog-%')
+          or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.vertical='automotive' and root.slug like 'catalog-%')
+        )
+        for share of c
+      `;
+      const categories = new Map(categoryRows.map((row) => [String(row.id).toLowerCase(), Number(row.rpc_matches)]));
+      const brands = await tx`select name from public.brands`;
+      const brandNames = new Set(brands.map((row) => String(row.name).trim().toLowerCase()));
+      const existingRows = await tx`select seller_sku from public.listings where store_id=${storeId}::uuid`;
+      const existingSkus = new Set(existingRows.map((row) => String(row.seller_sku).toLowerCase()));
+      const allowed: typeof eligibleProducts = [];
+      for (const row of eligibleProducts) {
+        const categoryMatches = categories.get(row.categoryId.toLowerCase());
+        if (categoryMatches === undefined) rowIssues.push({ rowNumber: row.rowNumber, field: "category_id", message: "ID kategori tidak ditemukan atau tidak termasuk kategori Buyer automotive yang aktif." });
+        else if (categoryMatches !== 1) rowIssues.push({ rowNumber: row.rowNumber, field: "category_id", message: "Kategori memiliki nama ambigu pada RPC katalog. Hubungi Admin." });
+        if (row.product.brand && !brandNames.has(row.product.brand.trim().toLowerCase())) rowIssues.push({ rowNumber: row.rowNumber, field: "brand", message: "Merek belum terdaftar di katalog EXGARASI." });
+        if (existingSkus.has(row.product.sku.toLowerCase())) rowIssues.push({ rowNumber: row.rowNumber, field: "sku", message: "SKU sudah digunakan di toko ini." });
+        if (!rowIssues.some((issue) => issue.rowNumber === row.rowNumber)) allowed.push(row);
+      }
+      return allowed;
+    });
+    eligibleProducts = preflight;
 
     const imageKeysByName = new Map<string, string>();
     const imageKeysByDriveId = new Map<string, string>();
-    const fileNamesToUpload = new Set(parsed.products.flatMap((row) => row.imageRefs
+    const fileNamesToUpload = new Set(eligibleProducts.flatMap((row) => row.imageRefs
       .filter((reference) => reference.kind === "upload")
       .map((reference) => reference.value.toLowerCase())));
     for (const name of fileNamesToUpload) {
@@ -104,36 +142,66 @@ export async function POST(request: Request) {
     }
 
     const driveImagesToUpload = new Map<string, number>();
-    for (const row of parsed.products) {
+    for (const row of eligibleProducts) {
       for (const reference of row.imageRefs) {
-        if (reference.kind === "google-drive" && !driveImagesToUpload.has(reference.value)) {
-          driveImagesToUpload.set(reference.value, row.rowNumber);
-        }
+        if (reference.kind === "google-drive" && !driveImagesToUpload.has(reference.value)) driveImagesToUpload.set(reference.value, row.rowNumber);
       }
     }
-    let totalImageBytes = [...imageValidation.filesByName.values()].reduce((total, image) => total + image.size, 0);
+    let totalImageBytes = [...fileNamesToUpload].reduce((total, name) => total + (imageValidation.filesByName.get(name)?.size ?? 0), 0);
+    const driveBytesById = new Map<string, number>();
     const driveBatchSignal = AbortSignal.timeout(SELLER_BULK_CSV_DRIVE_BATCH_TIMEOUT_MS);
     for (const [fileId, rowNumber] of driveImagesToUpload) {
+      if (!eligibleProducts.some((row) => row.rowNumber === rowNumber)) continue;
+      let pendingKey: string | null = null;
       try {
         const image = await downloadSellerGoogleDriveImage(fileId, fetch, driveBatchSignal);
-        totalImageBytes += image.bytes.byteLength;
-        if (totalImageBytes > SELLER_BULK_CSV_MAX_IMAGE_BYTES) {
-          throw new Error("TOTAL_IMAGE_BYTES_EXCEEDED");
-        }
+        if (totalImageBytes + image.bytes.byteLength > SELLER_BULK_CSV_MAX_IMAGE_BYTES) throw new Error("TOTAL_IMAGE_BYTES_EXCEEDED");
         const key = `seller-media/${storeId}/${crypto.randomUUID()}.${image.extension}`;
+        pendingKey = key;
         uploadedKeys.push(key);
         await uploadListingImage(key, image.bytes, image.mime);
         imageKeysByDriveId.set(fileId, key);
+        pendingKey = null;
+        totalImageBytes += image.bytes.byteLength;
+        driveBytesById.set(fileId, image.bytes.byteLength);
       } catch (error) {
-        throw new BulkImportRowError(rowNumber, error);
+        const failedProduct = eligibleProducts.find((row) => row.rowNumber === rowNumber);
+        const failedKeys = [...(failedProduct?.imageRefs.flatMap((reference) => {
+          const key = reference.kind === "upload" ? imageKeysByName.get(reference.value.toLowerCase())
+            : reference.kind === "google-drive" ? imageKeysByDriveId.get(reference.value) : undefined;
+          return key ? [key] : [];
+        }) ?? []), ...(pendingKey ? [pendingKey] : [])];
+        const cleanup = await Promise.allSettled(failedKeys.map((key) => deleteListingImage(key)));
+        if (cleanup.some((entry) => entry.status === "rejected")) throw new Error("CSV_IMAGE_CLEANUP_FAILED");
+        for (const key of failedKeys) uploadedKeys.splice(uploadedKeys.indexOf(key), 1);
+        if (failedProduct) {
+          for (const reference of failedProduct.imageRefs) {
+            if (reference.kind === "upload") {
+              const name = reference.value.toLowerCase();
+              imageKeysByName.delete(name);
+              totalImageBytes -= imageValidation.filesByName.get(name)?.size ?? 0;
+            } else if (reference.kind === "google-drive") {
+              imageKeysByDriveId.delete(reference.value);
+              totalImageBytes -= driveBytesById.get(reference.value) ?? 0;
+              driveBytesById.delete(reference.value);
+            }
+          }
+        }
+        eligibleProducts = eligibleProducts.filter((row) => row.rowNumber !== rowNumber);
+        rowIssues.push({ rowNumber, field: "images", message: failure(error).message });
       }
+    }
+
+    const skippedRows = new Set(rowIssues.flatMap((issue) => issue.rowNumber ? [issue.rowNumber] : []));
+    if (eligibleProducts.length === 0) {
+      return NextResponse.json({ total: Math.max(0, ...allRows) - 1, created: 0, skipped: skippedRows.size, issues: rowIssues, listings: [], message: "Tidak ada produk valid untuk disimpan. Perbaiki baris yang ditandai lalu validasi ulang." });
     }
 
     databaseWriteAttempted = true;
     const result = await withAuthenticatedDb(async (tx) => {
       let created = 0;
       const listings: Array<{ rowNumber: number; listingId: string }> = [];
-      const categoryIds = [...new Set(parsed.products.map((row) => row.categoryId.toLowerCase()))];
+      const categoryIds = [...new Set(eligibleProducts.map((row) => row.categoryId.toLowerCase()))];
       const categoryRows = await tx`
         select c.id, c.name,
           (select count(*)::int from public.categories matching
@@ -153,12 +221,12 @@ export async function POST(request: Request) {
       const categoryById = new Map(categoryRows.map((row) => [String(row.id).toLowerCase(), {
         name: String(row.name), rpcMatches: Number(row.rpc_matches),
       }]));
-      for (const row of parsed.products) {
+      for (const row of eligibleProducts) {
         const match = categoryById.get(row.categoryId.toLowerCase());
         if (!match) throw new BulkImportRowError(row.rowNumber, new Error("CATEGORY_NOT_BUYER_VISIBLE"));
         if (match.rpcMatches !== 1) throw new BulkImportRowError(row.rowNumber, new Error("CATEGORY_AMBIGUOUS"));
       }
-      for (const row of parsed.products) {
+      for (const row of eligibleProducts) {
         try {
           const rows = await tx`
             select public.seller_bulk_upsert_listing(
@@ -175,10 +243,12 @@ export async function POST(request: Request) {
           throw new BulkImportRowError(row.rowNumber, error);
         }
       }
-      return { total: parsed.products.length, created, listings };
+      return { total: Math.max(0, ...allRows) - 1, created, skipped: skippedRows.size, issues: rowIssues, listings };
     });
 
-    return NextResponse.json({ ...result, message: "Impor selesai. Semua produk baru masuk Draft dan menunggu moderasi Admin." });
+    return NextResponse.json({ ...result, message: result.skipped > 0
+      ? `${result.created} produk valid masuk Draft. ${result.skipped} baris bermasalah tidak disimpan; perbaiki alasannya lalu validasi ulang.`
+      : "Impor selesai. Semua produk baru masuk Draft dan menunggu moderasi Admin." });
   } catch (error) {
     // If the transaction wrapper fails outside its callback, COMMIT may have
     // succeeded while its acknowledgement was lost. Keep the media in that
