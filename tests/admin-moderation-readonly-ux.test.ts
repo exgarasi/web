@@ -47,6 +47,10 @@ test("moderation audit links are permission-gated and audit history stays read-o
   assert.match(auditPage, /a\.resource_id=\$\{resourceId\}::uuid/);
   assert.doesNotMatch(auditPage, /\b(insert|update|delete)\s+into\s+public\./i);
   assert.doesNotMatch(moderationUi, /decision: "suspended"|decision: "restored"/);
+  assert.match(moderationUi, /aria-expanded=\{Boolean\(expanded\[item\.id\]\)\}/);
+  assert.match(moderationUi, /item\.condition/);
+  assert.match(moderationUi, /item\.imageUrl \? <Image/);
+  assert.match(catalogPage, /resolvePublicImageUrl\(item\.image_key/);
 });
 
 test("audit history filters stay usable on narrow screens and disclose the result cap", () => {

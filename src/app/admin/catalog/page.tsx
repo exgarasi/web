@@ -8,6 +8,7 @@ import { AdminWorkspaceNav } from "@/components/admin-workspace-nav";
 import { WorkspaceFooter } from "@/components/workspace-footer";
 import { LocaleText } from "@/components/locale-text";
 import { roleHasPermission } from "@/lib/admin-role-permissions";
+import { resolvePublicImageUrl } from "@/lib/image-url";
 import { AdminListingModeration } from "./listing-moderation";
 import { AdminProductForm } from "./admin-product-form";
 
@@ -60,6 +61,8 @@ export default async function AdminCatalogPage() {
               stock: Number(item.stock ?? 0),
               price: String(item.price_amount),
               currency: String(item.currency),
+              condition: String(item.condition),
+              imageUrl: resolvePublicImageUrl(item.image_key ? String(item.image_key) : null),
             }))} canReadAudit={roles.some((role) => roleHasPermission(role, "audit.read"))} />
           )}
         </div>
