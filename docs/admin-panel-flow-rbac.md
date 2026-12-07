@@ -1,45 +1,51 @@
-# Admin Panel RBAC — Clean Light
+# Admin Center roles and operating model
 
-## Status
-Draft implementation for PR #13. No database migration has been applied. The SQL in `database/drafts/admin-rbac.sql` is a review artifact, not an executable numbered migration.
+## Goal
 
-## Roles and least-privilege matrix
+Keep one Admin Center with role-based access to marketplace operations. Super Admin has every permission declared by the Admin application, including permissions added later. Other roles stay limited to the work they need.
 
-| Capability | Super Admin | Admin | Finance | Moderator |
-|---|---:|---:|---:|---:|
-| Dashboard overview | Yes | Yes | Yes | Yes |
-| Manage user accounts | Yes | Yes | No | No |
-| Assign/change privileged roles | Yes | No | No | No |
-| Read catalog | Yes | Yes | No | Yes |
-| Create/edit catalog | Yes | Yes | No | No |
-| Moderate catalog | Yes | Yes | No | Yes |
-| Read seller applications | Yes | Yes | No | Yes |
-| Verify seller applications | Yes | Yes | No | No |
-| Invite sellers | Yes | Yes | No | No |
-| Read orders | Yes | Yes | Yes | No |
-| Manage order operations | Yes | Yes | No | No |
-| Read finance | Yes | Yes | Yes | No |
-| Manage finance operations | Yes | No | Yes | No |
-| Read audit log | Yes | Yes | No | No |
+Application permissions are not a substitute for database authorization. A role may only be assigned or used for writes after its database role constraint, authenticated database context, RLS policies and audit behavior are confirmed by the database owner.
 
-## Implemented in this PR
-- Server-only `getAdminAccess()` reads the authenticated user and denies inactive, missing or unauthorized accounts.
-- Deny-by-default permission matrix and access-resolution tests cover all four proposed roles, inactive/missing users, malformed roles and unknown roles.
-- Existing Admin dashboard, catalog and seller-verification pages have server-side page guards.
-- Existing seller invitation and seller-verification GET/PATCH handlers have server-side API guards.
-- Seller verification remains Admin/Super Admin only; the current database review function and RLS enforce the same restriction.
-- GitHub Actions run #416 passed on commit `d68c69c`: install, lint, typecheck, unit tests and Next.js build all succeeded. The subsequent seller-invitation response fix is being revalidated on the current head.
+## Current roles
 
-## Security boundaries and remaining work
-- Existing `app_is_admin()` remains limited to `admin` and `super_admin`; legacy broad RLS policies do not grant Finance or Moderator extra database access.
-- Finance and Moderator are not accepted by the current database role constraint. Their UI/access must remain unavailable until a separately reviewed database/RLS rollout.
-- The draft SQL permission predicate mirrors the application matrix; it is not deployed and does not grant route access by itself.
-- Role assignment must be restricted to Super Admin and audited. No self-service role escalation.
-- Audit entries should be written server-side for role changes, seller decisions, catalog moderation and finance mutations. Do not log secrets, payment credentials or full personal data.
-- HTTP route-level integration tests against isolated authenticated role fixtures and a complete review of every admin action are still required before merge. The current policy tests validate access resolution but do not replace HTTP integration tests.
-- Production migration, merge and deployment require separate explicit approval.
+| Role | Responsibility | Current Admin Center access | Limits |
+|---|---|---|---|
+| **Super Admin** | Platform ownership, emergency access, access governance and all marketplace operations | Every `AdminPermission`; customer, seller, catalog, order, payment, finance, commission, audit and settings areas | Role assignment must be audited; no self-escalation |
+| **Admin** | Day-to-day marketplace operations | Dashboard, customers, catalog and moderation, sellers, orders, payment verification, commission, audit and settings | Cannot manage roles or finance operations |
+| **Finance** | Financial reconciliation and reporting | Dashboard, order read, finance read/manage | No customer, seller, catalog, payment verification or settings access |
+| **Moderator** | Listing quality and marketplace content review | Dashboard, catalog read/moderate, seller read | No account status, seller verification, orders or financial access |
 
+Permission keys are defined in `src/lib/admin-role-permissions.ts`; navigation visibility is derived from those same permissions. Unknown role names fail closed. Multiple roles can contribute permissions to navigation and route access.
 
-## Cloudflare build note
-- Cloudflare build `cd888b25-27c9-40e2-bad4-2f2dc96e9238` for older commit `7d59baf` failed during Next.js TypeScript validation: the `Row` type returned by `getCurrentUser()` was incompatible with `AdminUserForAccess` because `status` was required. This was corrected in commit `7366795`; GitHub CI #416 subsequently passed the same typecheck and build stages on `d68c69c`.
-- That Cloudflare run stopped before the configured `wrangler preview` deploy command, so it did not create a deployment. A fresh Cloudflare build on the current commit still needs confirmation. No Preview configuration or Worker was changed.
+## Work routing
+
+1. **Customer support:** inspect customer/order context and escalate account actions. Current `users.manage` combines directory access and status changes, so a support-only read role is not yet safe. Split it into `users.read` and `users.status.manage` before granting customer-support access.
+2. **Seller operations:** review seller profiles and process invitations or verification. Keep verification decisions restricted to roles with an approved authenticated database/RLS contract.
+3. **Catalog operations:** moderators triage and decide pending listing reviews. Catalog edits and product creation remain Admin/Super Admin operations. Suspending approved listings and report lifecycle need a dedicated audited backend contract.
+4. **Order operations:** Admin can manage operational order flows; Finance has read access for reconciliation. Refunds, disputes and settlement decisions require explicit financial contracts and audit events.
+5. **Finance:** reconcile orders, payments, settlements and commission records. Separate reporting from money movement; any future payout/refund permission should be independently gated and audited.
+6. **Platform settings:** reserve marketplace-wide settings, permission management and critical changes for Super Admin unless a narrower permission is explicitly approved.
+
+## Roles to add after backend approval
+
+These are proposed job roles, not currently assignable Admin roles:
+
+- **Customer Support:** read customer context and orders; no suspension or role changes by default.
+- **Seller Operations:** read seller accounts and handle an approved subset of onboarding actions.
+- **Catalog Moderator:** read and moderate catalog queue; no product creation or category configuration.
+- **Finance Analyst:** read financial reports and reconciliation; no payment verification, refunds or settlement writes.
+- **Finance Operator:** explicit, audited permission for approved payment/settlement actions.
+
+Before adding any role, split broad permissions where needed, confirm the database accepts the role, align RLS with the application policy, and add authenticated role-fixture tests. Do not add roles only to the TypeScript union and assume they can be safely granted.
+
+## Super Admin guarantee
+
+`roleHasPermission("super_admin", permission)` grants every `AdminPermission` at the application layer, rather than relying only on a manually maintained list. Server routes still authenticate the user and query the database in the caller's authenticated context. The automatic grant does not bypass RLS or expand database grants.
+
+## Current integration limits
+
+- The role map is application code; role assignment UX/API and audit-backed role changes are not implemented by this document.
+- Finance and Moderator database role support and RLS need database-owner confirmation before broad activation.
+- Admin account status, seller moderation, financial mutations and sensitive settings must continue to produce audit history.
+- Production and EXGARASI-dev data must not be used for role-write tests; use an approved isolated fixture environment.
+
