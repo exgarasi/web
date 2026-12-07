@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 
     const rows = await withAuthenticatedDb(async (tx, appUserId) => {
       const access = await tx`
-        select s.id, s.status, sm.member_role
+        select s.id, s.status, sm.member_role, (s.owner_user_id=${appUserId}::uuid) as is_owner
         from public.stores s
         left join public.store_members sm on sm.store_id=s.id and sm.user_id=${appUserId}::uuid
         where s.id=${storeId}::uuid
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       `;
       if (!access.length) throw new Error("FORBIDDEN");
       if (access[0].status !== "active") throw new Error("STORE_NOT_ACTIVE");
-      if (access[0].member_role && !["owner", "manager", "catalog"].includes(String(access[0].member_role)))
+      if (!access[0].is_owner && access[0].member_role && !["owner", "manager", "catalog"].includes(String(access[0].member_role)))
         throw new Error("FORBIDDEN");
 
       return tx`
