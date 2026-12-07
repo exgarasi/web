@@ -29,3 +29,32 @@ test("admin catalog page reads through the narrow queue function instead of RLS-
   assert.match(page, /from public\.app_admin_catalog_queue\(\)/i);
   assert.doesNotMatch(page, /from public\.listings l\s+join public\.products/i);
 });
+
+
+const moderation = readFileSync(
+  new URL("../src/app/admin/catalog/listing-moderation.tsx", import.meta.url),
+  "utf8",
+);
+const detail = readFileSync(
+  new URL("../src/app/admin/catalog/[listingId]/page.tsx", import.meta.url),
+  "utf8",
+);
+
+test("full listing review details are linked only for admin and super admin", () => {
+  assert.match(page, /canReadFullDetails=\{roles\.some\(\(role\) => role === "admin" \|\| role === "super_admin"\)\}/);
+  assert.match(moderation, /canReadFullDetails \? <Link href=/);
+  assert.match(moderation, /\/admin\/catalog\/\$\{item\.id\}/);
+});
+
+test("full listing detail uses authenticated read-only data and existing catalog fields", () => {
+  assert.match(detail, /getAdminAccess\("catalog\.read"\)/);
+  assert.match(detail, /role === "admin" \|\| role === "super_admin"/);
+  assert.match(detail, /withAuthenticatedDb/);
+  assert.match(detail, /from public\.listings l[\s\S]*join public\.products p/);
+  assert.match(detail, /public\.listing_images/);
+  assert.match(detail, /l\.description_override, p\.description/);
+  assert.match(detail, /p\.attributes as product_attributes/);
+  assert.match(detail, /l\.attributes as listing_attributes/);
+  assert.match(detail, /resolvePublicImageUrl/);
+  assert.doesNotMatch(detail, /\b(insert into|update public\.|delete from)\b/i);
+});
