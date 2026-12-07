@@ -116,7 +116,7 @@ export function CartView() {
           <div className="px-6 py-16 text-center">
             <p className="font-semibold">{isIndonesian ? "Keranjang belum dapat dimuat" : "Cart could not load"}</p>
             <p className="mt-2 text-sm text-[#7b8794]">{isIndonesian ? "Periksa koneksi lalu coba lagi. Isi keranjang belum dapat dipastikan." : "Check your connection and try again. Cart contents could not be confirmed."}</p>
-            <button type="button" onClick={() => void load()} className="mt-5 min-h-11 rounded-full bg-[#168cf0] px-6 py-3 text-sm font-bold text-white hover:bg-[#087bd8]">
+            <button type="button" onClick={() => void load()} className="mt-5 min-h-11 rounded-full bg-[#001424] px-6 py-3 text-sm font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
               {isIndonesian ? "Coba lagi" : "Try again"}
             </button>
           </div>
@@ -124,7 +124,7 @@ export function CartView() {
           <div className="px-6 py-16 text-center">
             <p className="font-semibold">{isIndonesian ? "Keranjang masih kosong" : "Your cart is empty"}</p>
             <p className="mt-2 text-sm text-[#7b8794]">{isIndonesian ? "Pilih produk dari Marketplace untuk mulai berbelanja." : "Browse the marketplace to start shopping."}</p>
-            <Link href="/catalog" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#168cf0] px-6 py-3 text-sm font-bold text-white hover:bg-[#087bd8]">
+            <Link href="/catalog" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#001424] px-6 py-3 text-sm font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
               {isIndonesian ? "Jelajahi Marketplace" : "Browse marketplace"}
             </Link>
           </div>
@@ -149,11 +149,11 @@ export function CartView() {
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                     <div className="flex items-center gap-2 rounded-full border px-2 py-1" aria-label={isIndonesian ? "Atur jumlah produk" : "Adjust item quantity"}>
-                      <button type="button" aria-label={isIndonesian ? "Kurangi jumlah" : "Decrease quantity"} disabled={busyId === item.item_id || item.quantity <= 1} onClick={() => void changeQuantity(item, item.quantity - 1)} className="h-8 w-8 rounded-full hover:bg-slate-100 disabled:opacity-30">−</button>
+                      <button type="button" aria-label={isIndonesian ? "Kurangi jumlah" : "Decrease quantity"} disabled={busyId === item.item_id || item.quantity <= 1} onClick={() => void changeQuantity(item, item.quantity - 1)} className="h-8 w-8 rounded-full bg-[#001424] font-semibold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c]">−</button>
                       <span className="min-w-6 text-center text-sm font-bold" aria-live="polite">{item.quantity}</span>
-                      <button type="button" aria-label={isIndonesian ? "Tambah jumlah" : "Increase quantity"} disabled={busyId === item.item_id || item.quantity >= quantityLimit} onClick={() => void changeQuantity(item, item.quantity + 1)} className="h-8 w-8 rounded-full hover:bg-slate-100 disabled:opacity-30">+</button>
+                      <button type="button" aria-label={isIndonesian ? "Tambah jumlah" : "Increase quantity"} disabled={busyId === item.item_id || item.quantity >= quantityLimit} onClick={() => void changeQuantity(item, item.quantity + 1)} className="h-8 w-8 rounded-full bg-[#001424] font-semibold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c]">+</button>
                     </div>
-                    <button type="button" disabled={busyId === item.item_id} onClick={() => void removeItem(item)} className="min-h-8 text-xs font-semibold text-[#c2413b] hover:underline disabled:opacity-40">
+                    <button type="button" disabled={busyId === item.item_id} onClick={() => void removeItem(item)} className="min-h-9 rounded-lg bg-[#001424] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white">
                       {busyId === item.item_id ? (isIndonesian ? "Memperbarui..." : "Updating...") : isIndonesian ? "Hapus" : "Remove"}
                     </button>
                   </div>
@@ -176,11 +176,11 @@ export function CartView() {
         </div>
         <p className="mt-3 text-xs leading-5 text-[#98a2b3]">{isIndonesian ? "Ongkos kirim dan total akhir dihitung pada tahap checkout." : "Shipping and final total are calculated at checkout."}</p>
         {items.length === 0 ? (
-          <button type="button" disabled className="mt-6 w-full cursor-not-allowed rounded-full bg-slate-300 px-5 py-3.5 text-center text-sm font-bold text-white">
+          <button type="button" disabled className="mt-6 w-full cursor-not-allowed rounded-full bg-[#52606c] px-5 py-3.5 text-center text-sm font-bold text-white">
             {isIndonesian ? "Lanjut ke checkout" : "Proceed to checkout"}
           </button>
         ) : (
-          <Link href="/checkout" className="mt-6 block w-full rounded-full bg-[#168cf0] px-5 py-3.5 text-center text-sm font-bold text-white hover:bg-[#087bd8]">
+          <Link href="/checkout" className="mt-6 block w-full rounded-full bg-[#001424] px-5 py-3.5 text-center text-sm font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
             {isIndonesian ? "Lanjut ke checkout" : "Proceed to checkout"}
           </Link>
         )}

@@ -23,7 +23,7 @@ export function CatalogFiltersForm({ filters }: { filters: CatalogFilters }) {
       <div className="flex min-w-0 flex-1 items-center rounded-lg border border-[#dfe5eb] bg-white">
         <Search aria-hidden="true" className="ml-3 shrink-0 text-[#9aa4b2]" size={17} />
         <MarketplaceSearchInput name="q" defaultValue={filters.q} />
-        <button className="mr-1 rounded-md bg-[#111318] px-3 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#0099ff]">{copy.search}</button>
+        <button className="mr-1 rounded-md bg-[#001424] px-3 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{copy.search}</button>
       </div>
       <div className="flex gap-2">
         <select name="sort" defaultValue={filters.sort} aria-label={copy.sort} className="min-h-10 min-w-0 flex-1 rounded-lg border border-[#dfe5eb] bg-white px-2 text-xs sm:w-36 sm:flex-none">
@@ -69,7 +69,7 @@ export function CatalogFiltersForm({ filters }: { filters: CatalogFilters }) {
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#edf0f3] pt-3">
               {activeFilterCount > 0 ? <Link href={clearFiltersHref} className="text-xs font-semibold text-[#667085] underline underline-offset-2 hover:text-[#087bd8]">{copy.clearFilters}</Link> : <span />}
-              <button className="rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0099ff]">{copy.applyFilters}</button>
+              <button className="rounded-lg bg-[#001424] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{copy.applyFilters}</button>
             </div>
           </div>
         </details>
