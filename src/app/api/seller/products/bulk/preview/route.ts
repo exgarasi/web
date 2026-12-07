@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { readMultipartFormDataWithinLimit } from "@/lib/request-form-data";
-import { isAllowedSellerBulkCsvStoreAccess, sellerBulkCsvImageKey, SELLER_BULK_CSV_MAX_IMAGE_BYTES, SELLER_BULK_CSV_MAX_ROWS, validateSellerBulkCsvImageFiles } from "@/lib/seller-bulk-csv-import";
+import { isAllowedSellerBulkCsvStoreAccess, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvImageKey, SELLER_BULK_CSV_MAX_IMAGE_BYTES, SELLER_BULK_CSV_MAX_IMAGE_FILES, SELLER_BULK_CSV_MAX_ROWS, validateSellerBulkCsvImageFiles } from "@/lib/seller-bulk-csv-import";
 import { parseSellerCatalogProduct, validateSellerCatalogProduct } from "@/lib/seller-catalog-product";
 
 export const runtime = "nodejs";
@@ -123,9 +123,12 @@ export async function POST(request: Request) {
         issues.push({ field: "price", message: "Harga harus bilangan bulat positif." });
       if (data.stock && (!/^\d+$/.test(data.stock) || !Number.isSafeInteger(Number(data.stock))))
         issues.push({ field: "stock", message: "Stok harus bilangan bulat nol atau lebih." });
-      for (const field of IMAGE_COLUMNS) if (data[field] && !sellerBulkCsvImageKey(
-        data[field], storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id",
-      ) && !imageValidation.filesByName.has(data[field].toLowerCase())) issues.push({ field, message: "Isi dengan nama file foto yang dipilih bersama CSV, atau URL foto Media EXGARASI untuk toko ini. URL eksternal tidak dapat diambil server." });
+      for (const field of IMAGE_COLUMNS) {
+        const value = data[field];
+        if (!value || sellerBulkCsvImageKey(value, storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id")) continue;
+        if (imageValidation.filesByName.has(value.toLowerCase())) continue;
+        if (!sellerBulkCsvGoogleDriveFileId(value)) issues.push({ field, message: "Isi dengan nama file foto yang dipilih bersama CSV, URL Media EXGARASI milik toko ini, atau tautan unduh publik Google Drive. Tautan privat dan URL eksternal lain tidak didukung." });
+      }
       if (data.title && data.title.length > 180) issues.push({ field: "title", message: "Judul maksimal 180 karakter." });
       if (data.description && data.description.length > 5000) issues.push({ field: "description", message: "Deskripsi maksimal 5.000 karakter." });
       if (data.sku && data.sku.length > 100) issues.push({ field: "sku", message: "SKU maksimal 100 karakter." });
@@ -151,12 +154,31 @@ export async function POST(request: Request) {
     });
 
     const uploadedImageOwners = new Map<string, number>();
+    const driveImageOwners = new Map<string, number>();
     const usedImageNames = new Set<string>();
     for (const row of rows) {
       const rowImageNames = new Set<string>();
+      const rowDriveIds = new Set<string>();
       for (const field of IMAGE_COLUMNS) {
-        const value = row.data[field]?.toLowerCase();
-        if (!value || sellerBulkCsvImageKey(row.data[field], storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id") || !imageValidation.filesByName.has(value)) continue;
+        const rawValue = row.data[field];
+        const value = rawValue?.toLowerCase();
+        if (!value || sellerBulkCsvImageKey(rawValue, storeId, process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id")) continue;
+        if (!imageValidation.filesByName.has(value)) {
+          const driveId = sellerBulkCsvGoogleDriveFileId(rawValue);
+          if (!driveId) continue;
+          if (rowDriveIds.has(driveId)) {
+            row.issues.push({ field, message: "Tautan Google Drive yang sama tidak boleh dipetakan dua kali pada satu produk." });
+            continue;
+          }
+          const driveOwnerRow = driveImageOwners.get(driveId);
+          if (driveOwnerRow !== undefined) {
+            row.issues.push({ field, message: `Tautan Google Drive sudah dipetakan pada baris ${driveOwnerRow}; setiap tautan harus dipakai untuk satu produk.` });
+            continue;
+          }
+          rowDriveIds.add(driveId);
+          driveImageOwners.set(driveId, row.rowNumber);
+          continue;
+        }
         if (rowImageNames.has(value)) {
           row.issues.push({ field, message: "Foto yang sama tidak boleh dipetakan dua kali pada satu produk." });
           continue;
@@ -173,6 +195,9 @@ export async function POST(request: Request) {
     }
     for (const name of imageValidation.filesByName.keys()) {
       if (!usedImageNames.has(name)) rows[0].issues.push({ field: "images", message: `Foto “${name}” tidak dipetakan pada kolom image_1–image_5.` });
+    }
+    if (imageValidation.filesByName.size + driveImageOwners.size > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
+      rows[0].issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor.` });
     }
 
     const skuRows = new Map<string, number[]>();
@@ -230,7 +255,7 @@ export async function POST(request: Request) {
       store: result,
       summary: { total: rows.length, valid: validCount, invalid: rows.length - validCount },
       rows: rows.map((r) => ({ rowNumber: r.rowNumber, data: r.data, issues: r.issues })),
-      note: "Tahap ini hanya validasi dan preview. Belum ada produk atau foto yang disimpan.",
+      note: "Tahap ini memeriksa format tautan saja. Foto Google Drive harus dapat diunduh siapa saja dengan link; akses publik dan isi gambar diverifikasi saat impor. Belum ada produk atau foto yang disimpan.",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Validasi CSV gagal.";
@@ -240,4 +265,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: status === 500 ? "Terjadi kesalahan saat memvalidasi CSV." : message }, { status });
   }
 }
+
 

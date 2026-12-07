@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { isSellerBulkImportOutcomeUnknown } from "@/lib/seller-bulk-csv-import";
+import { isSellerBulkImportOutcomeUnknown, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvSelectionError } from "@/lib/seller-bulk-csv-import";
 
 type PreviewRow = {
   rowNumber: number;
@@ -40,6 +40,16 @@ function apiErrorMessage(payload: unknown, fallback: string) {
   return issues.length ? `${message}\n${issues.join("\n")}` : message;
 }
 
+function imagePreviewLabel(value: string) {
+  const driveId = sellerBulkCsvGoogleDriveFileId(value);
+  if (driveId) return `Google Drive · ${driveId.slice(0, 10)}…`;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:") return `${url.hostname} · ${url.pathname.split("/").filter(Boolean).at(-1) || "foto"}`;
+  } catch { /* Display filenames and invalid entries as provided. */ }
+  return value;
+}
+
 export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: string; name: string; status: string }>; categories: Array<{ id: string; name: string }> }) {
   const router = useRouter();
   const activeStores = stores.filter((store) => store.status === "active");
@@ -72,12 +82,16 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
       body.set("file", file);
       body.set("storeId", storeId);
       imageFiles.forEach((image) => body.append("images", image, image.name));
-      const response = await fetch("/api/seller/products/bulk/preview", { method: "POST", body });
+      const response = await fetch("/api/seller/products/bulk/preview", { method: "POST", body, signal: AbortSignal.timeout(30_000) });
       const data = await response.json();
       if (!response.ok) throw new Error(apiErrorMessage(data, "Validasi CSV gagal."));
       setPreview(data as PreviewResult);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Validasi CSV gagal.");
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "Validasi belum mendapat respons dalam 30 detik. Periksa koneksi lalu coba lagi."
+        : cause instanceof TypeError
+          ? "Tidak dapat terhubung untuk memvalidasi CSV. Periksa koneksi lalu coba lagi."
+          : cause instanceof Error ? cause.message : "Validasi CSV gagal.");
     } finally { setBusy(false); }
   }
 
@@ -139,16 +153,30 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
           </select>
         </label>
         <label className="text-xs font-semibold text-gray-600">File CSV
-          <input type="file" accept=".csv,text/csv" disabled={importOutcomeUnknown} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setImportResult(null); setError(""); }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
+          <input type="file" accept=".csv,text/csv" disabled={importOutcomeUnknown} onChange={(e) => {
+            const selected = e.currentTarget.files?.[0] ?? null;
+            setPreview(null); setImportResult(null);
+            const issue = selected ? sellerBulkCsvSelectionError(selected, "csv") : null;
+            if (issue) { setFile(null); setError(issue); e.currentTarget.value = ""; return; }
+            setFile(selected); setError("");
+          }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
+          <span id="bulk-csv-file-hint" className="mt-1 block font-normal text-gray-500">Pilih file .csv di sini. Foto produk dipilih terpisah pada kolom di bawah.</span>
         </label>
         <label className="text-xs font-semibold text-gray-600 sm:col-span-2">Foto produk (opsional)
-          <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={importOutcomeUnknown} onChange={(e) => { setImageFiles(Array.from(e.target.files ?? [])); setPreview(null); setImportResult(null); setError(""); }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
-          <span className="mt-1 block font-normal text-gray-500">Isi kolom image_1–image_5 dengan nama file yang dipilih. Satu file untuk satu produk. Maksimal 100 foto, 8 MB per foto, 20 MB total; JPG, PNG, atau WebP.</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple disabled={importOutcomeUnknown} onChange={(e) => {
+            const selected = Array.from(e.currentTarget.files ?? []);
+            setPreview(null); setImportResult(null);
+            const issue = selected.map((image) => sellerBulkCsvSelectionError(image, "image")).find(Boolean);
+            if (issue) { setImageFiles([]); setError(issue); e.currentTarget.value = ""; return; }
+            setImageFiles(selected); setError("");
+          }} className="mt-2 block w-full rounded-xl border border-gray-200 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2" />
+          <span className="mt-1 block font-normal text-gray-500">Pilih foto lokal di sini, atau isi kolom image_1–image_5 pada CSV dengan nama file atau tautan unduh Google Drive publik. Satu foto hanya untuk satu produk. Maksimal 100 foto lokal atau 10 tautan Drive, 8 MB per foto, 20 MB total; JPG, PNG, atau WebP. Pengunduhan Drive dibatasi 60 detik per impor. File Drive harus dapat diakses siapa saja dengan link.</span>
           {imageFiles.length > 0 && <span aria-live="polite" className="mt-2 block break-words font-normal text-gray-700">{imageFiles.length} foto dipilih: {imageFiles.slice(0, 8).map((image) => image.name).join(", ")}{imageFiles.length > 8 ? `, dan ${imageFiles.length - 8} lainnya` : ""}</span>}
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={validate} disabled={!file || !storeId || busy || importOutcomeUnknown} className="rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00314d] disabled:cursor-wait disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{busy ? "Memeriksa CSV…" : "Validasi & Preview"}</button>
+        <button type="button" onClick={validate} disabled={!file || !storeId || busy || importOutcomeUnknown} aria-describedby={!file ? "bulk-csv-file-hint" : undefined} className={`rounded-xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00314d] ${busy ? "cursor-wait" : "disabled:cursor-not-allowed"} disabled:bg-brand-primary disabled:text-white disabled:opacity-100`}>{busy ? "Memeriksa CSV…" : "Validasi & Preview"}</button>
+        {!file && <span className="text-xs text-gray-500">Pilih CSV terlebih dahulu untuk mengaktifkan validasi.</span>}
         <span className="text-xs text-gray-500">Maksimal CSV 2 MB · 100 produk · foto harus dipetakan dengan nama file · category_id harus cocok dengan daftar kategori aktif</span>
       </div>
     </>}
@@ -168,7 +196,7 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
             <td className="p-3">{row.data.sku || "—"}</td><td className="p-3">{row.data.currency || "IDR"} {row.data.price || "—"}</td>
           <td className="p-3">{(() => {
             const names = [1, 2, 3, 4, 5].map((n) => row.data[`image_${n}`]).filter(Boolean);
-            return <>{names.length}/5 terisi{names.length > 0 && <ul className="mt-1 max-w-48 space-y-1 text-xs text-gray-500">{names.map((name, index) => <li key={`${name}-${index}`} className="break-all">{name}</li>)}</ul>}</>;
+            return <>{names.length}/5 terisi{names.length > 0 && <ul className="mt-1 max-w-48 space-y-1 text-xs text-gray-500">{names.map((name, index) => <li key={`${name}-${index}`} className="break-all">{imagePreviewLabel(name)}</li>)}</ul>}</>;
           })()}</td>
             <td className="p-3">{row.issues.length ? <ul className="space-y-1 text-xs text-red-700">{row.issues.map((issue, i) => <li key={i}><strong>{issue.field}:</strong> {issue.message}</li>)}</ul> : <span className="font-semibold text-emerald-700">Valid</span>}</td>
           </tr>)}</tbody>
@@ -189,6 +217,7 @@ export function SellerBulkCsv({ stores, categories }: { stores: Array<{ id: stri
         </ul>
       </details>
     </div>}
-      {preview && <p className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Impor membuat produk sebagai Draft agar Seller dapat melengkapi data sebelum moderasi Admin. Foto yang dipilih akan diunggah ke Media EXGARASI dan dipetakan sesuai nama pada kolom image_1–image_5. URL Media EXGARASI untuk toko ini juga dapat digunakan; URL eksternal tidak diambil server.</p>}
+      {preview && <p className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-800">Impor membuat produk sebagai Draft agar Seller dapat melengkapi data sebelum moderasi Admin. Foto lokal dan foto dari tautan Google Drive publik akan diunggah ke Media EXGARASI lalu dipetakan sesuai kolom image_1–image_5. URL Media EXGARASI milik toko ini juga dapat digunakan. Tautan Drive privat, file non-gambar, dan URL eksternal lain tidak didukung.</p>}
   </section>;
 }
+
