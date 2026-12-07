@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { getCartItemQuantityLimit, isValidCartItemQuantity, MAX_CART_ITEM_QUANTITY } from "../src/lib/cart-quantity";
 
 const cartRoute = readFileSync(new URL("../src/app/api/cart/items/route.ts", import.meta.url), "utf8");
+const listingRls = readFileSync(new URL("../database/0002_auth_rls.sql", import.meta.url), "utf8");
+const listingWriteRls = readFileSync(new URL("../database/0005_least_privilege.sql", import.meta.url), "utf8");
 const cartView = readFileSync(new URL("../src/app/cart/cart-view.tsx", import.meta.url), "utf8");
 const productDetail = readFileSync(new URL("../src/app/catalog/product-detail.tsx", import.meta.url), "utf8");
 const checkoutView = readFileSync(new URL("../src/app/checkout/checkout-view.tsx", import.meta.url), "utf8");
@@ -31,6 +33,14 @@ test("server rejects cumulative same-listing additions above the cap before muta
   assert.match(cartRoute, /!isValidCartItemQuantity\(quantity\)/);
   assert.match(cartRoute, /rawQuantity === undefined \? 1 : typeof rawQuantity === "number"/);
   assert.match(cartRoute, /typeof body\?\.quantity === "number" \? body\.quantity : Number\.NaN/);
+});
+
+test("buyer cart eligibility reads public listings without a seller-only row lock", () => {
+  const eligibilityQuery = cartRoute.slice(cartRoute.indexOf("const listings ="), cartRoute.indexOf("if (!listings.length)"));
+  assert.match(eligibilityQuery, /where l\.id=\$\{listingId\}::uuid and l\.status='active'\s+and s\.status='active' and p\.moderation_status='approved'/);
+  assert.doesNotMatch(eligibilityQuery, /for update/i);
+  assert.match(listingRls, /CREATE POLICY listings_public_or_store ON listings\s+FOR SELECT USING/);
+  assert.match(listingWriteRls, /CREATE POLICY listings_store_update_fields ON public\.listings\s+FOR UPDATE USING \(public\.app_is_store_member\(store_id\) OR public\.app_is_admin\(\)\)/);
 });
 
 test("product detail and cart use the same stock-aware quantity cap", () => {

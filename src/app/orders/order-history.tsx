@@ -37,8 +37,8 @@ export function OrderHistory({ orders, page, hasNextPage }: { orders: Order[]; p
     <p className="mt-2 text-sm text-gray-500"><LocaleText id="Pantau pembayaran, proses pesanan, dan pengiriman dari semua toko." en="Follow payment, order processing, and shipping across your stores." /></p>
     {orders.length === 0 ? <div className="mt-8 rounded-2xl border bg-white p-10 text-center">
       <p className="font-bold"><LocaleText id={page === 1 ? "Belum ada pesanan" : "Tidak ada pesanan pada halaman ini"} en={page === 1 ? "No orders yet" : "No orders on this page"} /></p>
-      {page === 1 ? <Link href="/catalog" className="mt-4 inline-flex rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white"><LocaleText id="Jelajahi marketplace" en="Browse marketplace" /></Link>
-        : <Link href={previousHref} className="mt-4 inline-flex rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white"><LocaleText id="Kembali ke pesanan sebelumnya" en="Back to previous orders" /></Link>}
+      {page === 1 ? <Link href="/catalog" className="mt-4 inline-flex rounded-xl bg-[#001424] px-5 py-3 text-xs font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><LocaleText id="Jelajahi marketplace" en="Browse marketplace" /></Link>
+        : <Link href={previousHref} className="mt-4 inline-flex rounded-xl bg-[#001424] px-5 py-3 text-xs font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><LocaleText id="Kembali ke pesanan sebelumnya" en="Back to previous orders" /></Link>}
     </div> : <>
       <div className="mt-8 space-y-4">
         {orders.map(order => <article key={order.id} className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -71,14 +71,14 @@ export function OrderHistory({ orders, page, hasNextPage }: { orders: Order[]; p
           </div>}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="font-bold">{formatOrderHistoryCurrency(Number(order.total_amount), order.currency, locale)}</p>
-            <Link href={`/orders/${order.id}`} className="rounded-xl bg-[#111318] px-4 py-2.5 text-xs font-bold text-white"><LocaleText id="Lihat detail & tracking" en="View details & tracking" /></Link>
+            <Link href={`/orders/${order.id}`} className="rounded-xl bg-[#001424] px-4 py-2.5 text-xs font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><LocaleText id="Lihat detail & tracking" en="View details & tracking" /></Link>
           </div>
         </article>)}
       </div>
       <nav aria-label={id ? "Halaman riwayat pesanan" : "Order history pages"} className="mt-6 flex items-center justify-between gap-3">
-        {page > 1 ? <Link rel="prev" href={previousHref} className="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold"><LocaleText id="Sebelumnya" en="Previous" /></Link> : <span />}
+        {page > 1 ? <Link rel="prev" href={previousHref} className="rounded-xl bg-[#001424] px-4 py-2.5 text-sm font-semibold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><LocaleText id="Sebelumnya" en="Previous" /></Link> : <span />}
         <span aria-current="page" className="text-sm text-gray-600"><LocaleText id="Halaman" en="Page" /> {page}</span>
-        {hasNextPage ? <Link rel="next" href={nextHref} className="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold"><LocaleText id="Berikutnya" en="Next" /></Link> : <span />}
+        {hasNextPage ? <Link rel="next" href={nextHref} className="rounded-xl bg-[#001424] px-4 py-2.5 text-sm font-semibold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><LocaleText id="Berikutnya" en="Next" /></Link> : <span />}
       </nav>
     </>}
   </>;

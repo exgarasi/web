@@ -113,8 +113,8 @@ export function CheckoutView() {
     <h1 className="text-lg font-bold">{id ? "Checkout belum dapat dimuat" : "Checkout could not load"}</h1>
     <p role="alert" className="mt-3 text-sm leading-6 text-[#667085]">{error}</p>
     <div className="mt-6 flex flex-wrap justify-center gap-3">
-      <button type="button" onClick={() => void load()} className="min-h-11 rounded-full bg-[#168cf0] px-5 py-3 text-sm font-bold text-white hover:bg-[#087bd8]">{id ? "Coba lagi" : "Try again"}</button>
-      <Link href="/cart" className="inline-flex min-h-11 items-center rounded-full border border-[#d0d5dd] px-5 py-3 text-sm font-semibold text-[#344054]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
+      <button type="button" onClick={() => void load()} className="min-h-11 rounded-full bg-[#001424] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{id ? "Coba lagi" : "Try again"}</button>
+      <Link href="/cart" className="inline-flex min-h-11 items-center rounded-full bg-[#001424] px-5 py-3 text-sm font-semibold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
     </div>
   </section>;
   if (!data) return <div role="status" aria-live="polite" className="rounded-3xl border bg-white p-12 text-center text-sm text-[#667085]">{id ? "Memuat checkout..." : "Loading checkout..."}</div>;
@@ -129,7 +129,7 @@ export function CheckoutView() {
     <section className="space-y-5">
       <div className="rounded-3xl border border-[#e5eaf0] bg-white p-6">
         <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#168cf0]">01 · {id ? "Pengiriman" : "Shipping"}</p><h1 className="mt-2 text-xl font-black">{id ? "Alamat pengiriman" : "Shipping address"}</h1></div>
-          <button onClick={() => setShowForm(!showForm)} className="rounded-full border px-4 py-2 text-xs font-bold">{showForm ? id ? "Tutup" : "Close" : id ? "Tambah alamat" : "Add address"}</button></div>
+          <button onClick={() => setShowForm(!showForm)} className="rounded-full bg-[#001424] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{showForm ? id ? "Tutup" : "Close" : id ? "Tambah alamat" : "Add address"}</button></div>
         {data.addresses.length > 0 && !showForm && <div className="mt-5 space-y-3">{data.addresses.map(address => <label key={address.id} className={`flex cursor-pointer gap-3 rounded-2xl border p-4 ${addressId === address.id ? "border-[#168cf0] bg-[#f2f8ff]" : "border-[#e5eaf0]"}`}>
           <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} />
           <span className="min-w-0 text-sm"><strong>{address.recipient_name}</strong> · {address.phone}<span className="mt-1 block text-[#667085]">{address.address_line}{address.village ? ", "+address.village : ""}{address.district ? ", "+address.district : ""}, {address.city}, {address.province} {address.postal_code || ""}</span></span>
@@ -138,7 +138,7 @@ export function CheckoutView() {
           {([
             ["recipientName",id ? "Nama penerima" : "Recipient name"],["phone",id ? "Nomor WhatsApp/telepon" : "WhatsApp / phone number"],["addressLine",id ? "Alamat lengkap" : "Street address"],["village",id ? "Kelurahan/desa" : "Village"],["district",id ? "Kecamatan" : "District"],["city",id ? "Kota/kabupaten" : "City / regency"],["province",id ? "Provinsi" : "Province"],["postalCode",id ? "Kode pos" : "Postal code"],
           ] as const).map(([key,label]) => <label key={key} className={`text-xs font-semibold text-[#475467] ${key === "addressLine" ? "sm:col-span-2" : ""}`}>{label}<input value={form[key]} onChange={e=>setForm(old=>({...old,[key]:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-[#d0d5dd] px-3 py-2.5 text-sm outline-none focus:border-[#168cf0]" /></label>)}
-          <button disabled={busy} onClick={()=>void saveAddress()} className="rounded-full bg-[#168cf0] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{id ? "Simpan alamat" : "Save address"}</button>
+          <button disabled={busy} onClick={()=>void saveAddress()} className="rounded-full bg-[#001424] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white sm:col-span-2">{id ? "Simpan alamat" : "Save address"}</button>
         </div>}
       </div>
       <div className="rounded-3xl border border-[#e5eaf0] bg-white p-6">
@@ -157,7 +157,7 @@ export function CheckoutView() {
       <div className="mt-3 flex justify-between text-sm text-[#667085]"><span>{id ? "Ongkos kirim" : "Shipping"}</span><span>{id ? "Dikonfirmasi admin" : "Confirmed by admin"}</span></div>
       <div className="my-5 border-t" />
       <div className="flex justify-between"><strong>{id ? "Total sementara" : "Estimated total"}</strong><strong>{money(Number(data.cart.subtotal),currency)}</strong></div>
-      <button disabled={!cartReady || !addressId || busy || showForm} onClick={()=>void placeOrder()} className="mt-6 w-full rounded-full bg-[#168cf0] px-5 py-3.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{busy ? id ? "Memproses..." : "Processing..." : id ? "Buat pesanan" : "Place order"}</button>
+      <button disabled={!cartReady || !addressId || busy || showForm} onClick={()=>void placeOrder()} className="mt-6 w-full rounded-full bg-[#001424] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white">{busy ? id ? "Memproses..." : "Processing..." : id ? "Buat pesanan" : "Place order"}</button>
       {!cartReady && <p className="mt-3 text-xs leading-5 text-amber-700">{id ? "Keranjang kosong, mata uang tercampur, atau ada produk yang tidak tersedia." : "Your cart is empty, mixes currencies, or contains unavailable listings."}</p>}
       <Link href="/cart" className="mt-4 block text-center text-xs font-semibold text-[#667085]">{id ? "Kembali ke keranjang" : "Back to cart"}</Link>
     </aside>

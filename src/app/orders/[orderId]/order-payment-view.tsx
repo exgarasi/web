@@ -115,8 +115,8 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
         <p>Ongkos kirim: <strong>{order.shipping_confirmed_at?money(order.shipping_amount,order.currency):id?"Menunggu konfirmasi":"Awaiting confirmation"}</strong></p>
         <p>Total akhir: <strong>{money(order.total_amount,order.currency)}</strong></p>
       </div>
-      <button type="button" disabled={orderLoading} onClick={()=>void load().catch(()=>undefined)} className="mt-4 min-h-10 text-xs font-bold text-[#168cf0] underline underline-offset-2 disabled:opacity-60">{orderLoading?(id?"Memperbarui…":"Refreshing…"):(id?"Perbarui status pesanan":"Refresh order status")}</button>
-      {orderLoadError?<div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{orderLoadError}</p><button type="button" onClick={()=>void load().catch(()=>undefined)} className="mt-2 font-bold underline underline-offset-2">{id?"Coba lagi":"Retry"}</button></div>:null}
+      <button type="button" disabled={orderLoading} onClick={()=>void load().catch(()=>undefined)} className="mt-4 min-h-10 rounded-full bg-[#001424] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-wait disabled:bg-[#52606c] disabled:text-white">{orderLoading?(id?"Memperbarui…":"Refreshing…"):(id?"Perbarui status pesanan":"Refresh order status")}</button>
+      {orderLoadError?<div role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{orderLoadError}</p><button type="button" onClick={()=>void load().catch(()=>undefined)} className="mt-2 rounded-full bg-[#001424] px-4 py-2 font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">{id?"Coba lagi":"Retry"}</button></div>:null}
     </section>
     <OrderItemsView orderId={order.order_id} currency={order.currency} />
     {order.fulfillment?.length ? <section className="rounded-3xl border border-[#e5eaf0] bg-white p-7">
@@ -155,7 +155,7 @@ export function OrderPaymentView({orderId}:{orderId:string}) {
         {order.proof_status==="rejected"&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{id?"Bukti sebelumnya ditolak.":"Previous proof was rejected."} {order.review_note||(id?"Silakan unggah bukti yang benar.":"Please upload a valid proof.")}</p>}
         <p className="text-xs leading-5 text-[#667085]">{id?"Unggah bukti transfer atau pembayaran QRIS. Format JPG, PNG, WebP, maksimal 5 MB.":"Upload your bank transfer or QRIS receipt. JPG, PNG, or WebP, up to 5 MB."}</p>
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]??null)} className="block w-full text-sm"/>
-        <button disabled={!file||busy||!instructions?.configured} onClick={()=>void upload()} className="w-full rounded-full bg-[#168cf0] px-5 py-3 text-sm font-bold text-white disabled:opacity-40">{busy?(id?"Mengunggah...":"Uploading..."):(id?"Kirim bukti pembayaran":"Submit payment proof")}</button>
+        <button disabled={!file||busy||!instructions?.configured} onClick={()=>void upload()} className="w-full rounded-full bg-[#001424] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] disabled:cursor-not-allowed disabled:bg-[#52606c] disabled:text-white">{busy?(id?"Mengunggah...":"Uploading..."):(id?"Kirim bukti pembayaran":"Submit payment proof")}</button>
       </div>}
       {error&&<p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
       {message&&<p className="mt-4 text-sm text-emerald-700">{message}</p>}

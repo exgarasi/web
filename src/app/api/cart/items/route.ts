@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     const result = await withAuthenticatedDb(async (tx, appUserId) => {
       // Serialize every cart write per buyer to prevent checkout/mutation races.
       await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
+      // Avoid SELECT FOR UPDATE here: buyers have public SELECT access, but listing UPDATE is store/Admin-only under RLS.
       const listings = await tx`
         select l.id, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
         from public.listings l
@@ -35,7 +36,6 @@ export async function POST(request: Request) {
         left join public.inventories i on i.listing_id=l.id
         where l.id=${listingId}::uuid and l.status='active'
           and s.status='active' and p.moderation_status='approved'
-        for update of l
       `;
       if (!listings.length) throw new Error("PRODUCT_UNAVAILABLE");
       const stock = Number(listings[0].stock ?? 0);

@@ -112,11 +112,11 @@ export default async function PublicStoreProfile({ params }: Props) {
             <h1 className="mt-2 break-words text-3xl font-black tracking-tight sm:text-4xl">{store.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {store.verified ? <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700"><BadgeCheck size={15} fill="currentColor" className="text-blue-600"/><span className="text-blue-700"><LocaleText id="ID terverifikasi" en="ID verified" /></span></span> : null}
-              {whatsappHref && store.supportPhone ? <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"><MessageCircle size={15}/><span>{store.supportPhone}</span><span className="sr-only"><LocaleText id="Hubungi melalui WhatsApp" en="Contact on WhatsApp" /></span></a> : null}
+              {whatsappHref && store.supportPhone ? <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-full bg-[#001424] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><MessageCircle size={15}/><span>{store.supportPhone}</span><span className="sr-only"><LocaleText id="Hubungi melalui WhatsApp" en="Contact on WhatsApp" /></span></a> : null}
             </div>
             {store.description ? <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-gray-600">{store.description}</p> : null}
           </div>
-          {whatsappHref ? <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#16a34a] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#15803d]"><MessageCircle size={17}/><LocaleText id="Chat WhatsApp" en="WhatsApp seller" /></a> : null}
+          {whatsappHref ? <a href={whatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#001424] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]"><MessageCircle size={17}/><LocaleText id="Chat WhatsApp" en="WhatsApp seller" /></a> : null}
         </div>
       </div>
     </section>

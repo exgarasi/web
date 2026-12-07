@@ -42,13 +42,13 @@ export function CategoryBrowser({ categories, selected, rawCategory, filters, li
       <div className="border-b border-[#dfe5eb] md:border-b-0 md:border-r">
         <div className="border-b border-[#edf0f4] px-5 py-5"><h2 className="text-lg font-semibold">{locale === "id" ? "Kategori utama" : "Main categories"}</h2></div>
         <div className="p-3">
-          <Link href={buildCatalogHref(filters, { category: "" })} className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${!selected ? "bg-[#111318] !text-white" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
+          <Link href={buildCatalogHref(filters, { category: "" })} className={`mb-1 flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold bg-[#001424] !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] ${!selected ? "ring-2 ring-[#008eff]" : ""}`}>
             {locale === "id" ? "Semua kategori" : "All categories"}
           </Link>
           {categories.map((item) => (
             <button key={item.id} type="button" onClick={() => router.push(buildCatalogHref(filters, { category: item.slug }))} aria-pressed={activeSlug === item.slug}
-              className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${activeSlug === item.slug ? "bg-[#eaf4ff] text-[#006fbd]" : "text-[#344054] hover:bg-[#f3f7fb]"}`}>
-              <span>{label(item.name)}</span><span className="text-xs text-[#98a2b3]">{listingCounts[item.id] ?? 0}</span>
+              className={`flex w-full items-center justify-between rounded-xl bg-[#001424] px-4 py-3 text-left text-sm font-semibold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] ${activeSlug === item.slug ? "ring-2 ring-[#008eff]" : ""}`}>
+              <span>{label(item.name)}</span><span className="text-xs text-white">{listingCounts[item.id] ?? 0}</span>
             </button>
           ))}
         </div>
@@ -58,11 +58,11 @@ export function CategoryBrowser({ categories, selected, rawCategory, filters, li
         <div className="grid grid-cols-1 gap-2 p-4 sm:grid-cols-2">
           {children.map((child) => (
             <Link key={child.id} href={buildCatalogHref(filters, { category: child.slug })}
-              className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-3 text-sm font-medium transition ${selected === child.slug ? "border-[#0099ff] bg-[#eff8ff] text-[#006fbd]" : "border-[#e8edf2] text-[#344054] hover:border-[#0099ff] hover:bg-[#f8fbff]"}`}>
+              className={`flex items-center justify-between gap-4 rounded-xl border border-[#001424] bg-[#001424] px-4 py-3 text-sm font-medium !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff] ${selected === child.slug ? "ring-2 ring-[#008eff]" : ""}`}>
               <span>{label(child.name)}</span><span aria-label={`${listingCounts[child.id] ?? 0} ${locale === "id" ? "produk" : "listings"}`} className="text-xs text-[#98a2b3]">{listingCounts[child.id] ?? 0}</span>
             </Link>
           ))}
-          {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl border border-dashed border-[#cbd5df] px-4 py-3 text-sm font-semibold text-[#526071] hover:border-[#0099ff] hover:text-[#007fd6]">
+          {active && <Link href={buildCatalogHref(filters, { category: active.slug })} className="rounded-xl bg-[#001424] px-4 py-3 text-sm font-semibold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
             {locale === "id" ? `Semua ${active.name}` : `All ${label(active.name)}`}
           </Link>}
           {!children.length && active?.slug !== "catalog-diecast" && <p className="col-span-full px-2 py-6 text-sm text-[#8993a1]">{locale === "id" ? "Subkategori belum tersedia." : "No subcategories available yet."}</p>}
