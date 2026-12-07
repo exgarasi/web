@@ -20,6 +20,11 @@ export const GET = createAdminRoute("users.manage", getAdminAccess, async (reque
   return NextResponse.json({ customers: users });
 });
 
+function isInsufficientPrivilege(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error
+    && (error as { code?: unknown }).code === "42501";
+}
+
 export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (request, access) => {
   const body = await request.json().catch(() => null) as { userId?: string; status?: string } | null;
   const userId = body?.userId ?? "";
@@ -42,6 +47,12 @@ export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (req
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (isInsufficientPrivilege(error)) {
+      return NextResponse.json({
+        code: "ACCOUNT_STATUS_CHANGE_NOT_CONFIGURED",
+        error: "Perubahan status akun belum dikonfigurasi. Hubungi administrator platform.",
+      }, { status: 503 });
+    }
     const message = error instanceof Error ? error.message : "";
     return NextResponse.json({ error: message === "USER_NOT_FOUND" ? "Akun tidak ditemukan." : message === "PRIVILEGED_ACCOUNT" ? "Hanya Super Admin yang dapat mengubah status akun admin." : message === "UNAUTHENTICATED" ? "Silakan masuk kembali." : "Status akun gagal diperbarui." }, { status: ["USER_NOT_FOUND"].includes(message) ? 404 : ["PRIVILEGED_ACCOUNT"].includes(message) ? 403 : message === "UNAUTHENTICATED" ? 401 : 500 });
   }
