@@ -1,8 +1,25 @@
--- REVIEW DRAFT ONLY. Do not apply to EXGARASI-dev or Production.
--- This forward function contract keeps completeness validation and approval
--- in the same transaction while using the existing SECURITY DEFINER moderation
--- boundary (the runtime role cannot safely lock products/inventory directly).
+-- Forward migration: enforce listing completeness atomically during approval.
+-- Requires database/0051_admin_moderator_role.sql to be applied first.
+-- SECURITY DEFINER owns the row-lock boundary; apply through managed migrations.
 begin;
+
+do $preflight$
+declare
+  existing_check text;
+  expected_check constant text := 'check((role=any(array[''buyer''::text,''seller''::text,''admin''::text,''super_admin''::text,''support''::text,''moderator''::text])))';
+begin
+  select pg_catalog.lower(pg_catalog.regexp_replace(pg_catalog.pg_get_constraintdef(c.oid), '\s+', '', 'g'))
+    into existing_check
+  from pg_catalog.pg_constraint c
+  where c.conrelid = 'public.user_roles'::regclass
+    and c.conname = 'user_roles_role_check'
+    and c.contype = 'c';
+
+  if existing_check is distinct from expected_check then
+    raise exception 'EXPECTED_MODERATOR_ROLE_CHECK_MISMATCH';
+  end if;
+end;
+$preflight$;
 
 create or replace function public.app_admin_review_listing(
   target_listing_id uuid,
@@ -182,13 +199,16 @@ as $function$
 $function$;
 
 revoke all on function public.app_admin_review_listing(uuid, text, text)
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated;
+-- Preserve the currently managed service_role grant. It predates this release
+-- and removing it could break an external caller not represented in this repo.
 grant execute on function public.app_admin_review_listing(uuid, text, text)
   to exgarasi_app;
 
 revoke all on function public.app_admin_approve_complete_listing(uuid)
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated;
 grant execute on function public.app_admin_approve_complete_listing(uuid)
   to exgarasi_app;
 
 commit;
+
