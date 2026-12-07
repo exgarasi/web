@@ -100,7 +100,7 @@ export function AdminListingModeration({ listings, canReadAudit, canReadFullDeta
             <div><dt className="text-xs text-gray-500">Stok tersedia</dt><dd className="font-medium">{item.stock}</dd></div>
             <div><dt className="text-xs text-gray-500">ID listing</dt><dd className="break-all font-mono text-xs">{item.id}</dd></div>
             <div className="sm:col-span-2"><dt className="text-xs text-gray-500">Status</dt><dd className="font-medium">{item.status} · {item.moderationStatus}</dd></div>
-            <p className="text-xs text-gray-600 sm:col-span-2">Deskripsi, atribut lengkap, dan seluruh galeri belum tersedia pada antrean Admin ini.</p>
+            <p className="text-xs text-gray-600 sm:col-span-2">Buka detail lengkap untuk meninjau deskripsi, atribut tersimpan, dan seluruh foto listing.</p>
           </dl>
         </section> : null}
         {errors[item.id] ? <p role="alert" className="text-xs text-rose-700 sm:col-span-2">{errors[item.id]}</p> : null}
