@@ -11,6 +11,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = SELLER_BULK_CSV_MAX_ROWS;
 const REQUIRED = ["title", "category_id", "sku", "condition", "price", "currency", "stock"] as const;
 const IMAGE_COLUMNS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_COLUMNS = new Set([
   "title", "description", "details", "category_id", "category", "sku", "brand", "series",
   "model", "year", "condition", "price", "currency", "stock", ...IMAGE_COLUMNS,
@@ -218,17 +219,18 @@ export async function POST(request: Request) {
         else if (imageValidation.filesByName.has(value.toLowerCase())) localNames.add(value.toLowerCase());
       }
       if (acceptedDriveCount + driveIds.size > SELLER_BULK_CSV_MAX_DRIVE_IMAGES) {
-        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per proses upload. Simpan sisa baris pada file CSV terpisah.` });
         continue;
       }
       if (acceptedPhotoCount + driveIds.size + localNames.size > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
-        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+        row.issues.push({ field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per proses upload. Simpan sisa baris pada file CSV terpisah.` });
         continue;
       }
       acceptedDriveCount += driveIds.size;
       acceptedPhotoCount += driveIds.size + localNames.size;
     }
     const result = await withAuthenticatedDb(async (tx) => {
+      const categoryIds = [...new Set(rows.map((row) => row.data.category_id.toLowerCase()).filter((id) => UUID.test(id)))];
       const categories = await tx`
         select c.id, c.name, c.vertical, root.vertical as root_vertical,
           (select count(*)::int from public.categories matching
@@ -239,7 +241,7 @@ export async function POST(request: Request) {
            )) as rpc_matches
         from public.categories c
         left join public.categories root on root.id=c.parent_id
-        where c.is_active and c.vertical='automotive' and (
+        where c.id=any(${categoryIds}::uuid[]) and c.is_active and c.vertical='automotive' and (
           (c.parent_id is null and c.slug like 'catalog-%')
           or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.vertical='automotive' and root.slug like 'catalog-%')
         )
