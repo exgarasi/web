@@ -80,6 +80,16 @@ begin
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'PRIVILEGED_ACCOUNT_SUSPENSION_BLOCKED' then raise; end if;
   end;
+  if not exists (
+    select 1 from public.users where id = privileged_id and status = 'suspended'
+  ) then
+    raise exception 'TEST_PRIVILEGED_SUSPENSION_MUTATED_STATUS';
+  end if;
+  select count(*)::integer into audit_count from public.audit_logs
+  where resource_id = privileged_id and action = 'admin.customer_status_changed';
+  if audit_count <> 0 then
+    raise exception 'TEST_PRIVILEGED_SUSPENSION_AUDITED_DENIED_CHANGE';
+  end if;
   select public.app_admin_set_user_status(privileged_id, 'active') into resulting_status;
   if resulting_status <> 'active' or not exists (
     select 1 from public.users where id = privileged_id and status = 'active'
@@ -103,3 +113,4 @@ end;
 $test$;
 
 rollback;
+
