@@ -28,8 +28,8 @@ export function CatalogFiltersForm({ filters }: { filters: CatalogFilters }) {
       <div className="flex gap-2">
         <select name="sort" defaultValue={filters.sort} aria-label={copy.sort} className="min-h-10 min-w-0 flex-1 rounded-lg border border-[#dfe5eb] bg-white px-2 text-xs sm:w-36 sm:flex-none">
           <option value="newest">{copy.newest}</option>
-          <option value="price_low_high" disabled={!filters.currency}>{copy.priceLowToHigh}</option>
-          <option value="price_high_low" disabled={!filters.currency}>{copy.priceHighToLow}</option>
+          <option value="price_low_high" disabled={!filters.currency}>{copy.priceLowToHigh}{filters.currency ? "" : ` (${copy.chooseListingCurrency})`}</option>
+          <option value="price_high_low" disabled={!filters.currency}>{copy.priceHighToLow}{filters.currency ? "" : ` (${copy.chooseListingCurrency})`}</option>
         </select>
         <details className="relative min-w-0 flex-1 sm:flex-none">
           <summary aria-label={copy.filters} className="flex min-h-10 list-none cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#dfe5eb] bg-white px-3 text-xs font-semibold text-[#344054] hover:border-[#a9cdee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
