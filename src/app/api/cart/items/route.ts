@@ -101,7 +101,7 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     const items = await withAuthenticatedDb(async (tx, appUserId) => tx`
-      select ci.id as item_id, ci.quantity, l.id as listing_id,
+      select ci.id as item_id, ci.quantity, l.id as listing_id, p.product_type::text as product_type,
         coalesce(l.title_override,p.title) as title, l.seller_sku as sku,
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
         coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
