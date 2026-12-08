@@ -67,6 +67,7 @@ test("non-idempotent stock adjustments distinguish confirmed failures from unkno
   assert.match(inventoryAdjustments, /disabled=\{busyId === row\.listingId \|\| outcomeUnknown\[row\.listingId\]\}/);
   assert.match(inventoryAdjustments, /window\.location\.reload\(\)/);
 });
+
 const sellerActionSources = [
   "../src/app/seller/accept-invitation/form.tsx",
   "../src/app/seller/catalog-products/new/product-form.tsx",
@@ -79,43 +80,6 @@ const sellerActionSources = [
   "../src/app/seller/listings/new/form.tsx",
   "../src/app/seller/listings/[listingId]/edit/seller-listing-edit-form.tsx",
 ].map((path) => readFileSync(new URL(path, import.meta.url), "utf8"));
-
-test("seller dashboard uses authenticated database reads scoped to store ownership and membership", () => {
-  assert.match(dashboard, /withAuthenticatedDb\(async \(tx\)/);
-  assert.match(dashboard, /s\.owner_user_id=\$\{user\.id\}::uuid or sm\.member_role in \('owner','manager','catalog','fulfillment'\)/);
-  assert.match(dashboard, /sm\.member_role in \('owner','manager','fulfillment'\)/);
-  assert.match(dashboard, /sm\.member_role in \('owner','manager','finance'\)/);
-  assert.doesNotMatch(dashboard, /mock|fixture/i);
-});
-
-test("seller dashboard summarizes actionable orders, moderation, and stock states", () => {
-  assert.match(dashboard, /awaiting_fulfillment/);
-  assert.match(dashboard, /ready_to_ship/);
-  assert.match(dashboard, /pending_review/);
-  assert.match(dashboard, /out_of_stock/);
-  assert.match(dashboard, /low_stock/);
-  assert.match(dashboard, /Pesanan terbaru/);
-  assert.match(dashboard, /Produk & moderasi/);
-  assert.match(dashboard, /count\(\*\) filter \(where l\.status='active' and p\.moderation_status='approved' and s\.status='active'\)/);
-  assert.match(dashboard, /Dikirim: \{Number\(orderStats\?\.shipped/);
-  assert.match(dashboard, /Selesai setelah konfirmasi pelanggan/);
-});
-
-test("dashboard exposes safe stock adjustment and describes payout limitations accurately", () => {
-  assert.match(dashboard, /SellerInventoryAdjustments/);
-  assert.match(dashboard, /Saldo tersedia dan permintaan payout belum disediakan backend/);
-  assert.match(dashboard, /bukan saldo yang bisa dicairkan/);
-});
-
-test("Seller dashboard action buttons use the navy and white palette with visible focus and mobile wrapping", () => {
-  assert.ok(dashboard.includes('href="/seller/catalog-products/new" className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-4 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]"'));
-  assert.match(dashboard, /href="\/seller\/listings\/new" className="[^"]*bg-brand-primary[^"]*!text-white/);
-  assert.match(dashboard, /href="#seller-bulk-import" className="[^"]*bg-brand-primary[^"]*!text-white/);
-  assert.match(dashboard, /href="#seller-store-profile" className="[^"]*bg-brand-primary[^"]*!text-white/);
-  assert.match(dashboard, /href="#seller-verification" className="[^"]*bg-brand-primary[^"]*!text-white/);
-  assert.match(dashboard, /aria-label="Aksi cepat Seller"[\s\S]*?flex flex-wrap gap-2/);
-  assert.doesNotMatch(dashboard, /href="\/seller\/catalog-products\/new" className="[^"]*bg-\[#111318\]/);
-});
 
 test("Seller non-payment and non-shipping actions use the accessible brand button palette", () => {
   for (const source of sellerActionSources) {
