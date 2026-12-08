@@ -130,11 +130,11 @@ export function SellerInventoryAdjustments({ rows }: { rows: InventoryRow[] }) {
             <label className="text-xs font-semibold text-gray-600">Catatan
               <input value={draft.note} disabled={busyId === row.listingId || outcomeUnknown[row.listingId]} onChange={(event) => update(row.listingId, "note", event.target.value)} maxLength={500} placeholder="Contoh: stok masuk dari pemasok" className="mt-1 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm disabled:bg-gray-100" />
             </label>
-            <button type="button" onClick={() => adjust(row.listingId)} disabled={busyId === row.listingId || outcomeUnknown[row.listingId]} className="self-end rounded-lg bg-[#111318] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => adjust(row.listingId)} disabled={busyId === row.listingId || outcomeUnknown[row.listingId]} className="self-end rounded-lg bg-brand-primary px-4 py-2.5 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:bg-brand-primary disabled:text-white disabled:opacity-100">
               {busyId === row.listingId ? "Menyimpan…" : "Simpan stok"}
             </button>
           </div>
-          {outcomeUnknown[row.listingId] && <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">Muat ulang &amp; periksa stok</button>}
+          {outcomeUnknown[row.listingId] && <button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-lg bg-brand-primary px-3 py-2 text-xs font-semibold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Muat ulang &amp; periksa stok</button>}
           {errors[row.listingId] && <p role="alert" className="mt-3 text-xs text-red-700">{errors[row.listingId]}</p>}
           {messages[row.listingId] && <p role="status" className="mt-3 text-xs text-emerald-700">{messages[row.listingId]}</p>}
         </div>;

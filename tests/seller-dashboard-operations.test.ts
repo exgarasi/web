@@ -68,3 +68,51 @@ test("non-idempotent stock adjustments distinguish confirmed failures from unkno
   assert.match(inventoryAdjustments, /window\.location\.reload\(\)/);
 });
 
+const sellerActionSources = [
+  "../src/app/seller/accept-invitation/form.tsx",
+  "../src/app/seller/catalog-products/new/product-form.tsx",
+  "../src/app/seller/dashboard/bulk-csv.tsx",
+  "../src/app/seller/dashboard/verification-form.tsx",
+  "../src/app/seller/dashboard/store-profile-manager.tsx",
+  "../src/app/seller/dashboard/inventory-adjustments.tsx",
+  "../src/app/seller/listings/page.tsx",
+  "../src/app/seller/listings/listing-deactivate.tsx",
+  "../src/app/seller/listings/new/form.tsx",
+  "../src/app/seller/listings/[listingId]/edit/seller-listing-edit-form.tsx",
+].map((path) => readFileSync(new URL(path, import.meta.url), "utf8"));
+
+test("Seller non-payment and non-shipping actions use the accessible brand button palette", () => {
+  for (const source of sellerActionSources) {
+    assert.match(source, /bg-brand-primary/);
+    assert.match(source, /!text-white/);
+    assert.match(source, /focus-visible:outline-\[#008EFF\]/);
+    assert.doesNotMatch(source, /bg-\[#111318\]|bg-gray-950/);
+  }
+  assert.match(sellerActionSources[1], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[2], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[8], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[9], /file:bg-brand-primary file:text-white/);
+  assert.match(sellerActionSources[9], /pointer-events-none/);
+  assert.match(sellerActionSources[8], /flex flex-wrap gap-3/);
+});
+
+test("inventory adjustment list prioritizes exhausted and low-stock approved listings", () => {
+  assert.match(dashboard, /count\(\*\) filter \(where l\.status='active' and p\.moderation_status='approved' and s\.status='active' and coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\)<=0\)::int as out_of_stock/);
+  assert.match(dashboard, /count\(\*\) filter \(where l\.status='active' and p\.moderation_status='approved' and s\.status='active' and coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\) between 1 and 5\)::int as low_stock/);
+  assert.match(dashboard, /where l\.status='active' and p\.moderation_status='approved' and s\.status='active'/);
+  assert.match(dashboard, /order by coalesce\(i\.available_stock,i\.physical_stock-i\.reserved_stock,0\) asc,l\.updated_at desc limit 30/);
+});
+
+test("non-idempotent stock adjustments distinguish confirmed failures from unknown outcomes", () => {
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: null, bodyParsed: false, ok: false }), { kind: "unknown" });
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: 503, bodyParsed: true, ok: false, error: "busy" }), { kind: "unknown" });
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: 200, bodyParsed: false, ok: true }), { kind: "unknown" });
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: 200, bodyParsed: true, ok: true, inventory: { physicalStock: "5", reservedStock: 1, availableStock: 4 } }), { kind: "unknown" });
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: 409, bodyParsed: true, ok: false, error: "Stok dipesan" }), { kind: "failure", message: "Stok dipesan" });
+  assert.deepEqual(classifyInventoryAdjustmentOutcome({ status: 200, bodyParsed: true, ok: true, inventory: { physicalStock: 5, reservedStock: 1, availableStock: 4 } }), {
+    kind: "success", inventory: { physicalStock: 5, reservedStock: 1, availableStock: 4 },
+  });
+  assert.match(inventoryAdjustments, /Hasil penyesuaian belum terkonfirmasi/);
+  assert.match(inventoryAdjustments, /disabled=\{busyId === row\.listingId \|\| outcomeUnknown\[row\.listingId\]\}/);
+  assert.match(inventoryAdjustments, /window\.location\.reload\(\)/);
+});
