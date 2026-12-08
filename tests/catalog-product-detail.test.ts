@@ -39,6 +39,19 @@ test("vehicle listings are WhatsApp-only and rejected by the cart API before car
   assert.match(cartRoute, /VEHICLE_NOT_PURCHASABLE/);
 });
 
+test("legacy vehicle cart items are identified and blocked from checkout with recovery guidance", () => {
+  const cartView = readFileSync(new URL("../src/app/cart/cart-view.tsx", import.meta.url), "utf8");
+  const checkoutRoute = readFileSync(new URL("../src/app/api/checkout/route.ts", import.meta.url), "utf8");
+  const checkoutView = readFileSync(new URL("../src/app/checkout/checkout-view.tsx", import.meta.url), "utf8");
+  assert.match(cartRoute, /select ci\.id as item_id, ci\.quantity, l\.id as listing_id, p\.product_type::text as product_type/);
+  assert.match(cartView, /items\.some\(\(item\) => isVehicleProductType\(item\.product_type\)\)/);
+  assert.match(cartView, /Hapus kendaraan untuk checkout/);
+  assert.match(cartView, /Detail kendaraan/);
+  assert.match(checkoutRoute, /vehicle_item_count/);
+  assert.match(checkoutView, /data\.cart\.vehicle_item_count > 0/);
+  assert.match(checkoutView, /Kendaraan tidak dapat dibeli melalui checkout/);
+});
+
 test("Buy now refuses to mix itself into a non-empty active cart", () => {
   assert.match(cartRoute, /intent === "buy_now"/);
   assert.match(cartRoute, /CART_NOT_EMPTY/);
