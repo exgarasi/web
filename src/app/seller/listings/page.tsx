@@ -57,8 +57,8 @@ export default async function SellerListingsPage() {
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold tracking-[.2em] text-sky-600">SELLER / INVENTORY</p><h1 className="mt-2 text-3xl font-black">Produk & stok</h1><p className="mt-2 text-sm text-gray-500">Kelola listing, pantau moderasi, dan lihat stok tersedia.</p></div>
         {activeStores.length ? <div className="flex flex-wrap gap-2">
-          <Link href="/seller/catalog-products/new" className="rounded-xl border border-[#d0d5dd] bg-white px-5 py-3 text-xs font-bold text-[#111318]">+ Produk katalog</Link>
-          <Link href="/seller/listings/new" className="rounded-xl bg-[#111318] px-5 py-3 text-xs font-bold text-white">+ Listing kendaraan</Link>
+          <Link href="/seller/catalog-products/new" className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">+ Produk katalog</Link>
+          <Link href="/seller/listings/new" className="rounded-xl bg-brand-primary px-5 py-3 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">+ Listing kendaraan</Link>
         </div> : null}
       </div>
       {rows.length===0 ? <div className="mt-8 rounded-2xl border bg-white p-10 text-center text-sm text-gray-500">Belum ada listing untuk toko Anda.</div> : <div className="mt-8 space-y-3">
@@ -74,7 +74,7 @@ export default async function SellerListingsPage() {
             <div><p className="text-gray-500">Tersedia</p><p className="mt-1 font-bold">{Number(row.available_stock)}</p></div>
           </div>
           <p className="mt-3 text-xs text-gray-500">Status moderasi: {String(row.moderation_status)}</p>
-          {Boolean(row.can_manage_listing) && String(row.status) !== "archived" ? <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4"><Link href={`/seller/listings/${row.id}/edit`} className="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-4 py-2 text-xs font-bold text-gray-700 hover:border-sky-500 hover:text-sky-700">Edit produk</Link><ListingDeactivate listingId={String(row.id)} title={String(row.title)} /></div> : null}
+          {Boolean(row.can_manage_listing) && String(row.status) !== "archived" ? <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4"><Link href={`/seller/listings/${row.id}/edit`} className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-4 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Edit produk</Link><ListingDeactivate listingId={String(row.id)} title={String(row.title)} /></div> : null}
         </article>)}
       </div>}
     </section>
