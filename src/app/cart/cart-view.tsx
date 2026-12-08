@@ -5,11 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/locale-provider";
 import { getCartItemQuantityLimit } from "@/lib/cart-quantity";
+import { isVehicleProductType } from "@/lib/catalog-query";
 
 type CartItem = {
   item_id: string;
   quantity: number;
   listing_id: string;
+  product_type: string;
   title: string;
   sku: string;
   price_amount: string;
@@ -93,6 +95,7 @@ export function CartView() {
     return totals;
   }, {}), [items]);
   const totalQuantity = items.reduce((total, item) => total + item.quantity, 0);
+  const hasVehicleItem = items.some((item) => isVehicleProductType(item.product_type));
 
   if (loading) {
     return <div className="rounded-3xl border border-[#e5eaf0] bg-white p-12 text-center text-sm text-[#667085]" role="status">
@@ -146,6 +149,7 @@ export function CartView() {
                     <p className="mt-1 text-[11px] text-[#7b8794]">
                       {isIndonesian ? `Stok ${item.stock} · Maks. ${quantityLimit} per produk` : `Stock ${item.stock} · Max. ${quantityLimit} per listing`}
                     </p>
+                    {isVehicleProductType(item.product_type) ? <p className="mt-2 text-xs font-medium text-amber-800">{isIndonesian ? "Kendaraan tidak bisa dibeli lewat checkout. Hapus dari keranjang, atau buka detail untuk menghubungi penjual." : "Vehicles cannot be checked out. Remove this item or open its details to contact the seller."} <Link href={`/catalog/${item.listing_id}`} className="font-bold underline underline-offset-2">{isIndonesian ? "Detail kendaraan" : "Vehicle details"}</Link></p> : null}
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                     <div className="flex items-center gap-2 rounded-full border px-2 py-1" aria-label={isIndonesian ? "Atur jumlah produk" : "Adjust item quantity"}>
@@ -175,15 +179,16 @@ export function CartView() {
           ))}
         </div>
         <p className="mt-3 text-xs leading-5 text-[#98a2b3]">{isIndonesian ? "Ongkos kirim dan total akhir dihitung pada tahap checkout." : "Shipping and final total are calculated at checkout."}</p>
-        {items.length === 0 ? (
+        {items.length === 0 || hasVehicleItem ? (
           <button type="button" disabled className="mt-6 w-full cursor-not-allowed rounded-full bg-[#52606c] px-5 py-3.5 text-center text-sm font-bold text-white">
-            {isIndonesian ? "Lanjut ke checkout" : "Proceed to checkout"}
+            {hasVehicleItem ? (isIndonesian ? "Hapus kendaraan untuk checkout" : "Remove vehicle to check out") : isIndonesian ? "Lanjut ke checkout" : "Proceed to checkout"}
           </button>
         ) : (
           <Link href="/checkout" className="mt-6 block w-full rounded-full bg-[#001424] px-5 py-3.5 text-center text-sm font-bold !text-white transition hover:bg-[#0b2638] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008eff]">
             {isIndonesian ? "Lanjut ke checkout" : "Proceed to checkout"}
           </Link>
         )}
+        {hasVehicleItem ? <p className="mt-3 text-xs leading-5 text-amber-800">{isIndonesian ? "Keranjang harus berisi produk marketplace saja. Kendaraan dijual melalui tanya langsung ke penjual." : "Checkout supports marketplace products only. Contact the seller directly about vehicles."}</p> : null}
         <Link href="/catalog" className="mt-3 block min-h-8 text-center text-xs font-semibold text-[#667085]">{isIndonesian ? "Lanjut belanja" : "Continue shopping"}</Link>
       </aside>
     </div>
