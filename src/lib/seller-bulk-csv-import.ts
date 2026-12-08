@@ -3,13 +3,44 @@ import { inspectImageHeader } from "./image-header";
 
 export const SELLER_BULK_CSV_MAX_ROWS = 100;
 export const SELLER_BULK_CSV_MAX_BYTES = 2 * 1024 * 1024;
-export const SELLER_BULK_CSV_MAX_IMAGE_FILES = 100;
-export const SELLER_BULK_CSV_MAX_DRIVE_IMAGES = 10;
+export const SELLER_BULK_CSV_MAX_IMAGE_FILES = 200;
+export const SELLER_BULK_CSV_MAX_DRIVE_IMAGES = 200;
+export const SELLER_BULK_CSV_MAX_LOCAL_IMAGE_FILES = 100;
+export const SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES = 100;
+export const SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES = 10;
 export const SELLER_BULK_CSV_MAX_IMAGE_FILE_BYTES = 8 * 1024 * 1024;
 export const SELLER_BULK_CSV_MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 export const SELLER_BULK_CSV_DRIVE_BATCH_TIMEOUT_MS = 60_000;
 export const SELLER_BULK_CSV_REQUIRED_COLUMNS = ["title", "category_id", "sku", "condition", "price", "currency", "stock"] as const;
 export const SELLER_BULK_CSV_IMAGE_COLUMNS = ["image_1", "image_2", "image_3", "image_4", "image_5"] as const;
+export const SELLER_BULK_CSV_EXPORT_HEADERS = [
+  "title", "category_id", "sku", "condition", "price", "currency", "stock", "description", "details", "category",
+  "brand", "series", "model", "year", ...SELLER_BULK_CSV_IMAGE_COLUMNS,
+] as const;
+
+export function sellerBulkCsvExportValues(row: {
+  title: unknown;
+  category_id: unknown;
+  sku: unknown;
+  condition: unknown;
+  price: unknown;
+  currency: unknown;
+  stock: unknown;
+  description: unknown;
+  details: unknown;
+  category: unknown;
+  brand: unknown;
+  series: unknown;
+  model: unknown;
+  year: unknown;
+}, images: readonly string[]): unknown[] {
+  return [
+    row.title, row.category_id, row.sku, row.condition, row.price, row.currency, row.stock,
+    row.description, row.details, row.category, row.brand, row.series, row.model, row.year,
+    ...Array.from({ length: 5 }, (_, index) => images[index] ?? ""),
+  ];
+}
+
 const ALLOWED_COLUMNS = new Set([
   "title", "description", "details", "category_id", "category", "sku", "brand", "series",
   "model", "year", "condition", "price", "currency", "stock", ...SELLER_BULK_CSV_IMAGE_COLUMNS,
@@ -156,8 +187,8 @@ export async function validateSellerBulkCsvImageFiles(files: readonly File[]) {
   const issues: SellerBulkCsvIssue[] = [];
   const filesByName = new Map<string, File>();
   let totalBytes = 0;
-  if (files.length > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
-    issues.push({ field: "images", message: `Pilih maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto per impor.` });
+  if (files.length > SELLER_BULK_CSV_MAX_LOCAL_IMAGE_FILES) {
+    issues.push({ field: "images", message: "Pilih maksimal 100 foto lokal per batch." });
     return { filesByName, issues };
   }
   for (const file of files) {
@@ -242,6 +273,85 @@ function parseCsv(input: string): string[][] {
   if (quoted) throw new Error("CSV memiliki tanda kutip yang tidak ditutup.");
   if (cell.length || row.length || closedQuote) pushRow();
   return rows;
+}
+
+export type SellerBulkCsvImportBatch = {
+  csv: string;
+  sourceRowNumbers: number[];
+  imageNames: string[];
+  driveCount: number;
+};
+
+function serializeCsv(rows: readonly string[][]): string {
+  const cell = (value: string) => /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+  return rows.map((row) => row.map(cell).join(",")).join("\r\n");
+}
+
+/** Split one Seller upload action into bounded, preview-valid request batches. */
+export function buildSellerBulkCsvImportBatches(
+  input: string,
+  validRowNumbers: readonly number[],
+  localImageSizes: ReadonlyMap<string, number>,
+): SellerBulkCsvImportBatch[] {
+  const rows = parseCsv(input.charCodeAt(0) === 0xfeff ? input.slice(1) : input);
+  if (rows.length < 2) throw new Error("CSV_ROWS_REQUIRED");
+  const headers = rows[0].map((header) => header.trim().toLowerCase());
+  const imageColumnIndexes = SELLER_BULK_CSV_IMAGE_COLUMNS.flatMap((name) => {
+    const index = headers.indexOf(name);
+    return index < 0 ? [] : [index];
+  });
+  const allowedRows = new Set(validRowNumbers);
+  const batches: SellerBulkCsvImportBatch[] = [];
+  let current: string[][] = [];
+  let sourceRowNumbers: number[] = [];
+  let currentDriveCount = 0;
+  let currentImageCount = 0;
+  let currentLocalBytes = 0;
+  let currentImageNames = new Set<string>();
+  const flush = () => {
+    if (!current.length) return;
+    batches.push({ csv: serializeCsv([rows[0], ...current]), sourceRowNumbers, imageNames: [...currentImageNames], driveCount: currentDriveCount });
+    current = [];
+    sourceRowNumbers = [];
+    currentDriveCount = 0;
+    currentImageCount = 0;
+    currentLocalBytes = 0;
+    currentImageNames = new Set<string>();
+  };
+
+  for (const [index, values] of rows.slice(1).entries()) {
+    const sourceRowNumber = index + 2;
+    if (!allowedRows.has(sourceRowNumber)) continue;
+    const driveIds = new Set<string>();
+    const imageNames = new Set<string>();
+    for (const column of imageColumnIndexes) {
+      const value = (values[column] ?? "").trim();
+      const driveId = sellerBulkCsvGoogleDriveFileId(value);
+      if (driveId) driveIds.add(driveId);
+      else if (localImageSizes.has(value.toLowerCase())) imageNames.add(value.toLowerCase());
+    }
+    const rowImageCount = driveIds.size + imageNames.size;
+    const rowLocalBytes = [...imageNames].reduce((sum, name) => sum + (localImageSizes.get(name) ?? 0), 0);
+    if (driveIds.size > SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES
+      || rowImageCount > SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES
+      || rowLocalBytes > SELLER_BULK_CSV_MAX_IMAGE_BYTES) {
+      throw new Error("CSV_ROW_EXCEEDS_BATCH_LIMIT");
+    }
+    const exceedsBatch = current.length > 0 && (
+      currentDriveCount + driveIds.size > SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES
+      || currentImageCount + rowImageCount > SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES
+      || currentLocalBytes + rowLocalBytes > SELLER_BULK_CSV_MAX_IMAGE_BYTES
+    );
+    if (exceedsBatch) flush();
+    current.push(values);
+    sourceRowNumbers.push(sourceRowNumber);
+    currentDriveCount += driveIds.size;
+    currentImageCount += rowImageCount;
+    currentLocalBytes += rowLocalBytes;
+    imageNames.forEach((name) => currentImageNames.add(name));
+  }
+  flush();
+  return batches;
 }
 
 export function sellerBulkCsvImageKey(value: string, storeId: string, mediaBaseUrl: string): string | null {
@@ -382,11 +492,11 @@ export function parseSellerBulkCsv(
     const rowDriveCount = product.imageRefs.filter((reference) => reference.kind === "google-drive").length;
     const rowDownloadCount = product.imageRefs.filter((reference) => reference.kind === "google-drive" || reference.kind === "upload").length;
     if (importedDriveCount + rowDriveCount > SELLER_BULK_CSV_MAX_DRIVE_IMAGES) {
-      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_DRIVE_IMAGES} tautan Google Drive per proses upload. Simpan sisa baris pada file CSV terpisah.` });
       continue;
     }
     if (importedImageCount + rowDownloadCount > SELLER_BULK_CSV_MAX_IMAGE_FILES) {
-      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per impor. Baris ini dapat diimpor setelah batch sebelumnya selesai.` });
+      issues.push({ rowNumber: product.rowNumber, field: "images", message: `Maksimal ${SELLER_BULK_CSV_MAX_IMAGE_FILES} foto lokal dan Google Drive per proses upload. Simpan sisa baris pada file CSV terpisah.` });
       continue;
     }
     importedDriveCount += rowDriveCount;
