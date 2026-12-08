@@ -107,7 +107,7 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
       {listing.existingImages.length > 0 && <div className="mt-3 rounded-xl border border-gray-200 p-3">
         <p className="text-xs font-semibold text-gray-700">Foto yang sudah tersimpan</p>
         <ul className="mt-2 flex flex-wrap gap-2">{listing.existingImages.map((image, index) => <li key={`${image.url}-${index}`}>
-          <a href={image.url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-gray-50 px-3 text-xs font-semibold text-sky-800 underline">Lihat foto {index + 1}: {image.alt}</a>
+          <a href={image.url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-brand-primary px-3 text-xs font-semibold !text-white underline transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF]">Lihat foto {index + 1}: {image.alt}</a>
         </li>)}</ul>
       </div>}
       {listing.imageCount > listing.existingImages.length && <p className="mt-2 text-xs text-amber-800">Pratinjau {listing.imageCount - listing.existingImages.length} foto belum tersedia di browser ini; jumlah galeri mengikuti catatan server.</p>}
@@ -116,7 +116,7 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
         const selectionError = validateSellerImageSelection(selected, listing.imageCount);
         if (selectionError) { setImages([]); setError(selectionError); setNotice(""); e.currentTarget.value = ""; return; }
         setError(""); setNotice(""); setImages(selected);
-      }} className="mt-3 block w-full rounded-xl border border-[#d0d5dd] p-3 text-sm disabled:bg-gray-100" />
+      }} className="mt-3 block w-full rounded-xl border border-[#d0d5dd] p-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-primary file:text-white file:px-3 file:py-2 disabled:bg-gray-100" />
       <p className="mt-1 text-xs text-gray-500">JPG, PNG, atau WebP; maksimal 8 MB per foto dan 20 MB per unggahan. Server tetap memeriksa isi dan ukuran file.</p>
       {images.length > 0 && <div className="mt-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-700" aria-live="polite">
         <p className="font-semibold">{images.length} foto siap diunggah</p>
@@ -127,9 +127,9 @@ export function SellerListingEditForm({ listing }: { listing: Listing }) {
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{notice}</p>}
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <button type="submit" disabled={busy !== null} className="rounded-full bg-[#111318] px-7 py-3.5 text-sm font-bold text-white disabled:opacity-50">{busy === "listing" ? "Menyimpan produk…" : "Simpan perubahan"}</button>
-      <button type="button" onClick={uploadImages} disabled={busy !== null || uploadOutcomeUnknown || images.length === 0 || listing.imageCount >= 5} className="rounded-full border border-[#d0d5dd] px-7 py-3.5 text-sm font-semibold text-[#344054] disabled:opacity-50">{busy === "images" ? "Mengunggah foto…" : "Unggah foto terpilih"}</button>
-      <Link href="/seller/listings" aria-disabled={busy !== null} className={`rounded-full border border-[#d0d5dd] px-7 py-3.5 text-center text-sm font-semibold text-[#344054] ${busy !== null ? "pointer-events-none opacity-50" : ""}`}>Batal</Link>
+      <button type="submit" disabled={busy !== null} className="rounded-full bg-brand-primary px-7 py-3.5 text-sm font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{busy === "listing" ? "Menyimpan produk…" : "Simpan perubahan"}</button>
+      <button type="button" onClick={uploadImages} disabled={busy !== null || uploadOutcomeUnknown || images.length === 0 || listing.imageCount >= 5} className="rounded-full bg-brand-primary px-7 py-3.5 text-sm font-semibold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{busy === "images" ? "Mengunggah foto…" : "Unggah foto terpilih"}</button>
+      <Link href="/seller/listings" aria-disabled={busy !== null} className={`rounded-full bg-brand-primary px-7 py-3.5 text-center text-sm font-semibold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] ${busy !== null ? "pointer-events-none" : ""}`}>Batal</Link>
     </div>
   </form>;
 }
