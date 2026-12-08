@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, UserRound } from "lucide-react";
-import { getCurrentUser } from "@/lib/current-user";
+import { isUnauthenticatedError } from "@/lib/auth-errors";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { AccountHeader } from "@/components/account-header";
 import { ProfileForm } from "./profile-form";
@@ -10,17 +10,28 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export default async function AccountProfilePage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/sign-in");
-  const profile = await withAuthenticatedDb(async (tx) => {
-    const rows = await tx`select full_name, email, phone from public.users where id = public.app_current_user_id() limit 1`;
-    return rows[0] ?? null;
-  });
+  const profile = await (async () => {
+    try {
+      return await withAuthenticatedDb(async (tx) => {
+        const rows = await tx`
+          select u.id, u.full_name, u.email, u.phone, u.status,
+            coalesce(array_agg(distinct ur.role) filter (where ur.role is not null), '{}') as roles
+          from public.users u left join public.user_roles ur on ur.user_id = u.id
+          where u.id = public.app_current_user_id()
+          group by u.id limit 1
+        `;
+        return rows[0] ?? null;
+      });
+    } catch (error) {
+      if (isUnauthenticatedError(error)) return null;
+      throw error;
+    }
+  })();
   if (!profile) redirect("/sign-in");
 
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
-      <AccountHeader name={profile.full_name || "EXGARASI member"} email={profile.email} roles={user.roles as string[]} active="account" />
+      <AccountHeader name={profile.full_name || "EXGARASI member"} email={profile.email} roles={profile.roles as string[]} active="account" />
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <Link href="/account/dashboard" className="inline-flex items-center gap-2 text-xs font-semibold text-[#667085] hover:text-[#0099ff]"><ArrowLeft size={15}/> Kembali ke akun</Link>
         <section className="mt-5 rounded-3xl border border-[#e5eaf0] bg-white p-6 shadow-sm sm:p-8">

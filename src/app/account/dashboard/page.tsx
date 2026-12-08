@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/current-user";
+import { isUnauthenticatedError } from "@/lib/auth-errors";
 import { withAuthenticatedDb } from "@/lib/db-context";
 import { AccountHeader } from "@/components/account-header";
 
@@ -8,12 +8,31 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export default async function BuyerDashboard() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/sign-in");
-  const orders = await withAuthenticatedDb((tx) => tx`
+  const dashboardData = await (async () => {
+    try {
+      return await withAuthenticatedDb(async (tx) => {
+        const users = await tx`
+          select u.id, u.email, u.full_name, u.status,
+            coalesce(array_agg(distinct ur.role) filter (where ur.role is not null), '{}') as roles
+          from public.users u left join public.user_roles ur on ur.user_id = u.id
+          where u.id = public.app_current_user_id()
+          group by u.id limit 1
+        `;
+        const user = users[0];
+        if (!user) return null;
+        const orders = await tx`
     select id as order_id,order_number,status,total_amount,currency,placed_at from public.orders
     where buyer_user_id=${user.id}::uuid order by placed_at desc limit 20
-  `);
+        `;
+        return { user, orders };
+      });
+    } catch (error) {
+      if (isUnauthenticatedError(error)) return null;
+      throw error;
+    }
+  })();
+  if (!dashboardData) redirect("/sign-in");
+  const { user, orders } = dashboardData;
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-[#111827]">
       <AccountHeader name={user.full_name || "EXGARASI member"} email={user.email} roles={user.roles as string[]} active="account" />
