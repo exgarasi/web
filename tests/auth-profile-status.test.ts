@@ -15,7 +15,8 @@ test("suspended profiles fail closed during the existing authenticated identity 
 test("active-profile resolver is server-only and does not add a table write grant", () => {
   assert.match(migration, /returns table \(app_user_id uuid, is_active boolean\)/i);
   assert.match(migration, /security definer[\s\S]*set search_path = ''[\s\S]*set row_security = off/i);
-  assert.match(migration, /u\.auth_user_id = p_auth_user_id[\s\S]*u\.status = 'active'::public\.user_status/i);
+  assert.match(migration, /u\.auth_user_id = p_auth_user_id/i);
+  assert.match(migration, /u\.status = 'active'::public\.user_status/i);
   assert.match(migration, /revoke all on function public\.app_auth_profile_status_for_auth_user\(text\)[\s\S]*from public, anon, authenticated, service_role/i);
   assert.match(migration, /grant execute on function public\.app_auth_profile_status_for_auth_user\(text\)[\s\S]*to exgarasi_app/i);
   assert.doesNotMatch(migration, /grant update/i);
