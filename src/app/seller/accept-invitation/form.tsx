@@ -25,7 +25,7 @@ export function SellerInvitationForm({ token }: { token: string }) {
     <p className="mt-2 text-sm text-gray-500">Sign in with the invited email first, then return to this invitation link to submit your store details.</p><a href="/sign-in" className="mt-3 inline-block text-sm font-semibold text-sky-600">Sign in to EXGARASI</a>
     <label className="mt-7 block text-sm font-semibold">Store name<input required value={storeName} onChange={e=>setStoreName(e.target.value)} className="mt-2 w-full rounded-xl border px-4 py-3"/></label>
     <label className="mt-4 block text-sm font-semibold">Store URL slug<input required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={storeSlug} onChange={e=>setStoreSlug(e.target.value.toLowerCase())} className="mt-2 w-full rounded-xl border px-4 py-3"/></label>
-    <button disabled={busy||!token} className="mt-6 w-full rounded-xl bg-gray-950 px-5 py-3 font-bold text-white disabled:opacity-50">{busy?"Submitting...":"Accept invitation"}</button>
+    <button disabled={busy||!token} className="mt-6 w-full rounded-xl bg-brand-primary px-5 py-3 font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-not-allowed disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{busy?"Submitting...":"Accept invitation"}</button>
     {message&&<p className="mt-4 text-sm text-gray-600">{message}</p>}
   </form>;
 }
