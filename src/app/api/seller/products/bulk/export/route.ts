@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthenticatedDb } from "@/lib/db-context";
+import { SELLER_BULK_CSV_EXPORT_HEADERS, sellerBulkCsvExportValues } from "@/lib/seller-bulk-csv-import";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,15 +63,26 @@ export async function GET(request: Request) {
     });
 
     const base = (process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id").replace(/\/$/, "");
-    const headers = ["title","description","details","category_id","category","sku","brand","series","model","year","condition","price","currency","stock","image_1","image_2","image_3","image_4","image_5"];
-    const lines = [headers.join(",")];
+    const lines = [[...SELLER_BULK_CSV_EXPORT_HEADERS].join(",")];
     for (const row of rows) {
       const keys = Array.isArray(row.image_keys) ? row.image_keys as string[] : [];
       const images = Array.from({ length: 5 }, (_, index) => keys[index] ? `${base}/${keys[index].split("/").map(encodeURIComponent).join("/")}` : "");
-      const values = [
-        row.title,row.description,row.details,row.category_id,row.category,row.sku,row.brand,
-        row.series,row.model,row.year,row.condition,row.price,row.currency,row.stock,...images,
-      ];
+      const values = sellerBulkCsvExportValues({
+        title: row.title,
+        category_id: row.category_id,
+        sku: row.sku,
+        condition: row.condition,
+        price: row.price,
+        currency: row.currency,
+        stock: row.stock,
+        description: row.description,
+        details: row.details,
+        category: row.category,
+        brand: row.brand,
+        series: row.series,
+        model: row.model,
+        year: row.year,
+      }, images);
       lines.push(values.map(csvCell).join(","));
     }
 
