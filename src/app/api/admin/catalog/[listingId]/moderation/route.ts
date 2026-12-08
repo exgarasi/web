@@ -20,6 +20,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ listi
   if (!decision || note.length > 1000 || (decision === "rejected" && note.length < 3)) {
     return NextResponse.json({ error: "Keputusan atau catatan moderasi tidak valid." }, { status: 400 });
   }
+
   try {
     const result = await withAuthenticatedDb(async (tx) => {
       const rows = decision === "approved"
