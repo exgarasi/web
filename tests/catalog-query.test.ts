@@ -114,4 +114,12 @@ test("category navigation preserves other filters and resets pagination", () => 
     "/catalog?q=civic&category=mobil-sedan&currency=IDR",
   );
 });
+test("disabled price sorting explains its listing-currency requirement in Indonesian and English", () => {
+  const copy = readFileSync(new URL("../src/lib/catalog-filter-copy.ts", import.meta.url), "utf8");
+  const filters = readFileSync(new URL("../src/app/catalog/catalog-filters.tsx", import.meta.url), "utf8");
+
+  assert.match(copy, /chooseListingCurrency: id \? "pilih mata uang listing" : "choose a listing currency"/);
+  assert.equal(filters.match(/disabled=\{!filters\.currency\}/g)?.length, 2);
+  assert.equal(filters.match(/copy\.chooseListingCurrency/g)?.length, 2);
+});
 

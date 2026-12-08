@@ -42,6 +42,7 @@ export function getCatalogFilterCopy(locale: CatalogFilterLocale) {
     newest: id ? "Terbaru" : "Newest",
     priceLowToHigh: id ? "Harga terendah" : "Price: low to high",
     priceHighToLow: id ? "Harga tertinggi" : "Price: high to low",
+    chooseListingCurrency: id ? "pilih mata uang listing" : "choose a listing currency",
     search: id ? "Cari" : "Search",
   };
 }
