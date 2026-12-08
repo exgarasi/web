@@ -23,6 +23,7 @@ export async function GET() {
             coalesce(sum(ci.quantity * l.price_amount), 0)::text as subtotal,
             min(l.currency)::text as currency,
             count(distinct l.currency)::int as currency_count,
+            count(*) filter (where p.product_type in ('cars','motorcycles','bicycles','scooters'))::int as vehicle_item_count,
             bool_and(l.status = 'active' and p.moderation_status = 'approved' and s.status = 'active') as available
           from public.carts c
           join public.cart_items ci on ci.cart_id = c.id
@@ -32,7 +33,7 @@ export async function GET() {
           where c.user_id = ${userId}::uuid and c.status = 'active'
         `,
       ]);
-      return { addresses, cart: cart[0] ?? { item_count: 0, subtotal: "0", currency: null, currency_count: 0, available: false } };
+      return { addresses, cart: cart[0] ?? { item_count: 0, subtotal: "0", currency: null, currency_count: 0, vehicle_item_count: 0, available: false } };
     });
     return NextResponse.json(data);
   } catch (error) {
