@@ -91,7 +91,7 @@ function StoreProfileForm({ store }: { store: StoreProfile }) {
         <span className="mt-1 block font-normal text-gray-400">{id ? "Maksimal 5 MB. Foto lama tetap dipakai jika tidak memilih foto baru." : "Up to 5 MB. Your current photo stays if you do not choose a replacement."}</span>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className="min-h-10 rounded-xl bg-[#111318] px-4 py-2 text-xs font-bold text-white transition hover:bg-sky-600 disabled:cursor-wait disabled:opacity-60">{busy ? (id ? "Menyimpan…" : "Saving…") : (id ? "Simpan profil" : "Save profile")}</button>
+        <button type="submit" disabled={busy} className="min-h-10 rounded-xl bg-brand-primary px-4 py-2 text-xs font-bold !text-white transition-colors hover:bg-[#008EFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008EFF] disabled:cursor-wait disabled:bg-brand-primary disabled:text-white disabled:opacity-100">{busy ? (id ? "Menyimpan…" : "Saving…") : (id ? "Simpan profil" : "Save profile")}</button>
         {message ? <p role="status" aria-live="polite" className="text-xs text-gray-600">{message}</p> : null}
       </div>
     </form> : null}
