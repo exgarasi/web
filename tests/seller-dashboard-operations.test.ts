@@ -12,6 +12,11 @@ test("seller dashboard uses authenticated database reads scoped to store ownersh
   assert.match(dashboard, /where u\.id=public\.app_current_user_id\(\)/);
   assert.match(dashboard, /isUnauthenticatedError\(error\)/);
   assert.match(dashboard, /kind: "not-seller"/);
+  assert.equal((dashboard.match(/withAuthenticatedDb\(/g) ?? []).length, 1);
+  assert.doesNotMatch(dashboard, /getCurrentUser/);
+  assert.match(dashboard, /where u\.id=public\.app_current_user_id\(\)/);
+  assert.match(dashboard, /isUnauthenticatedError\(error\)/);
+  assert.match(dashboard, /kind: "not-seller"/);
   assert.match(dashboard, /s\.owner_user_id=\$\{user\.id\}::uuid or sm\.member_role in \('owner','manager','catalog','fulfillment'\)/);
   assert.match(dashboard, /sm\.member_role in \('owner','manager','fulfillment'\)/);
   assert.match(dashboard, /sm\.member_role in \('owner','manager','finance'\)/);
