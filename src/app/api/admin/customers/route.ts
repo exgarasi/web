@@ -20,9 +20,11 @@ export const GET = createAdminRoute("users.manage", getAdminAccess, async (reque
   return NextResponse.json({ customers: users });
 });
 
-function isInsufficientPrivilege(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error
-    && (error as { code?: unknown }).code === "42501";
+function isStatusControlUnavailable(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) return false;
+  const databaseError = error as { code?: unknown; message?: unknown };
+  return databaseError.code === "42883"
+    || (databaseError.code === "42501" && databaseError.message !== "FORBIDDEN");
 }
 
 export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (request, access) => {
@@ -32,29 +34,36 @@ export const PATCH = createAdminRoute("users.manage", getAdminAccess, async (req
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || !["active", "suspended"].includes(status ?? ""))
     return NextResponse.json({ error: "Status akun atau ID tidak valid." }, { status: 400 });
   const nextStatus = status as "active" | "suspended";
-  if (userId === access.user.id) return NextResponse.json({ error: "Admin tidak dapat menangguhkan akunnya sendiri." }, { status: 400 });
-  const superAdmin = access.roles.includes("super_admin");
+  if (userId === access.user.id) return NextResponse.json({ error: "Admin tidak dapat mengubah status akunnya sendiri." }, { status: 400 });
   try {
     await withAuthenticatedDb(async (tx) => {
-      const target = await tx`select u.status::text as status, exists(select 1 from public.user_roles ur where ur.user_id=u.id and ur.role in ('admin','super_admin')) as is_admin from public.users u where u.id=${userId}::uuid for update`;
-      if (!target.length) throw new Error("USER_NOT_FOUND");
-      if (target[0].is_admin && !superAdmin) throw new Error("PRIVILEGED_ACCOUNT");
-      if (target[0].status === nextStatus) return;
-      await tx`update public.users set status=${nextStatus}::public.user_status, updated_at=now() where id=${userId}::uuid`;
-      await tx`insert into public.audit_logs(actor_user_id,action,resource_type,resource_id,metadata)
-        values(public.app_current_user_id(),'admin.customer_status_changed','user',${userId}::uuid,
-        jsonb_build_object('previous_status',${String(target[0].status)}::text,'status',${nextStatus}::text))`;
+      const result = await tx`
+        select public.app_admin_set_user_status(${userId}::uuid, ${nextStatus}::text) as status
+      `;
+      if (!result.length) throw new Error("STATUS_RESULT_MISSING");
     });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    if (isInsufficientPrivilege(error)) {
+    if (isStatusControlUnavailable(error)) {
       return NextResponse.json({
-        code: "ACCOUNT_STATUS_CHANGE_NOT_CONFIGURED",
-        error: "Perubahan status akun belum dikonfigurasi. Hubungi administrator platform.",
+        code: "ACCOUNT_STATUS_CONTROL_UNAVAILABLE",
+        error: "Kontrol status akun belum tersedia. Hubungi administrator platform.",
       }, { status: 503 });
     }
     const message = error instanceof Error ? error.message : "";
-    return NextResponse.json({ error: message === "USER_NOT_FOUND" ? "Akun tidak ditemukan." : message === "PRIVILEGED_ACCOUNT" ? "Hanya Super Admin yang dapat mengubah status akun admin." : message === "UNAUTHENTICATED" ? "Silakan masuk kembali." : "Status akun gagal diperbarui." }, { status: ["USER_NOT_FOUND"].includes(message) ? 404 : ["PRIVILEGED_ACCOUNT"].includes(message) ? 403 : message === "UNAUTHENTICATED" ? 401 : 500 });
+    const forbidden = message === "PRIVILEGED_ACCOUNT"
+      || message === "PRIVILEGED_ACCOUNT_SUSPENSION_BLOCKED"
+      || message === "FORBIDDEN";
+    const invalid = message === "INVALID_USER_STATUS" || message === "SELF_STATUS_CHANGE";
+    return NextResponse.json({
+      error: message === "USER_NOT_FOUND" ? "Akun tidak ditemukan."
+        : message === "PRIVILEGED_ACCOUNT" ? "Status akun Admin hanya dapat dipulihkan oleh Super Admin."
+          : message === "PRIVILEGED_ACCOUNT_SUSPENSION_BLOCKED" ? "Akun Admin tidak dapat ditangguhkan."
+          : message === "FORBIDDEN" ? "Anda tidak memiliki izin untuk mengubah status akun."
+            : message === "UNAUTHENTICATED" ? "Silakan masuk kembali."
+              : invalid ? "Status akun atau target perubahan tidak valid."
+                : "Status akun gagal diperbarui.",
+    }, { status: message === "USER_NOT_FOUND" ? 404 : forbidden ? 403 : invalid ? 400 : message === "UNAUTHENTICATED" ? 401 : 500 });
   }
 });
 
