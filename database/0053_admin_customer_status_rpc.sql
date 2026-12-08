@@ -3,7 +3,7 @@
 -- privilege inside this audited SECURITY DEFINER function.
 begin;
 
-create or replace function public.app_admin_set_customer_status(
+create function public.app_admin_set_customer_status(
   p_target_user_id uuid,
   p_requested_status text
 )
@@ -35,14 +35,19 @@ begin
     raise exception 'SELF_CHANGE' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1
-    from public.users u
-    join public.user_roles ur on ur.user_id = u.id
-    where u.id = actor_id
-      and u.status = 'active'
-      and ur.role in ('admin', 'super_admin')
-  ) then
+  perform 1
+  from public.users u
+  where u.id = actor_id and u.status = 'active'
+  for share;
+  if not found then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+
+  perform 1
+  from public.user_roles ur
+  where ur.user_id = actor_id and ur.role in ('admin', 'super_admin')
+  for share;
+  if not found then
     raise exception 'FORBIDDEN' using errcode = '42501';
   end if;
 
