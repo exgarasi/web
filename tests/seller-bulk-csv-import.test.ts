@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { downloadSellerGoogleDriveImage, isAllowedSellerBulkCsvStoreAccess, isSellerBulkImportOutcomeUnknown, parseSellerBulkCsv, resolveSellerBulkCsvImageRefs, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvSelectionError, validateSellerBulkCsvImageFiles, SELLER_BULK_CSV_MAX_DRIVE_IMAGES } from "../src/lib/seller-bulk-csv-import";
+import { buildSellerBulkCsvImportBatches, downloadSellerGoogleDriveImage, isAllowedSellerBulkCsvStoreAccess, isSellerBulkImportOutcomeUnknown, parseSellerBulkCsv, resolveSellerBulkCsvImageRefs, sellerBulkCsvExportValues, sellerBulkCsvGoogleDriveFileId, sellerBulkCsvSelectionError, validateSellerBulkCsvImageFiles, SELLER_BULK_CSV_EXPORT_HEADERS, SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES, SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES, SELLER_BULK_CSV_MAX_DRIVE_IMAGES, SELLER_BULK_CSV_MAX_IMAGE_FILES } from "../src/lib/seller-bulk-csv-import";
 
 const storeId = "11111111-1111-4111-8111-111111111111";
 const categoryId = "43ca08e0-36d7-460b-a035-b0f30b0b1f8c";
 const header = "title,description,category_id,category,sku,condition,price,currency,stock,image_1";
 const route = readFileSync(new URL("../src/app/api/seller/products/bulk/import/route.ts", import.meta.url), "utf8");
 const preview = readFileSync(new URL("../src/app/api/seller/products/bulk/preview/route.ts", import.meta.url), "utf8");
+const helper = readFileSync(new URL("../src/lib/seller-bulk-csv-import.ts", import.meta.url), "utf8");
 const exportRoute = readFileSync(new URL("../src/app/api/seller/products/bulk/export/route.ts", import.meta.url), "utf8");
 const createRoute = readFileSync(new URL("../src/app/api/seller/catalog-products/route.ts", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../src/app/seller/dashboard/bulk-csv.tsx", import.meta.url), "utf8");
 const dashboard = readFileSync(new URL("../src/app/seller/dashboard/page.tsx", import.meta.url), "utf8");
+const template = readFileSync(new URL("../public/templates/exgarasi-products-template.csv", import.meta.url), "utf8");
 
 test("parses quoted CSV cells and maps an existing same-store media key", () => {
   const image = `https://media.exgarasi.id/seller-media/${storeId}/33333333-3333-4333-8333-333333333333.webp`;
@@ -40,7 +42,7 @@ test("maps uploaded image filenames to one product and rejects missing or reused
   if (!reused.ok) assert.ok(reused.issues.some((issue) => /satu produk/.test(issue.message)));
 });
 
-test("keeps valid rows importable while isolating invalid rows and per-import photo caps", () => {
+test("keeps valid rows importable while isolating invalid rows and the total upload photo cap", () => {
   const invalidTitle = "X".repeat(181);
   const partial = parseSellerBulkCsv(
     `${header}\nValid,,${categoryId},Diecast,SKU-PARTIAL-1,new,5000,IDR,1,\n${invalidTitle},,${categoryId},Diecast,SKU-PARTIAL-2,new,5000,IDR,1,`,
@@ -50,15 +52,15 @@ test("keeps valid rows importable while isolating invalid rows and per-import ph
   assert.deepEqual(partial.products?.map((product) => product.rowNumber), [2]);
   assert.ok(partial.issues.some((issue) => issue.rowNumber === 3));
 
-  const rows = Array.from({ length: 3 }, (_, index) => {
+  const rows = Array.from({ length: 41 }, (_, index) => {
     const images = Array.from({ length: 5 }, (_, imageIndex) => `https://drive.google.com/file/d/UniqueDrive${String(index).padStart(2, "0")}${imageIndex}Ab/view`);
     return `Product ${index},,${categoryId},Diecast,SKU-BATCH-${index},new,5000,IDR,1,${images.join(",")}`;
   });
   const fiveImageHeader = `${header},image_2,image_3,image_4,image_5`;
   const capped = parseSellerBulkCsv([fiveImageHeader, ...rows].join("\n"), storeId);
   assert.equal(capped.ok, false);
-  assert.deepEqual(capped.products?.map((product) => product.rowNumber), [2, 3]);
-  assert.ok(capped.issues.some((issue) => issue.rowNumber === 4 && /tautan Google Drive per impor/.test(issue.message)));
+  assert.equal(capped.products?.length, 40);
+  assert.ok(capped.issues.some((issue) => issue.rowNumber === 42 && /tautan Google Drive per proses upload/.test(issue.message)));
 });
 
 test("accepts only supported public Google Drive image link formats and maps them to uploaded keys", () => {
@@ -119,15 +121,54 @@ test("downloads Google Drive image bytes only through bounded allowlisted HTTPS 
   }, expiredBatch.signal), /GOOGLE_DRIVE_BATCH_TIMEOUT/);
 });
 
-test("caps public Google Drive downloads per import separately from local photos", () => {
-  assert.equal(SELLER_BULK_CSV_MAX_DRIVE_IMAGES, 10);
-  const rows = Array.from({ length: SELLER_BULK_CSV_MAX_DRIVE_IMAGES + 1 }, (_, index) => {
-    const id = `DriveFile${String(index).padStart(6, "0")}`;
-    return `Part ${index},,${categoryId},Spare Parts,SKU-DRIVE-${index},new,5000,IDR,1,https://drive.google.com/uc?export=download&id=${id}`;
+test("accepts 200 Drive photo URLs in one upload and partitions them into bounded request batches", () => {
+  assert.equal(SELLER_BULK_CSV_MAX_DRIVE_IMAGES, 200);
+  assert.equal(SELLER_BULK_CSV_MAX_IMAGE_FILES, 200);
+  assert.equal(SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES, 10);
+  assert.equal(SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES, 100);
+  const imageHeader = `${header},image_2,image_3,image_4,image_5`;
+  const rows = Array.from({ length: 40 }, (_, index) => {
+    const images = Array.from({ length: 5 }, (_, imageIndex) => {
+      const id = `DriveFile-${String(index).padStart(2, "0")}-${imageIndex}-${"x".repeat(10)}`;
+      return `https://drive.google.com/uc?export=download&id=${id}`;
+    });
+    return `Part ${index},,${categoryId},Diecast,SKU-DRIVE-${index},new,5000,IDR,1,${images.join(",")}`;
   });
-  const parsed = parseSellerBulkCsv([header, ...rows].join("\n"), storeId);
-  assert.equal(parsed.ok, false);
-  if (!parsed.ok) assert.ok(parsed.issues.some((issue) => issue.field === "images" && /Maksimal 10 tautan Google Drive/.test(issue.message)), JSON.stringify(parsed.issues));
+  const csv = [imageHeader, ...rows].join("\n");
+  const parsed = parseSellerBulkCsv(csv, storeId);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) assert.equal(parsed.products.length, 40);
+  const batches = buildSellerBulkCsvImportBatches(csv, rows.map((_, index) => index + 2), new Map());
+  assert.equal(batches.length, 20);
+  assert.equal(batches.reduce((sum, batch) => sum + batch.driveCount, 0), 200);
+  for (const batch of batches) {
+    assert.equal(batch.driveCount, 10);
+    assert.equal(batch.sourceRowNumbers.length, 2);
+    const parsedBatch = parseSellerBulkCsv(batch.csv, storeId);
+    assert.equal(parsedBatch.ok, true);
+    if (parsedBatch.ok) assert.equal(parsedBatch.products.length, 2);
+  }
+});
+
+test("Seller CSV export keeps each required and optional value under its matching header", () => {
+  const images = ["IMG1", "IMG2", "IMG3", "IMG4", "IMG5"];
+  assert.deepEqual([...SELLER_BULK_CSV_EXPORT_HEADERS], [
+    "title", "category_id", "sku", "condition", "price", "currency", "stock", "description", "details", "category",
+    "brand", "series", "model", "year", "image_1", "image_2", "image_3", "image_4", "image_5",
+  ]);
+  const values = sellerBulkCsvExportValues({
+    title: "TITLE", category_id: "CATEGORY_ID", sku: "SKU", condition: "CONDITION", price: "PRICE",
+    currency: "CURRENCY", stock: "STOCK", description: "DESCRIPTION", details: "DETAILS", category: "CATEGORY",
+    brand: "BRAND", series: "SERIES", model: "MODEL", year: "YEAR",
+  }, images);
+  assert.equal(values.length, SELLER_BULK_CSV_EXPORT_HEADERS.length);
+  assert.deepEqual(SELLER_BULK_CSV_EXPORT_HEADERS.map((header, index) => [header, values[index]]), [
+    ["title", "TITLE"], ["category_id", "CATEGORY_ID"], ["sku", "SKU"], ["condition", "CONDITION"],
+    ["price", "PRICE"], ["currency", "CURRENCY"], ["stock", "STOCK"], ["description", "DESCRIPTION"],
+    ["details", "DETAILS"], ["category", "CATEGORY"], ["brand", "BRAND"], ["series", "SERIES"],
+    ["model", "MODEL"], ["year", "YEAR"], ["image_1", "IMG1"], ["image_2", "IMG2"],
+    ["image_3", "IMG3"], ["image_4", "IMG4"], ["image_5", "IMG5"],
+  ]);
 });
 
 test("validates uploaded media by bounded safe filename, size and image magic", async () => {
@@ -207,7 +248,7 @@ test("rejects duplicate SKUs, malformed values, and oversized imports before wri
 test("bulk import is authenticated, transactional, calls the existing RPC, and is wired into Seller dashboard", () => {
   assert.match(route, /withAuthenticatedDb\(async \(tx\)/);
   assert.match(route, /seller_bulk_upsert_listing/);
-  assert.match(route, /const rowIssues: SellerBulkCsvIssue\[\] = parsed\.ok \? \[\] : \[\.\.\.parsed\.issues\]/);
+  assert.match(route, /const rowIssues: SellerBulkCsvIssue\[\] = \(parsed\.ok \? \[\] : \[\.\.\.parsed\.issues\]\)\.map/);
   assert.match(route, /let eligibleProducts = parsedProducts\.filter/);
   assert.match(route, /existingRows = await tx`select seller_sku from public\.listings where store_id=/);
   assert.match(route, /rowIssues\.push\(\{ rowNumber, field: "images", message: failure\(error\)\.message \}\)/);
@@ -236,8 +277,20 @@ test("bulk import is authenticated, transactional, calls the existing RPC, and i
   assert.match(ui, /Pilih CSV terlebih dahulu untuk mengaktifkan validasi/);
   assert.match(ui, /tautan unduh Google Drive publik/);
   assert.match(ui, /Tautan Drive privat/);
-  assert.match(ui, /10 tautan Drive/);
-  assert.match(ui, /60 detik per impor/);
+  assert.match(ui, /200 tautan Drive/);
+  assert.match(ui, /maksimal 10 tautan per batch/);
+  assert.match(ui, /20 MB total per validasi/);
+  assert.match(ui, /Tiap batch impor maksimal 20 MB gabungan/);
+  assert.match(ui, /buildSellerBulkCsvImportBatches/);
+  assert.match(ui, /sourceRowNumbers/);
+  assert.match(ui, /Wajib:/);
+  assert.match(ui, /Opsional:/);
+  assert.match(ui, /minimal satu foto/);
+  assert.match(route, /sourceRowNumbers/);
+  assert.match(route, /SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES/);
+  assert.match(template, /^title,category_id,sku,condition,price,currency,stock,/);
+  assert.match(exportRoute, /SELLER_BULK_CSV_EXPORT_HEADERS/);
+  assert.match(exportRoute, /sellerBulkCsvExportValues\(\{/);
   assert.match(route, /downloadSellerGoogleDriveImage/);
   assert.match(route, /SELLER_BULK_CSV_DRIVE_BATCH_TIMEOUT_MS/);
   assert.match(route, /GOOGLE_DRIVE_BATCH_TIMEOUT/);
@@ -252,6 +305,8 @@ test("bulk import is authenticated, transactional, calls the existing RPC, and i
   assert.match(createRoute, /c\.id=\$\{categoryId\}::uuid/);
   assert.match(route, /for \(const row of eligibleProducts\)/);
   assert.match(route, /CATEGORY_NOT_BUYER_VISIBLE/);
+  assert.doesNotMatch(route, /c\.id::text=any\(\$\{categoryIds\}::text\[\]\)/, "category lookup must compare UUID to UUID without a text cast");
+  assert.equal((route.match(/where c\.id=any\(\$\{categoryIds\}::uuid\[\]\) and c\.is_active and c\.vertical='automotive' and \(/g) ?? []).length, 2, "both import lookups must resolve exact active Buyer automotive UUIDs");
   assert.match(route, /Tidak ada perubahan yang disimpan/);
   assert.match(ui, /api\/seller\/products\/bulk\/import/);
   assert.match(ui, /CSV hanya membuat produk baru/);
@@ -267,10 +322,14 @@ test("bulk import is authenticated, transactional, calls the existing RPC, and i
   assert.match(ui, /category_id,category/);
   assert.match(preview, /sellerBulkCsvImageKey/);
   assert.match(preview, /Buyer automotive yang aktif/);
+  assert.match(preview, /const categoryIds = \[\.\.\.new Set\(rows\.map\(\(row\) => row\.data\.category_id\.toLowerCase\(\)\)\.filter\(\(id\) => UUID\.test\(id\)\)\)\]/);
+  assert.match(preview, /where c\.id=any\(\$\{categoryIds\}::uuid\[\]\) and c\.is_active and c\.vertical='automotive' and \(/, "preview resolves exact category UUIDs from the active Buyer automotive set");
+  assert.match(preview, /categoryById\.get\(d\.category_id\.toLowerCase\(\)\)/, "category UUIDs are resolved directly against the active Buyer category IDs");
   assert.match(preview, /tautan unduh publik Google Drive/);
   assert.match(preview, /imageValidation\.filesByName/);
   assert.match(preview, /SELLER_BULK_CSV_MAX_DRIVE_IMAGES/);
-  assert.match(preview, /Baris ini dapat diimpor setelah batch sebelumnya selesai/);
+  assert.match(preview, /Simpan sisa baris pada file CSV terpisah/);
+  assert.match(helper, /Simpan sisa baris pada file CSV terpisah/);
   assert.match(route, /listings\.push\(\{ rowNumber: row\.rowNumber, listingId: rows\[0\]\.listing_id \}\)/);
   assert.match(ui, /Lihat listing hasil impor untuk melengkapi detail/);
   assert.match(ui, /Foto produk valid yang dipetakan ikut diunggah/);
