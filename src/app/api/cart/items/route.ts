@@ -4,6 +4,7 @@ import { resolvePublicImageUrl } from "@/lib/image-url";
 import { publicErrorMessage } from "@/lib/public-error";
 import { readBoundedJsonBody } from "@/lib/bounded-json";
 import { isValidCartItemQuantity, MAX_CART_ITEM_QUANTITY } from "@/lib/cart-quantity";
+import { isVehicleProductType } from "@/lib/catalog-query";
 
 export const runtime = "nodejs";
 
@@ -29,7 +30,8 @@ export async function POST(request: Request) {
       await tx`select pg_advisory_xact_lock(hashtextextended(${appUserId}::text, 0))`;
       // Avoid SELECT FOR UPDATE here: buyers have public SELECT access, but listing UPDATE is store/Admin-only under RLS.
       const listings = await tx`
-        select l.id, coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
+        select l.id, p.product_type::text as product_type,
+          coalesce(i.available_stock, i.physical_stock - i.reserved_stock, 0)::int as stock
         from public.listings l
         join public.products p on p.id=l.product_id
         join public.stores s on s.id=l.store_id
@@ -38,6 +40,7 @@ export async function POST(request: Request) {
           and s.status='active' and p.moderation_status='approved'
       `;
       if (!listings.length) throw new Error("PRODUCT_UNAVAILABLE");
+      if (isVehicleProductType(String(listings[0].product_type ?? ""))) throw new Error("VEHICLE_NOT_PURCHASABLE");
       const stock = Number(listings[0].stock ?? 0);
       if (stock < 1) throw new Error("OUT_OF_STOCK");
 
@@ -81,14 +84,15 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "Gagal menambahkan produk ke keranjang.";
     const status = message === "UNAUTHENTICATED" ? 401
       : message === "PRODUCT_UNAVAILABLE" ? 404
-      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK", "CART_NOT_EMPTY", "CART_ITEM_QUANTITY_LIMIT"].includes(message) ? 409 : 500;
-    return NextResponse.json({ code: ["CART_NOT_EMPTY", "CART_ITEM_QUANTITY_LIMIT"].includes(message) ? message : undefined, error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
+      : ["OUT_OF_STOCK", "INSUFFICIENT_STOCK", "CART_NOT_EMPTY", "CART_ITEM_QUANTITY_LIMIT", "VEHICLE_NOT_PURCHASABLE"].includes(message) ? 409 : 500;
+    return NextResponse.json({ code: ["CART_NOT_EMPTY", "CART_ITEM_QUANTITY_LIMIT", "VEHICLE_NOT_PURCHASABLE"].includes(message) ? message : undefined, error: publicErrorMessage(error, "Gagal menambahkan produk ke keranjang.", {
       UNAUTHENTICATED: "Silakan masuk terlebih dahulu.",
       PRODUCT_UNAVAILABLE: "Produk tidak tersedia.",
       OUT_OF_STOCK: "Stok produk habis.",
       INSUFFICIENT_STOCK: "Jumlah melebihi stok yang tersedia.",
       CART_NOT_EMPTY: "Keranjang Anda masih berisi produk. Selesaikan dari keranjang, atau kosongkan sebelum memakai Beli sekarang.",
       CART_ITEM_QUANTITY_LIMIT: `Maksimal ${MAX_CART_ITEM_QUANTITY} unit untuk satu produk dalam keranjang.`,
+      VEHICLE_NOT_PURCHASABLE: "Kendaraan hanya dapat ditanyakan langsung kepada penjual dan tidak dapat dibeli melalui keranjang marketplace.",
     }) }, { status });
   }
 }
@@ -97,7 +101,7 @@ export async function POST(request: Request) {
 export async function GET() {
   try {
     const items = await withAuthenticatedDb(async (tx, appUserId) => tx`
-      select ci.id as item_id, ci.quantity, l.id as listing_id,
+      select ci.id as item_id, ci.quantity, l.id as listing_id, p.product_type::text as product_type,
         coalesce(l.title_override,p.title) as title, l.seller_sku as sku,
         l.price_amount::text as price_amount, l.currency, l.condition::text as condition,
         coalesce(i.available_stock,i.physical_stock-i.reserved_stock,0)::int as stock,
