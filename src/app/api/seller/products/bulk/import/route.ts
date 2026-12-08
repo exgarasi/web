@@ -10,6 +10,8 @@ import {
   isAllowedSellerBulkCsvStoreAccess,
   resolveSellerBulkCsvImageRefs,
   SELLER_BULK_CSV_MAX_BYTES,
+  SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES,
+  SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES,
   SELLER_BULK_CSV_MAX_IMAGE_BYTES,
   SELLER_BULK_CSV_DRIVE_BATCH_TIMEOUT_MS,
   validateSellerBulkCsvImageFiles,
@@ -81,8 +83,26 @@ export async function POST(request: Request) {
       process.env.R2_PUBLIC_BASE_URL ?? "https://media.exgarasi.id",
       new Set(imageValidation.filesByName.keys()),
     );
-    const rowIssues: SellerBulkCsvIssue[] = parsed.ok ? [] : [...parsed.issues];
-    const parsedProducts = parsed.products ?? [];
+    let sourceRowNumbers: number[] | null = null;
+    const sourceRowNumbersValue = form.get("sourceRowNumbers");
+    if (typeof sourceRowNumbersValue === "string" && sourceRowNumbersValue) {
+      try {
+        const value: unknown = JSON.parse(sourceRowNumbersValue);
+        if (!Array.isArray(value) || value.length > 100
+          || value.some((rowNumber) => !Number.isInteger(rowNumber) || rowNumber < 2 || rowNumber > 101)
+          || new Set(value).size !== value.length) {
+          return NextResponse.json({ error: "Pemetaan nomor baris impor tidak valid." }, { status: 400 });
+        }
+        sourceRowNumbers = value as number[];
+      } catch {
+        return NextResponse.json({ error: "Pemetaan nomor baris impor tidak valid." }, { status: 400 });
+      }
+    }
+    const mapSourceRow = (rowNumber: number) => sourceRowNumbers?.[rowNumber - 2] ?? rowNumber;
+    const rowIssues: SellerBulkCsvIssue[] = (parsed.ok ? [] : [...parsed.issues]).map((issue) => issue.rowNumber
+      ? { ...issue, rowNumber: mapSourceRow(issue.rowNumber) }
+      : issue);
+    const parsedProducts = (parsed.products ?? []).map((row) => ({ ...row, rowNumber: mapSourceRow(row.rowNumber) }));
     if (parsedProducts.length === 0) {
       return NextResponse.json({ error: "Tidak ada baris produk valid untuk diimpor.", issues: rowIssues }, { status: 422 });
     }
@@ -100,7 +120,7 @@ export async function POST(request: Request) {
            )) as rpc_matches
         from public.categories c
         left join public.categories root on root.id=c.parent_id
-        where c.id::text=any(${categoryIds}::text[]) and c.is_active and c.vertical='automotive' and (
+        where c.id=any(${categoryIds}::uuid[]) and c.is_active and c.vertical='automotive' and (
           (c.parent_id is null and c.slug like 'catalog-%')
           or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.vertical='automotive' and root.slug like 'catalog-%')
         )
@@ -123,6 +143,18 @@ export async function POST(request: Request) {
       return allowed;
     });
     eligibleProducts = preflight;
+
+    const batchDriveIds = new Set(eligibleProducts.flatMap((row) => row.imageRefs
+      .filter((reference) => reference.kind === "google-drive")
+      .map((reference) => reference.kind === "google-drive" ? reference.value : "")));
+    const batchPhotoCount = eligibleProducts.reduce((count, row) => count
+      + row.imageRefs.filter((reference) => reference.kind === "google-drive" || reference.kind === "upload").length, 0);
+    if (batchDriveIds.size > SELLER_BULK_CSV_IMPORT_BATCH_MAX_DRIVE_IMAGES
+      || batchPhotoCount > SELLER_BULK_CSV_IMPORT_BATCH_MAX_IMAGE_FILES) {
+      return NextResponse.json({
+        error: "Batch impor melebihi batas aman. Gunakan tombol impor Seller agar CSV otomatis dibagi menjadi beberapa batch.",
+      }, { status: 422 });
+    }
 
     const imageKeysByName = new Map<string, string>();
     const imageKeysByDriveId = new Map<string, string>();
@@ -194,7 +226,7 @@ export async function POST(request: Request) {
 
     const skippedRows = new Set(rowIssues.flatMap((issue) => issue.rowNumber ? [issue.rowNumber] : []));
     if (eligibleProducts.length === 0) {
-      return NextResponse.json({ total: Math.max(0, ...allRows) - 1, created: 0, skipped: skippedRows.size, issues: rowIssues, listings: [], message: "Tidak ada produk valid untuk disimpan. Perbaiki baris yang ditandai lalu validasi ulang." });
+      return NextResponse.json({ total: allRows.size, created: 0, skipped: skippedRows.size, issues: rowIssues, listings: [], message: "Tidak ada produk valid untuk disimpan. Perbaiki baris yang ditandai lalu validasi ulang." });
     }
 
     databaseWriteAttempted = true;
@@ -212,7 +244,7 @@ export async function POST(request: Request) {
            )) as rpc_matches
         from public.categories c
         left join public.categories root on root.id=c.parent_id
-        where c.id::text=any(${categoryIds}::text[]) and c.is_active and c.vertical='automotive' and (
+        where c.id=any(${categoryIds}::uuid[]) and c.is_active and c.vertical='automotive' and (
           (c.parent_id is null and c.slug like 'catalog-%')
           or (c.parent_id is not null and root.parent_id is null and root.is_active=true and root.vertical='automotive' and root.slug like 'catalog-%')
         )
@@ -243,7 +275,7 @@ export async function POST(request: Request) {
           throw new BulkImportRowError(row.rowNumber, error);
         }
       }
-      return { total: Math.max(0, ...allRows) - 1, created, skipped: skippedRows.size, issues: rowIssues, listings };
+      return { total: allRows.size, created, skipped: skippedRows.size, issues: rowIssues, listings };
     });
 
     return NextResponse.json({ ...result, message: result.skipped > 0
