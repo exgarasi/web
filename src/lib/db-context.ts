@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth";
+import { UnauthenticatedError } from "@/lib/auth-errors";
 import { resolveAuthenticatedContext } from "@/lib/auth-session";
 
 async function getRequestAuthContext() {
@@ -8,8 +9,14 @@ async function getRequestAuthContext() {
     const { appUserId } = await resolveAuthenticatedContext({
       getSession: async () => authRuntime.auth.api.getSession({ headers: await headers() }),
       resolveAppUserId: async (session) => {
-        const profiles = await authRuntime.database.sql`select public.app_profile_id_for_auth_user(${session.user.id}) as id`;
-        return profiles[0]?.id as string | undefined;
+        const profiles = await authRuntime.database.sql`
+          select app_user_id, is_active
+          from public.app_auth_profile_status_for_auth_user(${session.user.id})
+        `;
+        const profile = profiles[0];
+        if (!profile) return undefined;
+        if (!profile.is_active) throw new UnauthenticatedError();
+        return profile.app_user_id as string;
       },
     });
     return { database: authRuntime.database, appUserId };
